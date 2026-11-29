@@ -639,7 +639,7 @@ let stage, tabbar;
 
 function register(pattern, tab, factory){ routes.push({ re: new RegExp('^' + pattern + '$'), tab, factory }); }
 // Los enlaces compartidos llevan la ruta tras «#/» (funcionan aunque el servidor solo tenga index.html)
-const currentPath = () => HASH || /^#\//.test(location.hash) ? (location.hash.replace(/^#/, '') || '/hoy') : (location.pathname.replace(/\/index\.html$/, '/') || '/');
+const currentPath = () => HASH || /^#\//.test(location.hash) ? (location.hash.replace(/^#/, '') || '/hoy') : (location.pathname.replace(/\/index\.html$/, '/').replace(/(.)\/$/, '$1') || '/');  // «/hoy/» (página propia de la ruta) = «/hoy»
 const toURL = p => HASH ? '#' + p : p;
 function match(path){
   if (path === '/' || path === '') path = '/hoy';
