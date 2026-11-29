@@ -79,11 +79,14 @@ const evPic = e => e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
 function monthCards(month){
   const seen = new Set(), list = [];
   ALL_DATES.filter(d => d.startsWith(month)).forEach(d => evs(d).forEach(e => { if (!seen.has(e.id)) { seen.add(e.id); list.push({ e, d }); } }));
+  // Actos del mes con fechas por confirmar: entran en la lista, sin marcar día
+  EVENTOS.filter(e => e.tbd && e.date.startsWith(month) && F.active.has(e.type)).forEach(e => list.push({ e, d:e.date }));
+  list.sort((a, b) => a.d.localeCompare(b.d));
   if (!list.length) return `<p class="ag-none">${icon('candle', 18)} Sin cultos publicados este mes</p>`;
   const cards = list.map(({ e, d }) => {
     const t = evTypesOn(e, d)[0] || e.type, pic = evPic(e), dt = parseISO(d), ds = evDates(e).filter(x => x.startsWith(month));
     const last = ds[ds.length - 1], past = last < TODAY || (last === TODAY && e.doneAt && Date.now() >= Date.parse(e.doneAt)), n = Math.round((parseISO(d) - parseISO(TODAY)) / 864e5);
-    const when = past ? 'Celebrado' : (ds.includes(TODAY) ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 ? `En ${n} días` : 'En curso');
+    const when = e.tbd ? 'Por confirmar' : past ? 'Celebrado' : (ds.includes(TODAY) ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 ? `En ${n} días` : 'En curso');
     const herm = String(e.hermandad || '').replace(/,.*$/, '');
     // Festividades: tarjeta pequeña, con su icono (o una miniatura si lleva foto)
     // Actos ya celebrados y festividades: tarjeta pequeña (Cristo Rey y la Milagrosa, «big», van en grande)
@@ -96,7 +99,7 @@ function monthCards(month){
       ${icon('chevR', 16, 'agm-chev')}</button>`;
     return `<button type="button" class="ag-card${pic ? '' : ' no-pic'}${past ? ' past' : ''}" data-ev="${e.id}" data-iso="${d}" data-days="${ds.join(' ')}" style="--c:${typeOf(t).color}">
       <span class="agc-media${pic ? ' ph' : ''}">${pic ? img(pic, 900, { ws:[480, 900], sizes:'(min-width:760px) 45vw, 92vw', pos:e.imagePos || '50% 25%' }) : `<span class="agc-ill">${icon('candle', 44)}</span>`}
-        <span class="agc-stamp"><i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em></span>
+        <span class="agc-stamp">${e.tbd ? `<i>Fechas</i><b>${cap(MONTHS[dt.getMonth()].slice(0, 3))}</b><em>${dt.getFullYear()}</em>` : `<i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em>`}</span>
         <span class="agc-when${past ? ' is-past' : ''}">${when}</span></span>
       <span class="agc-body">
         <span class="agc-type">${tdot(t)}<span>${typeOf(t).one}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>

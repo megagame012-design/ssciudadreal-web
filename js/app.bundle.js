@@ -306,12 +306,12 @@ const ALL_DATES = [...new Set(EVENTOS.flatMap(evDates))].sort();
 const evById = id => EVENTOS.find(e => e.id === id);
 function eventsOn(iso, active){
   return EVENTOS
-    .filter(e => evDates(e).includes(iso) && (!active || evTypesOn(e, iso).some(t => active.has(t))))
+    .filter(e => !e.tbd && evDates(e).includes(iso) && (!active || evTypesOn(e, iso).some(t => active.has(t))))
     .sort((a, b) => (TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type)) || (timeOf(a) || '99').localeCompare(timeOf(b) || '99'));
 }
 function nextEvent(fromISO = TODAY){
   const list = [];
-  EVENTOS.forEach(e => { const d = evDates(e).find(x => x >= fromISO); if (d) list.push({ e, d }); });
+  EVENTOS.forEach(e => { if (e.tbd) return; const d = evDates(e).find(x => x >= fromISO); if (d) list.push({ e, d }); });
   return list.sort((a, b) => a.d.localeCompare(b.d) || (timeOf(a.e) || '99').localeCompare(timeOf(b.e) || '99'));
 }
 
@@ -1231,7 +1231,7 @@ Object.assign(__exports, { openViewer });
 });
 __def("js/screens/evento.js", function(__exports){
 /* Ficha de un acto, en hoja modal (se usa desde Agenda y Hoy) */
-const { icon, esc, $, img, cld, typeOf, evTypesOn, evDates, timeOf, fmtLong, fmtShort, parseISO, MONTHS, hermsFor, salida, HERMS, slug, titleCase, downloadICS, directionsURL, share, evById, markLoaded } = __req("js/util.js");
+const { icon, esc, cap, $, img, cld, typeOf, evTypesOn, evDates, timeOf, fmtLong, fmtShort, parseISO, MONTHS, hermsFor, salida, HERMS, slug, titleCase, downloadICS, directionsURL, share, evById, markLoaded } = __req("js/util.js");
 const { openSheet, toast } = __req("js/ui.js");
 const { openViewer } = __req("js/screens/visor.js");
 
@@ -1258,7 +1258,7 @@ function eventView(id, iso, { hero = true } = {}){
   const gallery = e.gallery && e.gallery.length ? (e.link ? [...e.gallery] : [e.image, ...e.gallery]) : [];
   const d0 = parseISO(day), ds = evDates(e);
   const n = Math.round((d0 - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5);
-  const when = n < 0 ? 'Celebrado' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
+  const when = e.tbd ? 'Por confirmar' : n < 0 ? 'Celebrado' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
   const typeLine = `<p class="ev-type">${types.map(t => `${tdot(t)}<span>${typeOf(t).one}</span>`).join('<span class="sep">·</span>')}</p>`;
   // Hermandad de gloria (Carmen, Virgen de la Cabeza…): enlaza a su ficha
   const gl = e.gloria && typeof GLORIA !== 'undefined' ? GLORIA.find(g => g.id === e.gloria) : null;
@@ -1273,13 +1273,13 @@ function eventView(id, iso, { hero = true } = {}){
       ${hermLine}
     </header>
     <section class="ifc" aria-label="Fecha, hora y lugar">
-      <div class="ifc-row">${icon('agenda', 20)}<span><small>Fecha</small>${esc(fmtLong(day))}${e.dates ? `<em>${datesTxt(e.dates)}</em>` : ''}<em class="ifc-when">${when}</em></span></div>
+      <div class="ifc-row">${icon('agenda', 20)}<span><small>${e.tbd ? 'Fechas' : 'Fecha'}</small>${e.tbd ? `${cap(MONTHS[d0.getMonth()])} de ${d0.getFullYear()}` : esc(fmtLong(day))}${e.dates ? `<em>${datesTxt(e.dates)}</em>` : ''}<em class="ifc-when">${when}</em></span></div>
       <div class="ifc-row">${icon('clock', 20)}<span><small>Hora</small><span class="tnum">${esc(time)}</span></span></div>
       ${e.location ? `<div class="ifc-row">${icon('pin', 20)}<span><small>Lugar</small><span class="selectable">${esc(e.location)}</span></span></div>` : ''}
       ${ds.length > 1 ? `<div class="ifc-days">${ds.map(x => { const dx = parseISO(x); return `<span class="${x === day ? 'on' : ''}"><i>${['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][dx.getDay()]}</i><b>${dx.getDate()}</b></span>`; }).join('')}</div>` : ''}
     </section>
     <div class="ev-actions">
-      ${e.quiet ? '' : `<button type="button" class="ev-act" data-ev-act="ics">${icon('calPlus', 22)}<span>Calendario</span></button>`}
+      ${e.quiet || e.tbd ? '' : `<button type="button" class="ev-act" data-ev-act="ics">${icon('calPlus', 22)}<span>Calendario</span></button>`}
       <button type="button" class="ev-act" data-ev-act="share">${icon('share', 22)}<span>Compartir</span></button>
       ${e.location ? `<a class="ev-act" href="${directionsURL(e.location)}" target="_blank" rel="noopener">${icon('directions', 22)}<span>Cómo llegar</span></a>` : ''}
       ${e.link ? `<a class="ev-act ev-act-main" href="${esc(e.link.url)}" target="_blank" rel="noopener">${icon('external', 22)}<span>${esc(e.link.label.replace('Comprar entradas', 'Entradas'))}</span></a>` : ''}
@@ -2096,11 +2096,14 @@ const evPic = e => e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
 function monthCards(month){
   const seen = new Set(), list = [];
   ALL_DATES.filter(d => d.startsWith(month)).forEach(d => evs(d).forEach(e => { if (!seen.has(e.id)) { seen.add(e.id); list.push({ e, d }); } }));
+  // Actos del mes con fechas por confirmar: entran en la lista, sin marcar día
+  EVENTOS.filter(e => e.tbd && e.date.startsWith(month) && F.active.has(e.type)).forEach(e => list.push({ e, d:e.date }));
+  list.sort((a, b) => a.d.localeCompare(b.d));
   if (!list.length) return `<p class="ag-none">${icon('candle', 18)} Sin cultos publicados este mes</p>`;
   const cards = list.map(({ e, d }) => {
     const t = evTypesOn(e, d)[0] || e.type, pic = evPic(e), dt = parseISO(d), ds = evDates(e).filter(x => x.startsWith(month));
     const last = ds[ds.length - 1], past = last < TODAY || (last === TODAY && e.doneAt && Date.now() >= Date.parse(e.doneAt)), n = Math.round((parseISO(d) - parseISO(TODAY)) / 864e5);
-    const when = past ? 'Celebrado' : (ds.includes(TODAY) ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 ? `En ${n} días` : 'En curso');
+    const when = e.tbd ? 'Por confirmar' : past ? 'Celebrado' : (ds.includes(TODAY) ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 ? `En ${n} días` : 'En curso');
     const herm = String(e.hermandad || '').replace(/,.*$/, '');
     // Festividades: tarjeta pequeña, con su icono (o una miniatura si lleva foto)
     // Actos ya celebrados y festividades: tarjeta pequeña (Cristo Rey y la Milagrosa, «big», van en grande)
@@ -2113,7 +2116,7 @@ function monthCards(month){
       ${icon('chevR', 16, 'agm-chev')}</button>`;
     return `<button type="button" class="ag-card${pic ? '' : ' no-pic'}${past ? ' past' : ''}" data-ev="${e.id}" data-iso="${d}" data-days="${ds.join(' ')}" style="--c:${typeOf(t).color}">
       <span class="agc-media${pic ? ' ph' : ''}">${pic ? img(pic, 900, { ws:[480, 900], sizes:'(min-width:760px) 45vw, 92vw', pos:e.imagePos || '50% 25%' }) : `<span class="agc-ill">${icon('candle', 44)}</span>`}
-        <span class="agc-stamp"><i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em></span>
+        <span class="agc-stamp">${e.tbd ? `<i>Fechas</i><b>${cap(MONTHS[dt.getMonth()].slice(0, 3))}</b><em>${dt.getFullYear()}</em>` : `<i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em>`}</span>
         <span class="agc-when${past ? ' is-past' : ''}">${when}</span></span>
       <span class="agc-body">
         <span class="agc-type">${tdot(t)}<span>${typeOf(t).one}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
@@ -2524,7 +2527,7 @@ const sameHerm = (a, b) => a && b && slug(a.name) === slug(b.name);
 function actsFor(x){
   // Por palabras clave: «Real Cofradía de Nuestra Señora de la Soledad…» es la Soledad y Amargura
   const words = keyWords(x.name);   // dos palabras como mínimo: con una sola («Dolores») se cruzan hermandades
-  return EVENTOS.filter(e => e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2)
+  return EVENTOS.filter(e => !e.tbd && e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2)
     .map(e => ({ e, d: evDates(e).find(d => d >= TODAY) })).filter(a => a.d).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 4);
 }
 /* Itinerario: salida y entrada destacadas; si es largo, se pliega */
@@ -2663,7 +2666,7 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
 /* ---------- Ficha de hermandad de gloria ---------- */
 function gloriaActs(g){
   const words = keyWords(g.completo || g.nombre);
-  return EVENTOS.filter(e => e.gloria === g.id || (e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2))
+  return EVENTOS.filter(e => !e.tbd && (e.gloria === g.id || (e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2)))
     .map(e => ({ e, d: evDates(e).find(d => d >= TODAY) })).filter(a => a.d).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 4);
 }
 function gloriaScreen(id){
@@ -3031,7 +3034,7 @@ if (!prefs.onboarded) setTimeout(() => {
 /* Datos estructurados de la agenda (schema.org Event) */
 (function eventsLD(){
   const today = new Date().toISOString().slice(0, 10);
-  const evs = EVENTOS.filter(e => (e.dates || [e.date]).some(d => d >= today)).slice(0, 20).map(e => ({
+  const evs = EVENTOS.filter(e => !e.tbd && (e.dates || [e.date]).some(d => d >= today)).slice(0, 20).map(e => ({
     '@type':'Event', name:e.title, startDate:(e.dates ? e.dates[0] : e.date),
     eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode', eventStatus:'https://schema.org/EventScheduled',
     location:{ '@type':'Place', name:e.location || 'Ciudad Real', address:{ '@type':'PostalAddress', addressLocality:'Ciudad Real', addressCountry:'ES' } },
