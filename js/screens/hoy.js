@@ -173,7 +173,6 @@ register('/hoy', 'hoy', () => {
         <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
         <div class="hh-meta">
-          ${por.cap ? `<p class="hh-cap"><small>En portada</small><span>${esc(por.cap)}</span></p>` : ''}
           <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
         </div>
       </div>

@@ -5,6 +5,7 @@
    Arriba: Cultos (por año) · Todas (pellizco 3/5/7 columnas).
    Debajo: Fijadas y Por hermandad.
    ===================================================================== */
+import { swap } from '../motion.js';
 import { icon, esc, $, $$, img, slug, cap, fmtLong, fmtShort, plural, HERMS, share, MONTHS } from '../util.js';
 import { screen, register, navigate } from '../router.js';
 import { prefs, setPref, onPrefs } from '../settings.js';
@@ -76,7 +77,7 @@ register('/fototeca', 'fototeca', () => {
   return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
     const lib = $('[data-lib]', s.el);
     s.el.addEventListener('click', e => {
-      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); lib.innerHTML = libraryHTML(mode); return; }
+      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); swap(lib, () => { lib.innerHTML = libraryHTML(mode); }); return; }
       const p = e.target.closest('[data-ph]'); if (p) { openViewer(ALL, +p.dataset.ph, p); return; }
       const pin = e.target.closest('[data-pin]'); if (pin) { const list = prefs.pinned.map(u => ALL.find(x => x.url === u)).filter(Boolean); openViewer(list, +pin.dataset.pin, pin); }
     });

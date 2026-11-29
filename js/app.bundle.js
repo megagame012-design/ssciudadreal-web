@@ -1030,7 +1030,42 @@ function startMotion(){
   }).observe(stage || document.body, { childList:true, subtree:true });
 }
 
-Object.assign(__exports, { startMotion });
+/* ---------- 8 · Cambio de contenido: salida rápida y entrada en cascada ----------
+   swap(el, render, dir): lo que hay se va (130 ms), se pinta lo nuevo con render() y entra (340 ms)
+   con las tarjetas en cascada. dir = -1 / 1 da dirección (meses). Interrumpible: si llega otro
+   cambio a mitad, solo se pinta el último. Con «reducir movimiento», solo un fundido corto. */
+const swapTok = new WeakMap();
+const CARDS = '.h-card,.album-card,.ag-card,.news-card,.pg-item,.lib-card';
+const parts = el => getComputedStyle(el).display === 'contents' ? [...el.children] : [el];
+function swap(el, render, dir = 0){
+  if (!el || !el.animate) { render(); return; }
+  const k = {}; swapTok.set(el, k);
+  parts(el).forEach(p => p.getAnimations().forEach(a => a.cancel()));
+  if (reduce()) { render(); parts(el).forEach(p => p.animate([{ opacity:0 }, { opacity:1 }], { duration:150 })); return; }
+  const outs = parts(el).map(p => p.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:`translate(${-dir * 14}px,${dir ? 0 : -6}px)` }], { duration:130, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards' }));
+  Promise.all(outs.map(a => a.finished.catch(() => {}))).then(() => {
+    if (swapTok.get(el) !== k) return;                 // llegó otro cambio: ese pintará
+    render(); outs.forEach(a => a.cancel());
+    parts(el).forEach(p => p.animate([{ opacity:0, transform:`translate(${dir * 18}px,${dir ? 0 : 10}px)` }, { opacity:1, transform:'none' }], { duration:340, easing:'cubic-bezier(.23,1,.32,1)' }));
+    [...el.querySelectorAll(CARDS)].slice(0, 12).forEach((c, i) => c.animate([{ opacity:0, transform:'translateY(14px)' }, { opacity:1, transform:'none' }], { duration:420, delay:40 + i * 45, easing:'cubic-bezier(.23,1,.32,1)', fill:'backwards' }));
+  });
+}
+
+/* ---------- 9 · Cambio de pestaña: la nueva sube 8 px y aparece (240 ms); la anterior se va al instante ---------- */
+function startTabMotion(){
+  const stage = document.getElementById('stage'); if (!stage) return;
+  let ready = false; setTimeout(() => { ready = true; }, 600);   // no en el arranque
+  new MutationObserver(muts => {
+    if (!ready || reduce()) return;
+    for (const m of muts) {
+      const v = m.target;
+      if (!v.classList.contains('tabview') || !v.classList.contains('is-active') || (m.oldValue || '').includes('is-active')) continue;
+      const top = v.lastElementChild; if (top && top.animate) top.animate([{ opacity:0, transform:'translateY(8px)' }, { opacity:1, transform:'none' }], { duration:240, easing:'cubic-bezier(.23,1,.32,1)' });
+    }
+  }).observe(stage, { attributes:true, attributeFilter:['class'], attributeOldValue:true, subtree:true });
+}
+
+Object.assign(__exports, { startMotion, swap, startTabMotion });
 });
 __def("js/visitas.js", function(__exports){
 /* =====================================================================
@@ -2124,7 +2159,6 @@ register('/hoy', 'hoy', () => {
         <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
         <div class="hh-meta">
-          ${por.cap ? `<p class="hh-cap"><small>En portada</small><span>${esc(por.cap)}</span></p>` : ''}
           <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
         </div>
       </div>
@@ -2198,6 +2232,7 @@ __def("js/screens/agenda.js", function(__exports){
    Agenda (como Calendario de Apple): Año → Mes (con la lista del día) → Día
    Pellizcar para alejar, deslizar para cambiar de mes.
    ===================================================================== */
+const { swap } = __req("js/motion.js");
 const { icon, esc, $, $$, MONTHS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
 const { screen, register, navigate, topScreen } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
@@ -2347,9 +2382,10 @@ function monthScreen(y, m, selISO, openId){
       title.textContent = `${label(key).name} ${yy}`; };
     // Cambiar de mes en el mismo sitio, con un deslizamiento corto en la dirección de la flecha
     const go = n => {
-      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null; render();
+      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null;
+      // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
+      swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
       history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
-      if (!prefs.reduceMotion && body.animate) body.animate([{ opacity:0, transform:`translateX(${n < 0 ? -24 : 24}px)` }, { opacity:1, transform:'none' }], { duration:320, easing:'cubic-bezier(.23,1,.32,1)' });
     };
     const pick = iso => {
       if (iso === sel) iso = null; sel = iso;
@@ -2415,6 +2451,7 @@ __def("js/screens/fototeca.js", function(__exports){
    Arriba: Cultos (por año) · Todas (pellizco 3/5/7 columnas).
    Debajo: Fijadas y Por hermandad.
    ===================================================================== */
+const { swap } = __req("js/motion.js");
 const { icon, esc, $, $$, img, slug, cap, fmtLong, fmtShort, plural, HERMS, share, MONTHS } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { prefs, setPref, onPrefs } = __req("js/settings.js");
@@ -2486,7 +2523,7 @@ register('/fototeca', 'fototeca', () => {
   return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
     const lib = $('[data-lib]', s.el);
     s.el.addEventListener('click', e => {
-      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); lib.innerHTML = libraryHTML(mode); return; }
+      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); swap(lib, () => { lib.innerHTML = libraryHTML(mode); }); return; }
       const p = e.target.closest('[data-ph]'); if (p) { openViewer(ALL, +p.dataset.ph, p); return; }
       const pin = e.target.closest('[data-pin]'); if (pin) { const list = prefs.pinned.map(u => ALL.find(x => x.url === u)).filter(Boolean); openViewer(list, +pin.dataset.pin, pin); }
     });
@@ -2606,6 +2643,7 @@ const { toast, longPress, openSheet, segmented, moveSeg } = __req("js/ui.js");
 const { cell, section, searchBar, wireSearch, norm, profileBtn } = __req("js/screens/common.js");
 const { openViewer } = __req("js/screens/visor.js");
 const { curvedBand } = __req("js/mapa.js");
+const { swap } = __req("js/motion.js");
 const { CITAS, PASOS: PASOS_ENS, ensIcon } = __req("js/screens/ensayos.js");
 const { openEvent } = __req("js/screens/evento.js");
 
@@ -2668,8 +2706,9 @@ register('/hermandades', 'hermandades', () => {
   return screen({ title:'Hermandades', titleAside: profileBtn(), content, setup: s => {
     const view = $('.herm-view', s.el), tabs = $('.jtabs-wrap', s.el);
     const segW = $('.herm-seg', s.el);
-    const show = () => { view.innerHTML = q ? searchView(q) : tipo === 'gloria' ? gloriaView() : jornadaView(cur); tabs.hidden = !!q || tipo === 'gloria'; segW.hidden = !!q; };
-    wireSearch(s.el, v => { q = v; show(); });
+    const paint = () => { view.innerHTML = q ? searchView(q) : tipo === 'gloria' ? gloriaView() : jornadaView(cur); tabs.hidden = !!q || tipo === 'gloria'; segW.hidden = !!q; };
+    const show = (anim = true) => anim ? swap(view, paint) : paint();
+    wireSearch(s.el, v => { q = v; show(false); });
     s.el.addEventListener('click', e => {
       const sg = e.target.closest('[data-seg]');
       if (sg) { tipo = sg.dataset.seg; store.set('sscr-herm-tipo', tipo); moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
@@ -3171,7 +3210,7 @@ const { applyPrefs, prefs, setPref, onPrefs } = __req("js/settings.js");
 const { installSpringCurves } = __req("js/spring.js");
 const { startRouter } = __req("js/router.js");
 const { startPWA } = __req("js/pwa.js");
-const { startMotion } = __req("js/motion.js");
+const { startMotion, startTabMotion } = __req("js/motion.js");
 const { contarVisita } = __req("js/visitas.js");
 const { icon, markLoaded } = __req("js/util.js");
 const { openSheet } = __req("js/ui.js");
@@ -3187,6 +3226,7 @@ applyPrefs();
 installSpringCurves();
 startRouter();
 startMotion();
+startTabMotion();
 startPWA();
 contarVisita();
 

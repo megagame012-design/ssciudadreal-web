@@ -77,3 +77,38 @@ export function startMotion(){
     }
   }).observe(stage || document.body, { childList:true, subtree:true });
 }
+
+/* ---------- 8 · Cambio de contenido: salida rápida y entrada en cascada ----------
+   swap(el, render, dir): lo que hay se va (130 ms), se pinta lo nuevo con render() y entra (340 ms)
+   con las tarjetas en cascada. dir = -1 / 1 da dirección (meses). Interrumpible: si llega otro
+   cambio a mitad, solo se pinta el último. Con «reducir movimiento», solo un fundido corto. */
+const swapTok = new WeakMap();
+const CARDS = '.h-card,.album-card,.ag-card,.news-card,.pg-item,.lib-card';
+const parts = el => getComputedStyle(el).display === 'contents' ? [...el.children] : [el];
+export function swap(el, render, dir = 0){
+  if (!el || !el.animate) { render(); return; }
+  const k = {}; swapTok.set(el, k);
+  parts(el).forEach(p => p.getAnimations().forEach(a => a.cancel()));
+  if (reduce()) { render(); parts(el).forEach(p => p.animate([{ opacity:0 }, { opacity:1 }], { duration:150 })); return; }
+  const outs = parts(el).map(p => p.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:`translate(${-dir * 14}px,${dir ? 0 : -6}px)` }], { duration:130, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards' }));
+  Promise.all(outs.map(a => a.finished.catch(() => {}))).then(() => {
+    if (swapTok.get(el) !== k) return;                 // llegó otro cambio: ese pintará
+    render(); outs.forEach(a => a.cancel());
+    parts(el).forEach(p => p.animate([{ opacity:0, transform:`translate(${dir * 18}px,${dir ? 0 : 10}px)` }, { opacity:1, transform:'none' }], { duration:340, easing:'cubic-bezier(.23,1,.32,1)' }));
+    [...el.querySelectorAll(CARDS)].slice(0, 12).forEach((c, i) => c.animate([{ opacity:0, transform:'translateY(14px)' }, { opacity:1, transform:'none' }], { duration:420, delay:40 + i * 45, easing:'cubic-bezier(.23,1,.32,1)', fill:'backwards' }));
+  });
+}
+
+/* ---------- 9 · Cambio de pestaña: la nueva sube 8 px y aparece (240 ms); la anterior se va al instante ---------- */
+export function startTabMotion(){
+  const stage = document.getElementById('stage'); if (!stage) return;
+  let ready = false; setTimeout(() => { ready = true; }, 600);   // no en el arranque
+  new MutationObserver(muts => {
+    if (!ready || reduce()) return;
+    for (const m of muts) {
+      const v = m.target;
+      if (!v.classList.contains('tabview') || !v.classList.contains('is-active') || (m.oldValue || '').includes('is-active')) continue;
+      const top = v.lastElementChild; if (top && top.animate) top.animate([{ opacity:0, transform:'translateY(8px)' }, { opacity:1, transform:'none' }], { duration:240, easing:'cubic-bezier(.23,1,.32,1)' });
+    }
+  }).observe(stage, { attributes:true, attributeFilter:['class'], attributeOldValue:true, subtree:true });
+}

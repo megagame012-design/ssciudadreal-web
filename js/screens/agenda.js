@@ -2,6 +2,7 @@
    Agenda (como Calendario de Apple): Año → Mes (con la lista del día) → Día
    Pellizcar para alejar, deslizar para cambiar de mes.
    ===================================================================== */
+import { swap } from '../motion.js';
 import { icon, esc, $, $$, MONTHS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } from '../util.js';
 import { screen, register, navigate, topScreen } from '../router.js';
 import { prefs } from '../settings.js';
@@ -151,9 +152,10 @@ function monthScreen(y, m, selISO, openId){
       title.textContent = `${label(key).name} ${yy}`; };
     // Cambiar de mes en el mismo sitio, con un deslizamiento corto en la dirección de la flecha
     const go = n => {
-      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null; render();
+      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null;
+      // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
+      swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
       history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
-      if (!prefs.reduceMotion && body.animate) body.animate([{ opacity:0, transform:`translateX(${n < 0 ? -24 : 24}px)` }, { opacity:1, transform:'none' }], { duration:320, easing:'cubic-bezier(.23,1,.32,1)' });
     };
     const pick = iso => {
       if (iso === sel) iso = null; sel = iso;

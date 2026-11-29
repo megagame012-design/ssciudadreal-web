@@ -8,6 +8,7 @@ import { toast, longPress, openSheet, segmented, moveSeg } from '../ui.js';
 import { cell, section, searchBar, wireSearch, norm, profileBtn } from './common.js';
 import { openViewer } from './visor.js';
 import { curvedBand } from '../mapa.js';
+import { swap } from '../motion.js';
 import { CITAS, PASOS as PASOS_ENS, ensIcon } from './ensayos.js';
 import { openEvent } from './evento.js';
 
@@ -70,8 +71,9 @@ register('/hermandades', 'hermandades', () => {
   return screen({ title:'Hermandades', titleAside: profileBtn(), content, setup: s => {
     const view = $('.herm-view', s.el), tabs = $('.jtabs-wrap', s.el);
     const segW = $('.herm-seg', s.el);
-    const show = () => { view.innerHTML = q ? searchView(q) : tipo === 'gloria' ? gloriaView() : jornadaView(cur); tabs.hidden = !!q || tipo === 'gloria'; segW.hidden = !!q; };
-    wireSearch(s.el, v => { q = v; show(); });
+    const paint = () => { view.innerHTML = q ? searchView(q) : tipo === 'gloria' ? gloriaView() : jornadaView(cur); tabs.hidden = !!q || tipo === 'gloria'; segW.hidden = !!q; };
+    const show = (anim = true) => anim ? swap(view, paint) : paint();
+    wireSearch(s.el, v => { q = v; show(false); });
     s.el.addEventListener('click', e => {
       const sg = e.target.closest('[data-seg]');
       if (sg) { tipo = sg.dataset.seg; store.set('sscr-herm-tipo', tipo); moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }

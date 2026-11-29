@@ -1209,7 +1209,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .screen.home .hh-title span{margin-top:.04em;background:linear-gradient(100deg,#F3DE9B 0%,#E3C66B 38%,#C9A445 62%,#ECD596 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 6px 30px rgba(0,0,0,.5))}
 .screen.home .hh-quote{margin-top:16px;font-size:calc(var(--t-title3) * 1.18);line-height:1.25;color:rgba(246,242,234,.84);max-width:26ch}
 /* Pie: qué imagen está en portada y una flecha que invita a bajar */
-.hh-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:22px;padding-top:14px;border-top:.5px solid rgba(227,198,107,.32)}
+.hh-meta{display:flex;justify-content:flex-end;margin-top:6px}
 .hh-cap{display:flex;flex-direction:column;gap:3px;min-width:0}
 .hh-cap small{font-size:var(--t-caption2);font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,242,234,.55)}
 .hh-cap span{font-family:var(--serif);font-weight:600;font-size:calc(var(--t-headline) * 1.12);line-height:1.15;color:#F6F2EA}
@@ -1225,3 +1225,5 @@ svg.inline{display:inline-block;vertical-align:-3px}
   .screen.home .hh-meta{max-width:460px}
   .hh-cue{display:none}
 }
+/* 10 · Avisos: entran con muelle (como antes) y salen más rápido, acelerando hacia arriba */
+.toast:not(.is-on),.upd-card:not(.is-on){transition:transform 260ms cubic-bezier(.4,0,1,1),opacity 180ms ease}
