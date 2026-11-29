@@ -70,13 +70,11 @@ function collectionsHTML(){
 /* ---------- Raíz ---------- */
 register('/fototeca', 'fototeca', () => {
   let mode = 'cultos';
-  const content = `<div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
+  // Selector Cultos / Todas en la cabecera de la fototeca (fijo al bajar), no flotando sobre los álbumes
+  const content = `<div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
   let off = null;
   return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
-    const seg = document.createElement('div'); seg.className = 'lib-seg'; seg.innerHTML = segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' });
-    s.el.appendChild(seg);
     const lib = $('[data-lib]', s.el);
-    s.scroller.addEventListener('scroll', () => { const r = $('[data-cols]', s.el).getBoundingClientRect(); seg.classList.toggle('away', r.top < innerHeight - 140); }, { passive:true });
     s.el.addEventListener('click', e => {
       const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); lib.innerHTML = libraryHTML(mode); return; }
       const p = e.target.closest('[data-ph]'); if (p) { openViewer(ALL, +p.dataset.ph, p); return; }
