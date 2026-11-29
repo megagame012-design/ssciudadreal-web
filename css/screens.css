@@ -1025,3 +1025,47 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .g-nopic{display:grid;place-items:center;width:100%;height:100%;color:color-mix(in srgb,var(--accent) 70%,#fff);background:radial-gradient(80% 80% at 70% 10%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),linear-gradient(160deg,#241c10,#0d0b08)}
 .hf-hero.no-pic .hf-media{background:#0d0b08}
 .g-tit .ev-desc{margin-top:12px;padding:0 calc(var(--margin) + 4px)}
+
+/* =====================================================================
+   Rediseño · fase 2 (portada de Hoy en escritorio, lista y ficha de hermandades)
+   ===================================================================== */
+/* Hermandades: cuadrícula en vez de carrusel (1 · 2 · 3–4 columnas) */
+.hgrid{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);overflow:visible;scroll-snap-type:none;gap:18px;padding:4px var(--margin) 32px}
+.hgrid .h-media{aspect-ratio:4/3}
+@media(min-width:600px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hgrid .h-media{aspect-ratio:4/5}}
+@media(min-width:1024px){
+  .hgrid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;max-width:1280px}
+  .hgrid .h-name{font-size:1.6rem}
+  /* Jornadas: todas visibles, sin cortes */
+  .jtabs{flex-wrap:wrap;overflow:visible}
+  .herm-seg .seg{max-width:420px}
+}
+/* En móvil, las jornadas que no caben se funden en el borde para indicar que hay más */
+@media(max-width:1023px){.jtabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}}
+
+/* Hoy en escritorio: portada a sangre. Fondo con la misma foto difuminada y la foto nítida a la derecha */
+.hh-bg{display:none}
+@media(min-width:1024px){
+  .screen.home .home-hero{min-height:min(88vh,860px);justify-content:flex-end;padding-bottom:64px}
+  /* Fondo: la misma foto en miniatura (48 px) ampliada; se ve difuminada sin usar filtros, que son muy costosos */
+  .hh-bg{display:block;position:absolute;z-index:-3;inset:0;background-size:cover;opacity:.5}
+  .hh-photo{inset:0 0 0 auto;width:min(62%,980px);height:100%}
+  .hh-photo img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%),linear-gradient(180deg,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 30%),linear-gradient(180deg,#000 78%,transparent 100%)}
+  .home-hero::after{background:linear-gradient(90deg,rgba(10,9,8,.86) 0%,rgba(10,9,8,.55) 34%,rgba(10,9,8,0) 60%),linear-gradient(180deg,rgba(10,9,8,.35) 0%,transparent 22%,transparent 70%,#0A0908 100%)}
+  .screen.home .hh-text{padding-right:38%}
+  .screen.home .hh-title{font-size:clamp(72px,6.6vw,116px)}
+  .screen.home .hh-title span{white-space:nowrap}
+  .screen.home .hh-quote{font-size:calc(var(--t-title3) * 1.4)}
+}
+
+/* Ficha de hermandad en escritorio: foto vertical entera y fija a la izquierda, contenido a la derecha */
+@media(min-width:1100px){
+  .scroller:has(> .hf-hero){display:grid;grid-template-columns:minmax(380px,44%) minmax(0,1fr);align-content:start;column-gap:8px}
+  .scroller:has(> .hf-hero) > *{grid-column:2;max-width:760px;width:100%;box-sizing:border-box}
+  .scroller:has(> .hf-hero) > .hf-hero{grid-column:1;grid-row:1 / span 60;align-self:start;position:sticky;top:0;height:100vh;min-height:0;max-width:none}
+  .scroller:has(> .hf-hero) > :nth-child(2){margin-top:calc(var(--safe-t) + var(--nav-h) + 24px)}
+  .scroller:has(> .hf-hero) .hf-media img{transform:none!important}
+  .scroller:has(> .hf-hero) .hf-shade{background:linear-gradient(180deg,rgba(10,8,4,.45) 0%,rgba(10,8,4,0) 18%,rgba(10,8,4,0) 55%,rgba(10,8,4,.78) 82%,rgba(10,8,4,.92) 100%)}
+  .scroller:has(> .hf-hero) .hf-name{font-size:clamp(44px,3.6vw,64px)}
+  .scroller:has(> .hf-hero) .hf-text{padding:0 36px 40px}
+}

@@ -933,8 +933,9 @@ function startPWA(){
       // Al volver a la app (iOS la deja abierta en segundo plano), comprueba si hay versión nueva
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => {});
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+    // Solo se recarga al cambiar de versión; en la primera visita el service worker toma el control sin recargar la página
+    let reloaded = false; const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
   }
   // Sin conexión: cápsula discreta encima de la barra de pestañas
   const pill = h(`<div class="offline-pill glass" role="status" hidden>${icon('wifiOff', 16)}<span>Sin conexión · Usando datos guardados</span></div>`);
@@ -1943,7 +1944,8 @@ register('/hoy', 'hoy', () => {
 
   const content = `
     <header class="home-hero">
-      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="(min-width:1024px) 55vw, 100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
+      <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
+      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="(min-width:1024px) 60vw, 100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
       <div class="hh-text">
         <p class="hh-over">${dateOverline()}</p>
         <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
@@ -2438,7 +2440,7 @@ const hcard = x => {
   const h = x.h, sal = salida(h), sede = (h.sede || '').replace(/^Parroquia (de )?/, '');
   const mine = prefs.hermandad && slug(hermById(prefs.hermandad)?.name || '') === slug(x.name);
   return `<button type="button" class="h-card" data-go="/hermandades/${x.id}" data-herm="${x.id}">
-    <span class="h-media ph">${img(h.image, 800, { ws:[480, 800, 1200], sizes:'(min-width:1024px) 380px, (min-width:700px) 45vw, 92vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
+    <span class="h-media ph">${img(h.image, 800, { ws:[480, 800, 1200], sizes:'(min-width:1200px) 300px, (min-width:600px) 45vw, 92vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
     <span class="h-body">
       <span class="h-name">${esc(h.nombreCorto || short(x.name))}${mine ? ` ${icon('star', 16, 'mine')}` : ''}</span>
       ${h.titulares ? `<span class="h-tit">${esc(h.titulares)}</span>` : ''}
@@ -2451,7 +2453,7 @@ function jornadaView(jn){
   return `<div class="jinfo"><div><h2 class="jinfo-title">${titleCase(jn)}</h2><p class="jinfo-sub">${f ? esc(f.txt) + ' · ' : ''}${j.items.length} ${j.items.length === 1 ? 'hermandad' : 'hermandades'}</p></div>
 </div>
     <div class="hgrid" role="list" aria-label="Hermandades de ${titleCase(jn)}">${HERMS.filter(x => x.j === jn).map(hcard).join('')}</div>
-    ${j.items.length > 1 ? `<p class="hgrid-hint">Desliza para ver las ${j.items.length} hermandades</p>` : ''}`;
+`;
 }
 /* ---------- Hermandades de gloria ---------- */
 const GL = typeof GLORIA !== 'undefined' ? GLORIA : [];

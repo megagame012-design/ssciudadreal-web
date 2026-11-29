@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <!-- Publicada: rutas desde la raíz. Abierta desde el disco: rutas relativas -->
 <script>if(location.protocol!=="file:")document.write('<base href="/">')</script>
+<!-- Las rutas con página propia abren como «/hoy/»: se quita la barra final antes de arrancar -->
+<script>if(location.pathname.length>1&&location.pathname.slice(-1)==="/")history.replaceState(null,"",location.pathname.replace(/\/+$/,"")+location.search+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>SS Ciudad Real · Semana Santa de Ciudad Real</title>
 <meta name="description" content="La app de la Semana Santa de Ciudad Real: agenda cofrade, hermandades, fototeca y actualidad. La idea no es grabar, es sentir.">

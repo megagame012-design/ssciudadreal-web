@@ -20,7 +20,7 @@ const hcard = x => {
   const h = x.h, sal = salida(h), sede = (h.sede || '').replace(/^Parroquia (de )?/, '');
   const mine = prefs.hermandad && slug(hermById(prefs.hermandad)?.name || '') === slug(x.name);
   return `<button type="button" class="h-card" data-go="/hermandades/${x.id}" data-herm="${x.id}">
-    <span class="h-media ph">${img(h.image, 800, { ws:[480, 800, 1200], sizes:'(min-width:1024px) 380px, (min-width:700px) 45vw, 92vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
+    <span class="h-media ph">${img(h.image, 800, { ws:[480, 800, 1200], sizes:'(min-width:1200px) 300px, (min-width:600px) 45vw, 92vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
     <span class="h-body">
       <span class="h-name">${esc(h.nombreCorto || short(x.name))}${mine ? ` ${icon('star', 16, 'mine')}` : ''}</span>
       ${h.titulares ? `<span class="h-tit">${esc(h.titulares)}</span>` : ''}
@@ -33,7 +33,7 @@ function jornadaView(jn){
   return `<div class="jinfo"><div><h2 class="jinfo-title">${titleCase(jn)}</h2><p class="jinfo-sub">${f ? esc(f.txt) + ' · ' : ''}${j.items.length} ${j.items.length === 1 ? 'hermandad' : 'hermandades'}</p></div>
 </div>
     <div class="hgrid" role="list" aria-label="Hermandades de ${titleCase(jn)}">${HERMS.filter(x => x.j === jn).map(hcard).join('')}</div>
-    ${j.items.length > 1 ? `<p class="hgrid-hint">Desliza para ver las ${j.items.length} hermandades</p>` : ''}`;
+`;
 }
 /* ---------- Hermandades de gloria ---------- */
 const GL = typeof GLORIA !== 'undefined' ? GLORIA : [];
