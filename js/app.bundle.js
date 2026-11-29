@@ -236,6 +236,8 @@ const cld0 = (url, w) => {
   if (url.includes('res.cloudinary.com') && url.includes('/upload/v')) return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${w}/`);
   if (url.includes('googleusercontent.com')) return url.replace(/\/[sw]\d+(-[a-z0-9-]+)?\//, `/w${Math.min(w, 1600)}/`);
   if (/^img\/[\w\/-]+\.webp$/.test(url) && w <= 700) return url.replace(/\.webp$/, '-640.webp');
+  // Fotos propias en JPEG: versión de 640 px para móvil y miniaturas (la generan las herramientas al publicar)
+  if (/^img\/[\w\/-]+\.jpg$/.test(url) && !/-(640|bg)\.jpg$/.test(url) && w <= 700) return url.replace(/\.jpg$/, '-640.jpg');
   return url;
 };
 /* En el archivo único, las fotos propias van incrustadas (SSCR_INLINE) */
@@ -1414,7 +1416,7 @@ function bandItems(key){
     const out = [];
     HERMANDADES_DATA.forEach(j => j.items.forEach((h, i) => {
       if (out.some(o => o.src === h.image)) return;
-      out.push({ src:h.image, name:'data-herm-band', val:`${j.jornada}|${i}` });
+      out.push({ src:h.image, name:'data-herm-band', val:`${j.jornada}|${i}`, label:h.nombre });
     }));
     return out;
   }
@@ -1425,51 +1427,139 @@ function curvedBand(el, items, o){
   if (!items.length) return;
   const bend = Math.min(85, Math.max(5, opt.curve)) * Math.PI / 180;
   el.style.setProperty('--fade', opt.fade + '%');
-  let lastKey = '';
+  let lastW = 0, lastH = 0, dur = 0, cols = 0, R = 0, pitchDeg = 0;
+  const reduce = () => document.documentElement.classList.contains('reduce-motion');
+  const anims = () => [...el.querySelectorAll('.cband-tile')].flatMap(t => t.getAnimations());
+  /* Cuando una foto da la vuelta (ya fuera de la vista) toma la siguiente de la lista */
+  const syncTile = tile => {
+    const a = tile.getAnimations()[0]; if (!a) return;
+    const it = Math.floor(a.effect.getComputedTiming().currentIteration || 0);
+    if (+tile.dataset.it === it) return;
+    tile.dataset.it = it;
+    const n = (((+tile.dataset.base + it * cols) % items.length) + items.length) % items.length, x = items[n];
+    tile.setAttribute(x.name, x.val); tile.dataset.idx = n;
+    if (x.label) tile.dataset.label = x.label;
+    const src = cld(x.src, tile.__w);
+    tile.querySelectorAll('img').forEach(img => { if (img.getAttribute('src') !== src) img.src = src; });
+  };
   const build = () => {
-    if (!el.isConnected) { if (el.__cbLive) ro.disconnect(); return; }
+    // Aún sin montar: se espera; si ya estuvo en pantalla y se quitó, se limpia
+    if (!el.isConnected) { if (el.__cbLive) cleanup(); return; }
     el.__cbLive = true;
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
-    const key = Math.round(W) + 'x' + Math.round(H); if (key === lastKey) return; lastKey = key;
-    const slices = W < 600 ? 10 : 16;
+    // Solo se reconstruye si cambia de verdad el tamaño (no por la barra del navegador)
+    if (Math.abs(W - lastW) < 40 && Math.abs(H - lastH) < 40) return;
+    lastW = W; lastH = H;
+    const slices = W < 600 ? 8 : W < 1024 ? 12 : 16;     // tiras adaptativas: menos capas en móvil
     const th = Math.min(opt.tileHeight / 100 * H, (CB_MAXW / 100 * W) / opt.aspect);
-    const R = W * cbArc(bend);
+    R = W * cbArc(bend);
     const deg = r => r * 180 / Math.PI;
     const unit = deg(th / R), pitch = (opt.aspect + opt.gap / 100) * unit;
     const limit = deg(bend) + opt.aspect * unit / 2;
-    const cols = Math.min(60, Math.max(2, Math.ceil(2 * limit / pitch)));
+    cols = Math.min(60, Math.max(2, Math.ceil(2 * limit / pitch)));
+    pitchDeg = pitch;
     const sweep = cols * pitch / 2;
     const tw = th * opt.aspect, sw = tw / slices, sa = (opt.aspect * unit) / slices;
     const id = 'cb' + Math.random().toString(36).slice(2, 8);
-    const dur = cols * opt.speed;
+    dur = cols * opt.speed;
+    // La foto se pide al tamaño al que se ve (×2 en pantallas retina), no siempre a 700 px
+    const pw = Math.min(900, Math.ceil(tw * Math.min(2, window.devicePixelRatio || 1) / 100) * 100);
     const rot = a => `translateZ(${R.toFixed(2)}px) rotateY(${a.toFixed(4)}deg) translateZ(${(-R).toFixed(2)}px)`;
     let html = `<style>@keyframes ${id}{from{transform:${rot(-sweep)}}to{transform:${rot(sweep)}}}</style>
       <div class="cband-stage" style="perspective:${(CB_CAMERA * R).toFixed(1)}px;perspective-origin:50% 50%"><div class="cband-orbit" style="top:50%">`;
     for (let t = 0; t < cols; t++) {
       const it = items[t % items.length];
-      html += `<div class="cband-tile" ${it.name}="${esc(it.val)}" data-idx="${t % items.length}" style="animation-name:${id};animation-duration:${dur}s;animation-delay:${(-t * opt.speed).toFixed(2)}s;margin-top:${(-th / 2).toFixed(1)}px">`;
+      html += `<div class="cband-tile" ${it.name}="${esc(it.val)}" data-idx="${t % items.length}" data-base="${t % items.length}" data-it="0"${it.label ? ` data-label="${esc(it.label)}"` : ''} style="animation-name:${id};animation-duration:${dur}s;animation-delay:${(-t * opt.speed).toFixed(2)}s;margin-top:${(-th / 2).toFixed(1)}px">`;
       for (let k = 0; k < slices; k++) {
         const phi = -((k + 0.5) - slices / 2) * sa;
         const rad = k === 0 ? 'border-radius:14px 0 0 14px;' : k === slices - 1 ? 'border-radius:0 14px 14px 0;' : '';
-        html += `<div class="cband-strip" style="width:${(sw + 1).toFixed(2)}px;height:${th.toFixed(1)}px;left:${(-sw / 2).toFixed(2)}px;${rad}transform:${rot(phi)}"><img src="${cld(it.src, 700)}" alt="" style="width:${tw.toFixed(1)}px;left:${(-k * sw).toFixed(2)}px" decoding="async"></div>`;
+        html += `<div class="cband-strip" style="width:${(sw + 1).toFixed(2)}px;height:${th.toFixed(1)}px;left:${(-sw / 2).toFixed(2)}px;${rad}transform:${rot(phi)}"><img src="${cld(it.src, pw)}" alt="" decoding="async" style="width:${tw.toFixed(1)}px;left:${(-k * sw).toFixed(2)}px"></div>`;
       }
       html += `</div>`;
     }
     html += `</div></div>`;
     el.innerHTML = html;
-    // Cuando una foto da la vuelta (ya fuera de la vista) toma la siguiente de la lista
-    el.querySelectorAll('.cband-tile').forEach(tile => tile.addEventListener('animationiteration', () => {
-      const n = (+tile.dataset.idx + cols) % items.length; tile.dataset.idx = n;
-      const it = items[n], src = cld(it.src, 700);
-      tile.setAttribute(it.name, it.val);
-      tile.querySelectorAll('img').forEach(img => { img.src = src; });
-    }));
+    el.querySelectorAll('.cband-tile').forEach(tile => { tile.__w = pw; tile.addEventListener('animationiteration', () => syncTile(tile)); });
+    if (paused) anims().forEach(a => a.pause());
   };
-  const ro = new ResizeObserver(build); ro.observe(el);
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(es => es.forEach(e => el.classList.toggle('is-paused', !e.isIntersecting))).observe(el);
+
+  /* ---------- Control: arrastre con inercia, rueda, teclado y pausa ---------- */
+  let paused = false, drag = null, inertia = 0, moved = false, hoverPause = false;
+  const msPerPx = () => (dur * 1000) / ((cols * pitchDeg) / 360 * 2 * Math.PI * R || 1);   // 1 px de dedo ≈ 1 px de cilindro
+  const shift = ms => { anims().forEach(a => { a.currentTime = (a.currentTime || 0) + ms; }); el.querySelectorAll('.cband-tile').forEach(syncTile); };
+  const pause = () => { anims().forEach(a => a.pause()); };
+  const resume = () => { if (paused || hoverPause || reduce() || el.classList.contains('is-paused')) return; anims().forEach(a => a.play()); };
+  const stopInertia = () => { if (inertia) cancelAnimationFrame(inertia); inertia = 0; };
+  el.addEventListener('pointerdown', e => {
+    if (drag || e.button > 0) return;                    // un solo dedo: los demás no hacen saltar el giro
+    stopInertia(); pause();
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, last:e.clientX, t:performance.now(), v:0, axis:null };
+    moved = false;
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.axis && Math.hypot(dx, dy) > 6) { drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (drag.axis === 'x') { try { el.setPointerCapture(e.pointerId); } catch (err) {} } }
+    if (drag.axis !== 'x') return;
+    moved = true;
+    const now = performance.now(), step = e.clientX - drag.last;
+    drag.v = step / Math.max(1, now - drag.t); drag.last = e.clientX; drag.t = now;
+    shift(-step * msPerPx());
+  });
+  const release = e => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const v = drag.axis === 'x' ? drag.v : 0; drag = null;
+    if (Math.abs(v) < 0.05) { resume(); return; }
+    // Inercia: sigue girando y frena poco a poco hasta la velocidad normal
+    let vel = v * 16, last = performance.now();
+    const tick = now => {
+      const f = Math.min(3, (now - last) / 16); last = now;
+      shift(-vel * f * msPerPx()); vel *= Math.pow(0.94, f);
+      if (Math.abs(vel) > 0.3) inertia = requestAnimationFrame(tick); else { inertia = 0; resume(); }
+    };
+    inertia = requestAnimationFrame(tick);
+  };
+  el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
+  // Tras arrastrar no se abre la foto que quedó bajo el dedo
+  el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  // Ratón: se detiene al pasar por encima y la rueda horizontal la gira
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hoverPause = true; pause(); } });
+    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hoverPause = false; if (!drag && !inertia) resume(); } });
+    el.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); shift(e.deltaX * msPerPx()); } }, { passive:false });
   }
+  // Teclado: flechas giran una foto, Intro abre la del centro, Espacio pausa o sigue
+  el.tabIndex = 0;
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-roledescription', 'galería giratoria');
+  if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Galería de fotos');
+  const centre = () => {
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2;
+    let best = null, bd = Infinity;
+    // La pieza no tiene tamaño propio: se mide su tira central
+    el.querySelectorAll('.cband-tile').forEach(t => { const s = t.children; const m = s[s.length >> 1]; if (!m) return; const b = m.getBoundingClientRect(); if (!b.width) return; const d = Math.abs(b.left + b.width / 2 - cx); if (d < bd) { bd = d; best = t; } });
+    return best;
+  };
+  el.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault(); stopInertia(); pause(); paused = true;
+      const ms = (e.key === 'ArrowRight' ? 1 : -1) * opt.speed * 1000;
+      const sp = { p:0 }, from = performance.now(), D = reduce() ? 1 : 320;
+      const step = now => { const k = Math.min(1, (now - from) / D), ease = 1 - Math.pow(1 - k, 3), d = (ease - sp.p) * ms; sp.p = ease; shift(d); if (k < 1) requestAnimationFrame(step); else { const t = centre(); if (t && t.dataset.label) el.setAttribute('aria-label', t.dataset.label); } };
+      requestAnimationFrame(step);
+    } else if (e.key === 'Enter') { const t = centre(); if (t) { e.preventDefault(); t.click(); } }
+    else if (e.key === ' ') { e.preventDefault(); paused = !paused; paused ? pause() : resume(); }
+  });
+  el.addEventListener('blur', () => { if (paused) { paused = false; resume(); } });
+
+  const ro = new ResizeObserver(build); ro.observe(el);
+  let vis = null;
+  if ('IntersectionObserver' in window) {
+    vis = new IntersectionObserver(es => es.forEach(e => { el.classList.toggle('is-paused', !e.isIntersecting); if (e.isIntersecting) resume(); else pause(); }));
+    vis.observe(el);
+  }
+  function cleanup(){ ro.disconnect(); vis && vis.disconnect(); stopInertia(); }
   build();
 }
 function initBands(root){

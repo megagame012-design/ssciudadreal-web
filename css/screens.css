@@ -1178,3 +1178,15 @@ svg.inline{display:inline-block;vertical-align:-3px}
 :root.reduce-motion :is(.h-media,.album-media,.nc-media,.nf-media,.agc-media,.lib-media) img{transform:none}
 :root.reduce-motion .m-rev{opacity:1;transform:none}
 :root.reduce-motion .cband.m-band-in .cband-stage,:root.reduce-motion [data-cd].m-tick{animation:none}
+
+/* =====================================================================
+   Rediseño · fase 4: galerías giratorias 3D (control y acabado)
+   ===================================================================== */
+.cband{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.cband:active{cursor:grabbing}
+.cband:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:18px}
+/* Sombra de contacto bajo el cilindro: le da peso y profundidad */
+.cband::after{content:"";position:absolute;z-index:0;left:12%;right:12%;bottom:2%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+:root[data-theme="light"] .cband::after{background:radial-gradient(closest-side,rgba(60,48,20,.28),transparent)}
+.cband-stage{z-index:1}
+.cband-strip img{-webkit-user-drag:none}
