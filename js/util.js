@@ -153,12 +153,12 @@ export const ALL_DATES = [...new Set(EVENTOS.flatMap(evDates))].sort();
 export const evById = id => EVENTOS.find(e => e.id === id);
 export function eventsOn(iso, active){
   return EVENTOS
-    .filter(e => evDates(e).includes(iso) && (!active || evTypesOn(e, iso).some(t => active.has(t))))
+    .filter(e => !e.tbd && evDates(e).includes(iso) && (!active || evTypesOn(e, iso).some(t => active.has(t))))
     .sort((a, b) => (TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type)) || (timeOf(a) || '99').localeCompare(timeOf(b) || '99'));
 }
 export function nextEvent(fromISO = TODAY){
   const list = [];
-  EVENTOS.forEach(e => { const d = evDates(e).find(x => x >= fromISO); if (d) list.push({ e, d }); });
+  EVENTOS.forEach(e => { if (e.tbd) return; const d = evDates(e).find(x => x >= fromISO); if (d) list.push({ e, d }); });
   return list.sort((a, b) => a.d.localeCompare(b.d) || (timeOf(a.e) || '99').localeCompare(timeOf(b.e) || '99'));
 }
 

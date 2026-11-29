@@ -106,7 +106,7 @@ const sameHerm = (a, b) => a && b && slug(a.name) === slug(b.name);
 function actsFor(x){
   // Por palabras clave: «Real Cofradía de Nuestra Señora de la Soledad…» es la Soledad y Amargura
   const words = keyWords(x.name);   // dos palabras como mínimo: con una sola («Dolores») se cruzan hermandades
-  return EVENTOS.filter(e => e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2)
+  return EVENTOS.filter(e => !e.tbd && e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2)
     .map(e => ({ e, d: evDates(e).find(d => d >= TODAY) })).filter(a => a.d).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 4);
 }
 /* Itinerario: salida y entrada destacadas; si es largo, se pliega */
@@ -245,7 +245,7 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
 /* ---------- Ficha de hermandad de gloria ---------- */
 function gloriaActs(g){
   const words = keyWords(g.completo || g.nombre);
-  return EVENTOS.filter(e => e.gloria === g.id || (e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2))
+  return EVENTOS.filter(e => !e.tbd && (e.gloria === g.id || (e.hermandad && words.length > 1 && words.filter(w => slug(e.hermandad).includes(w)).length >= 2)))
     .map(e => ({ e, d: evDates(e).find(d => d >= TODAY) })).filter(a => a.d).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 4);
 }
 function gloriaScreen(id){

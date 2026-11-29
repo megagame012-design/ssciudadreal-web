@@ -47,7 +47,7 @@ if (!prefs.onboarded) setTimeout(() => {
 /* Datos estructurados de la agenda (schema.org Event) */
 (function eventsLD(){
   const today = new Date().toISOString().slice(0, 10);
-  const evs = EVENTOS.filter(e => (e.dates || [e.date]).some(d => d >= today)).slice(0, 20).map(e => ({
+  const evs = EVENTOS.filter(e => !e.tbd && (e.dates || [e.date]).some(d => d >= today)).slice(0, 20).map(e => ({
     '@type':'Event', name:e.title, startDate:(e.dates ? e.dates[0] : e.date),
     eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode', eventStatus:'https://schema.org/EventScheduled',
     location:{ '@type':'Place', name:e.location || 'Ciudad Real', address:{ '@type':'PostalAddress', addressLocality:'Ciudad Real', addressCountry:'ES' } },

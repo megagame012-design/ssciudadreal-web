@@ -158,11 +158,11 @@ register('/hoy', 'hoy', () => {
   // Foto de portada según el día (la de siempre es la Soledad; los días señalados cambia sola).
   // Cada foto va en img/ como NOMBRE.jpg (1200 px) y NOMBRE-640.jpg; «listo:false» hasta tenerla.
   const PORTADAS = [
-    { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true },
-    { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true },
-    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza en su altar de cultos, con el manto verde extendido, candelería y flores', pos:'50% 100%', listo:true }
+    { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true, cap:'Solemnidad de Cristo Rey' },
+    { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true, cap:'Virgen de la Medalla Milagrosa' },
+    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza en su altar de cultos, con el manto verde extendido, candelería y flores', pos:'50% 100%', listo:true, cap:'Nuestra Señora de la Esperanza' }
   ];
-  const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería' };
+  const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería', cap:'Nuestra Señora de la Soledad' };
 
   const content = `
     <header class="home-hero">
@@ -172,6 +172,10 @@ register('/hoy', 'hoy', () => {
         <p class="hh-over">${dateOverline()}</p>
         <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
+        <div class="hh-meta">
+          ${por.cap ? `<p class="hh-cap"><small>En portada</small><span>${esc(por.cap)}</span></p>` : ''}
+          <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
+        </div>
       </div>
     </header>
     <div class="h-page">

@@ -1190,3 +1190,38 @@ svg.inline{display:inline-block;vertical-align:-3px}
 :root[data-theme="light"] .cband::after{background:radial-gradient(closest-side,rgba(60,48,20,.28),transparent)}
 .cband-stage{z-index:1}
 .cband-strip img{-webkit-user-drag:none}
+
+/* =====================================================================
+   Hoy · portada editorial (foto con más cine y texto con más jerarquía)
+   ===================================================================== */
+/* Foto: ocupa toda la pantalla y el texto queda siempre por encima de la barra de pestañas */
+.screen.home .home-hero{min-height:100svh}
+.screen.home .hh-text{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 34px)}
+/* Velo: viñeta suave en los bordes, oscuro arriba (barra de estado) y una caída larga y gradual abajo */
+.screen.home .home-hero::after{background:
+  radial-gradient(120% 70% at 50% 38%,rgba(10,9,8,0) 55%,rgba(10,9,8,.45) 100%),
+  linear-gradient(180deg,rgba(10,9,8,.62) 0%,rgba(10,9,8,.18) 12%,rgba(10,9,8,0) 24%,rgba(10,9,8,0) 40%,rgba(10,9,8,.08) 48%,rgba(10,9,8,.28) 56%,rgba(10,9,8,.55) 66%,rgba(10,9,8,.8) 78%,rgba(10,9,8,.94) 90%,#0A0908 100%)}
+/* Fecha con un hilo dorado delante */
+.screen.home .hh-over{display:flex;align-items:center;gap:12px;font-size:var(--t-caption);font-weight:700;letter-spacing:.22em;color:#E3C66B}
+.screen.home .hh-over::before{content:"";width:28px;height:1px;background:linear-gradient(90deg,#E3C66B,rgba(227,198,107,.2))}
+/* Titular más grande y apretado; «de Ciudad Real» con un brillo dorado */
+.screen.home .hh-title{margin-top:14px;font-size:clamp(54px,15vw,104px);line-height:.88;letter-spacing:-.022em;text-shadow:0 6px 40px rgba(0,0,0,.55)}
+.screen.home .hh-title span{margin-top:.04em;background:linear-gradient(100deg,#F3DE9B 0%,#E3C66B 38%,#C9A445 62%,#ECD596 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 6px 30px rgba(0,0,0,.5))}
+.screen.home .hh-quote{margin-top:16px;font-size:calc(var(--t-title3) * 1.18);line-height:1.25;color:rgba(246,242,234,.84);max-width:26ch}
+/* Pie: qué imagen está en portada y una flecha que invita a bajar */
+.hh-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:22px;padding-top:14px;border-top:.5px solid rgba(227,198,107,.32)}
+.hh-cap{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hh-cap small{font-size:var(--t-caption2);font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,242,234,.55)}
+.hh-cap span{font-family:var(--serif);font-weight:600;font-size:calc(var(--t-headline) * 1.12);line-height:1.15;color:#F6F2EA}
+.hh-cue{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#E3C66B;box-shadow:inset 0 0 0 1px rgba(227,198,107,.4);animation:hhCue 2.6s var(--ease-io) 2.4s infinite}
+@keyframes hhCue{0%,60%,100%{transform:none}30%{transform:translateY(5px)}}
+:root.reduce-motion .hh-cue{animation:none}
+.m-intro .screen.home .hh-meta{animation:mFade 800ms ease 980ms both}
+.m-intro .screen.home .hh-over::before{transform-origin:0 50%;animation:mDraw 800ms var(--ease-hero) 300ms both}
+@media(min-width:1024px){
+  .screen.home .home-hero{min-height:min(90vh,880px)}
+  .screen.home .hh-text{padding-bottom:0}
+  .screen.home .hh-title{font-size:clamp(76px,6.8vw,120px)}
+  .screen.home .hh-meta{max-width:460px}
+  .hh-cue{display:none}
+}
