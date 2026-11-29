@@ -5,6 +5,7 @@ import { applyPrefs, prefs, setPref, onPrefs } from './settings.js';
 import { installSpringCurves } from './spring.js';
 import { startRouter } from './router.js';
 import { startPWA } from './pwa.js';
+import { startMotion } from './motion.js';
 import { contarVisita } from './visitas.js';
 import { icon, markLoaded } from './util.js';
 import { openSheet } from './ui.js';
@@ -19,6 +20,7 @@ import './screens/ensayos.js';
 applyPrefs();
 installSpringCurves();
 startRouter();
+startMotion();
 startPWA();
 contarVisita();
 
