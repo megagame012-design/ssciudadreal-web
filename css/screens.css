@@ -1227,3 +1227,6 @@ svg.inline{display:inline-block;vertical-align:-3px}
 }
 /* 10 · Avisos: entran con muelle (como antes) y salen más rápido, acelerando hacia arriba */
 .toast:not(.is-on),.upd-card:not(.is-on){transition:transform 260ms cubic-bezier(.4,0,1,1),opacity 180ms ease}
+
+/* Ensayos: citas sin hora fija («Hora por determinar», «Después de la igualá»…) en texto pequeño */
+.ens-hour-txt{font-size:var(--t-caption);font-weight:600;color:var(--label-2);white-space:nowrap;text-align:right}
