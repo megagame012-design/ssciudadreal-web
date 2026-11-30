@@ -258,6 +258,11 @@ const ENSAYOS = [
       { t:'ensayo', n:3, f:'2027-02-28', h:'10:30', l:GUARDAPASOS },
       { t:'muda', f:'2027-03-12', h:'22:15', l:GUARDAPASOS },
       { t:'desarma', f:'2027-03-27', h:'13:15', l:'Parroquia de San Pedro' } ] },
+  { id:'dolores-santiago', paso:'Nuestra Señora de los Dolores', cuadrilla:'Costaleros del Perchel', herm:'Dolores (Santiago)', calzado:'blanco',
+    notas:['Calzado blanco de salida'],
+    citas:[
+      { t:'iguala', f:'2026-12-13', h:'10:00', l:'Salones parroquiales', nota:'Calzado blanco de salida. La convocatoria no indica el año' },
+      { t:'convivencia', f:'2026-12-13', h:'', hTxt:'Después de la igualá', l:'Casa Hermandad', titulo:'Comida y convivencia', nota:'Costaleros, aspirantes y familias' } ] },
   { id:'bondad', paso:'Nuestro Padre Jesús de la Bondad', herm:'Flagelación', calzado:'blanco',
     notas:['Calzado blanco'],
     citas:[
@@ -334,5 +339,14 @@ const ENSAYOS = [
       { t:'ensayo', n:1, f:'2027-01-24', h:'10:00', l:GUARDAPASOS, dir:'Calle Quevedo' },
       { t:'ensayo', n:2, f:'2027-01-31', h:'10:00', l:GUARDAPASOS, dir:'Calle Quevedo' },
       { t:'ensayo', n:3, f:'2027-02-21', h:'10:00', l:GUARDAPASOS, dir:'Calle Quevedo' },
-      { t:'ensayo', n:4, f:'2027-03-07', h:'10:00', l:GUARDAPASOS, dir:'Calle Quevedo' } ] }
+      { t:'ensayo', n:4, f:'2027-03-07', h:'10:00', l:GUARDAPASOS, dir:'Calle Quevedo' } ] },
+  { id:'piedad', paso:'Santísimo Cristo de la Piedad', cuadrilla:'Cuadrilla Piedad 2027', herm:'Cristo de la Piedad',
+    notas:[],
+    citas:[
+      { t:'iguala', f:'2027-02-05', h:'21:00', l:'Casa Hermandad' },
+      { t:'ensayo', n:1, f:'2027-02-19', h:'21:00', l:GUARDAPASOS },
+      { t:'ensayo', n:2, f:'2027-03-05', h:'21:00', l:GUARDAPASOS },
+      { t:'muda', f:'2027-03-13', h:'', hTxt:'Hora por determinar', l:'Catedral' },
+      { t:'retranqueo', f:'2027-03-15', h:'21:00', l:'Catedral' },
+      { t:'desarma', f:'2027-03-30', h:'21:00', l:'Catedral' } ] }
 ];
