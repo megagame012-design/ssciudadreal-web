@@ -14,7 +14,7 @@
 import { prefs } from './settings.js';
 import { TODAY } from './util.js';
 
-const TARGETS = '.tabview.is-active .screen.home :is(.h-count,.h-feature,.h-a-days .h-list,.h-ens,.h-a-news .h-list,.h-memorial),.tabbar';
+const TARGETS = '.tabview.is-active .screen.home :is(.h-count,.h-feature,.h-a-days .h-agenda,.h-ens,.h-a-news .h-list,.h-memorial),.tabbar';
 const COL = 3;           // ancho de cada columna de nieve (px)
 const G = 1150;          // gravedad de los terrones (px/s²)
 const MELT = 0.05;       // lo que se funde por segundo (px)
