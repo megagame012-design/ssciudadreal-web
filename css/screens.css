@@ -1299,3 +1299,49 @@ svg.inline{display:inline-block;vertical-align:-3px}
 /* Nieve (js/nieve.js): una capa por encima de todo que no recibe toques */
 .snow{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none;opacity:0;transition:opacity 600ms ease}
 .snow.is-on{opacity:1}
+
+/* =====================================================================
+   Agenda · calendario con la foto del acto en cada día (como el cartel del mes)
+   ===================================================================== */
+.ag-mbody .month-grid{column-gap:4px;row-gap:4px}
+.md.has-ph{height:62px;padding-top:0;border-radius:12px;transition:transform 220ms var(--ease-out),box-shadow 220ms var(--ease-out)}
+.md-ph{position:absolute;inset:0;border-radius:12px;overflow:hidden;background:var(--fill)}
+.md-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.md.has-ph::after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,0) 46%,rgba(0,0,0,0) 62%,rgba(0,0,0,.55) 100%);
+  box-shadow:inset 0 0 0 1.5px var(--c,#E3C66B)}
+.md.has-ph .md-n{position:absolute;z-index:2;left:5px;top:4px;width:auto;height:auto;border-radius:0;background:none!important;color:#fff!important;font-size:15px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.md.has-ph .md-dots{position:absolute;z-index:2;left:0;right:0;bottom:5px;justify-content:center}
+.md-more{position:absolute;z-index:2;top:4px;right:4px;padding:2px 4px;border-radius:8px;background:#E3C66B;color:#0A0908;font-size:10px;font-weight:800;line-height:1}
+.md.has-ph.today::after{box-shadow:inset 0 0 0 2.5px #E3C66B}
+.md.has-ph.sel{z-index:3;transform:scale(1.08);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.md.has-ph.sel::after{box-shadow:inset 0 0 0 3px var(--accent)}
+.md.has-ph:active{transform:scale(.95)}
+@media(hover:hover) and (pointer:fine){.md.has-ph:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 18px rgba(0,0,0,.4);z-index:3}}
+/* Panel del día elegido */
+.ag-day{margin:6px 12px 10px;padding:12px;border-radius:20px;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep),0 10px 30px rgba(0,0,0,.18)}
+.ag-day[hidden]{display:none}
+.agd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 4px 10px}
+.agd-head small{display:block;font-size:var(--t-caption);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.agd-head b{font-family:var(--serif);font-size:calc(var(--t-title2) * 1.05);font-weight:600;line-height:1.1}
+.agd-x{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--label-2)}
+.agd-list{display:flex;flex-direction:column;gap:8px}
+.agd-ev{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px 8px 8px;border-radius:14px;background:var(--bg);text-align:left;color:var(--label);transition:transform 140ms var(--ease-out)}
+.agd-ev:active{transform:scale(.98)}
+.agd-ph{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:12px;overflow:hidden;background:var(--fill);color:var(--accent);box-shadow:0 0 0 2px var(--c)}
+.agd-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.agd-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.agd-t{font-size:var(--t-caption);font-weight:700;color:var(--label-2)}
+.agd-title{font-family:var(--serif);font-size:calc(var(--t-headline) * 1.15);font-weight:600;line-height:1.15}
+.agd-sub{font-size:var(--t-footnote);color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1024px){
+  .scroller:has(> .ag-mhead){grid-template-columns:minmax(480px,560px) minmax(0,1fr)}
+  .md.has-ph,.ag-mbody .md:not(.empty){height:86px}
+  .md.has-ph .md-n{font-size:17px;left:7px;top:6px}
+  .scroller:has(> .ag-mhead) .ag-day{grid-column:1;grid-row:4;margin:8px 0}
+  .scroller:has(> .ag-mhead) .ag-extra{grid-row:5}
+  .scroller:has(> .ag-mhead) > .ag-legend-row{grid-row:6}
+  .scroller:has(> .ag-mhead) .ag-month-list{grid-row:1 / span 7}
+  /* El alto sobrante (la columna de actos es más larga) va a una fila final vacía, no entre las semanas */
+  .scroller:has(> .ag-mhead){grid-template-rows:repeat(6,auto) 1fr}
+}

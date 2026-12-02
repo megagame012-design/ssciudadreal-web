@@ -16,6 +16,17 @@ const ALBUMES = [
   /* Próximamente: álbumes sin fotos todavía (fotos: []). En la tarjeta sale «Próximamente».
      fechaTxt: lo que se muestra cuando aún no hay día exacto (fecha solo sirve para ordenar). */
   {
+    id: '2026-12-esperanza-cultos',
+    fecha: '2026-12-17',
+    fechaTxt: 'Diciembre de 2026 · fechas por confirmar',
+    tipo: 'culto',
+    titulo: 'Cultos a Nuestra Señora de la Esperanza',
+    hermandad: 'Esperanza',
+    lugar: '',
+    portada: 1,
+    fotos: []
+  },
+  {
     id: '2026-11-05-soledad-triduo',
     fecha: '2026-11-05',
     fechaTxt: '5, 6 y 7 de noviembre de 2026',
