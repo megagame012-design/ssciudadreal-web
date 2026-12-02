@@ -166,25 +166,24 @@ register('/hoy', 'hoy', () => {
 
   // Próximo acto, para la píldora de la portada (lo primero que viene, festividades incluidas)
   const nx = nextEvent().find(x => x.d >= TODAY);
-  const WD1 = ['D','L','M','X','J','V','S'];
-  // Esta semana: los 7 días desde hoy, con el color del primer acto de cada día
-  const week = Array.from({ length:7 }, (_, k) => { const iso = toISO(addDays(parseISO(TODAY), k)), d = parseISO(iso), evs = eventsOn(iso);
-    return `<button type="button" class="wk-d${k === 0 ? ' is-today' : ''}${evs.length ? ' has' : ''}" data-go="/agenda/${iso}"${evs.length ? ` style="--c:${typeOf(evs[0].type).color}"` : ''} aria-label="${esc(fmtLong(iso))}${evs.length ? ': ' + esc(evs.map(e => e.title).join(', ')) : ', sin actos'}"><i>${k === 0 ? 'HOY' : WD1[d.getDay()]}</i><b class="tnum">${d.getDate()}</b><span>${evs.length ? esc(evs[0].title.replace(/^(Festividad de |Solemne celebración en honor a )/, '')) : ''}</span></button>`; }).join('');
   const content = `
     <header class="home-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
-      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="(min-width:1024px) 60vw, 100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
+      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
       <div class="hh-text">
-        <p class="hh-over">${dateOverline()}</p>
-        <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+        <div class="hh-top">
+          <p class="hh-over">${dateOverline()}</p>
+          <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+        </div>
+        <div class="hh-bot">
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
         ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
         <div class="hh-meta">
           <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
         </div>
+        </div>
       </div>
     </header>
-    <section class="wk" aria-label="Esta semana"><div class="wk-head"><p class="h-over">Esta semana</p><button type="button" class="h-link" data-go="/agenda">Agenda</button></div><div class="wk-row">${week}</div></section>
     <div class="h-page">
       ${memorial}
       <div class="h-cols">
