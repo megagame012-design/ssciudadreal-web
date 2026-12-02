@@ -6,6 +6,7 @@ import { installSpringCurves } from './spring.js';
 import { startRouter } from './router.js';
 import { startPWA } from './pwa.js';
 import { startMotion, startTabMotion } from './motion.js';
+import { startSnow } from './nieve.js';
 import { contarVisita } from './visitas.js';
 import { icon, markLoaded } from './util.js';
 import { openSheet } from './ui.js';
@@ -22,6 +23,7 @@ installSpringCurves();
 startRouter();
 startMotion();
 startTabMotion();
+startSnow();
 startPWA();
 contarVisita();
 

@@ -166,6 +166,11 @@ register('/hoy', 'hoy', () => {
 
   // Próximo acto, para la píldora de la portada (lo primero que viene, festividades incluidas)
   const nx = nextEvent().find(x => x.d >= TODAY);
+  // Navidad (1 dic – 6 ene): una línea de tiempo litúrgico y cuántos días faltan
+  const md = TODAY.slice(5), navY = md <= '01-06' ? +TODAY.slice(0, 4) - 1 : +TODAY.slice(0, 4);
+  const xmas = md >= '12-01' || md <= '01-06';
+  const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
+  const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
   const content = `
     <header class="home-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
@@ -174,10 +179,12 @@ register('/hoy', 'hoy', () => {
         <div class="hh-top">
           <p class="hh-over">${dateOverline()}</p>
           <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+          ${season ? `<p class="hh-season"><i aria-hidden="true">✦</i>${season}<i aria-hidden="true">✦</i></p>` : ''}
         </div>
         <div class="hh-bot">
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
         ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
+        ${xmas && toXmas > 0 ? `<p class="hh-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
         <div class="hh-meta">
           <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
         </div>
