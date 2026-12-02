@@ -2,7 +2,7 @@
    Hoy: portada tranquila, entre lo profesional y lo cofrade.
    Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
    ===================================================================== */
-import { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } from '../util.js';
+import { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } from '../util.js';
 import { screen, register, navigate } from '../router.js';
 import { prefs } from '../settings.js';
 import { toast } from '../ui.js';
@@ -160,10 +160,16 @@ register('/hoy', 'hoy', () => {
   const PORTADAS = [
     { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true, cap:'Solemnidad de Cristo Rey' },
     { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true, cap:'Virgen de la Medalla Milagrosa' },
-    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza en su altar de cultos, con el manto verde extendido, candelería y flores', pos:'50% 100%', listo:true, cap:'Nuestra Señora de la Esperanza' }
+    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true, cap:'Nuestra Señora de la Esperanza' }
   ];
   const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería', cap:'Nuestra Señora de la Soledad' };
 
+  // Próximo acto, para la píldora de la portada (lo primero que viene, festividades incluidas)
+  const nx = nextEvent().find(x => x.d >= TODAY);
+  const WD1 = ['D','L','M','X','J','V','S'];
+  // Esta semana: los 7 días desde hoy, con el color del primer acto de cada día
+  const week = Array.from({ length:7 }, (_, k) => { const iso = toISO(addDays(parseISO(TODAY), k)), d = parseISO(iso), evs = eventsOn(iso);
+    return `<button type="button" class="wk-d${k === 0 ? ' is-today' : ''}${evs.length ? ' has' : ''}" data-go="/agenda/${iso}"${evs.length ? ` style="--c:${typeOf(evs[0].type).color}"` : ''} aria-label="${esc(fmtLong(iso))}${evs.length ? ': ' + esc(evs.map(e => e.title).join(', ')) : ', sin actos'}"><i>${k === 0 ? 'HOY' : WD1[d.getDay()]}</i><b class="tnum">${d.getDate()}</b><span>${evs.length ? esc(evs[0].title.replace(/^(Festividad de |Solemne celebración en honor a )/, '')) : ''}</span></button>`; }).join('');
   const content = `
     <header class="home-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
@@ -172,11 +178,13 @@ register('/hoy', 'hoy', () => {
         <p class="hh-over">${dateOverline()}</p>
         <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
+        ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
         <div class="hh-meta">
           <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
         </div>
       </div>
     </header>
+    <section class="wk" aria-label="Esta semana"><div class="wk-head"><p class="h-over">Esta semana</p><button type="button" class="h-link" data-go="/agenda">Agenda</button></div><div class="wk-row">${week}</div></section>
     <div class="h-page">
       ${memorial}
       <div class="h-cols">

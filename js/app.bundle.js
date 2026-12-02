@@ -1766,7 +1766,7 @@ const TIPOS = {
   iguala:     { l:'Igualá',                s:'Igualá',     c:'#E3C66B', ic:'users' },
   ensayo:     { l:'Ensayo',                s:'Ensayo',     c:'#B67CFF', ic:'paso' },
   traslado:   { l:'Traslado',              s:'Traslado',   c:'#4FD1C5', ic:'route' },
-  retranqueo: { l:'Retranqueo',            s:'Retranqueo', c:'#4FD1C5', ic:'route' },
+  retranqueo: { l:'Retranqueo',            s:'Retranqueo', c:'#E88D67', ic:'route' },   // color propio: se distingue del traslado
   muda:       { l:'Mudá',                  s:'Mudá',       c:'#7BD88F', ic:'paso' },
   desarma:    { l:'Desarmá',               s:'Desarmá',    c:'#A0A0A8', ic:'paso' }
 };
@@ -1840,9 +1840,9 @@ function agenda(list){
         <div class="ens-date"><i>${wd(iso).slice(0, 3)}</i><b class="tnum">${parseISO(iso).getDate()}</b></div>
         <div class="ens-items">${ds.map(c => `<button type="button" class="ens-item" data-cita="${c.i}" style="--tc:${TIPOS[c.t].c}">
           <span class="ens-bar"></span>
-          <span class="ens-body"><span class="ens-row1">${tpill(c)}<span class="ens-hour tnum">${c.h || '—'}</span></span>
+          <span class="ens-body"><span class="ens-row1">${tpill(c)}${c.h ? `<span class="ens-hour tnum">${c.h}</span>` : `<span class="ens-hour ens-hour-txt">${esc(c.hTxt || 'Hora por confirmar')}</span>`}</span>
             <span class="ens-t">${esc(c.title)}</span>
-            <span class="ens-p">${esc(c.p.paso)}</span>
+            <span class="ens-p">${esc(c.p.paso)}${c.p.cuadrilla ? ` · ${esc(c.p.cuadrilla)}` : ''}</span>
             ${c.l ? `<span class="ens-l">${icon('pin', 13)} ${esc(placeTxt(c))}</span>` : ''}
             ${c.nota ? `<span class="ens-nota">${icon('info', 13)} ${esc(c.nota)}</span>` : ''}</span>
           ${avatar(c.p, 46)}${iso < TODAY ? `<span class="ens-ok">${icon('check', 14)}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
@@ -1855,7 +1855,7 @@ function pasoCards(){
     const ens = cs.filter(c => c.t === 'ensayo').length, ig = cs.find(c => c.t === 'iguala');
     return `<button type="button" class="ens-paso" data-f="${p.id}" data-scroll>
       <span class="ep-media ph">${p.photo ? img(p.photo, 700 * (p.zoomCard || 1), { pos:p.foco || '50% 25%', style: p.zoomCard ? `transform:scale(${p.zoomCard});transform-origin:${p.origenCard || p.foco}` : '' }) : ''}<span class="ep-fade"></span></span>
-      <span class="ep-text"><span class="ep-h">${esc(p.hname)}</span><span class="ep-t">${esc(p.paso)}</span></span>
+      <span class="ep-text"><span class="ep-h">${esc(p.hname)}${p.cuadrilla ? ` · ${esc(p.cuadrilla)}` : ''}</span><span class="ep-t">${esc(p.paso)}</span></span>
       <span class="ep-foot">
         <span class="ep-stats"><span><b class="tnum">${ens}</b> ${ens === 1 ? 'ensayo' : 'ensayos'}</span>${ig ? `<span>Igualá <b>${parseISO(ig.iso).getDate()} ${MONTHS[parseISO(ig.iso).getMonth()].slice(0, 3)}</b></span>` : ''}</span>
         <span class="ep-prog"><span><i style="width:${cs.length ? done / cs.length * 100 : 0}%"></i></span><em class="tnum">${done}/${cs.length}</em></span>
@@ -1877,7 +1877,7 @@ function mineCard(id){
 }
 function pickMine(cur, done){
   const html = `<div class="ens-pick"><p class="ens-pick-h">Elige la cuadrilla con la que sales. La pantalla de ensayos se abrirá siempre con sus citas.</p>
-    ${PASOS.map(p => `<button type="button" data-pick="${p.id}" class="${p.id === cur ? 'on' : ''}">${avatar(p, 44)}<span class="ep-n"><b>${esc(p.paso)}</b><small>${esc(p.hname)}</small></span>${p.id === cur ? `<span class="ep-chk">${icon('check', 20)}</span>` : ''}</button>`).join('')}
+    ${PASOS.map(p => `<button type="button" data-pick="${p.id}" class="${p.id === cur ? 'on' : ''}">${avatar(p, 44)}<span class="ep-n"><b>${esc(p.paso)}</b><small>${esc(p.hname)}${p.cuadrilla ? ` · ${esc(p.cuadrilla)}` : ''}</small></span>${p.id === cur ? `<span class="ep-chk">${icon('check', 20)}</span>` : ''}</button>`).join('')}
     ${cur ? `<button type="button" data-pick="" class="ep-clear">No elegir ninguna</button>` : ''}</div>`;
   const sh = openSheet({ content:html, title:'Tu cuadrilla', label:'Elegir tu cuadrilla', detent:'large', onMount: m => m.body.addEventListener('click', e => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
@@ -1891,7 +1891,7 @@ function openCita(c){
   const html = `<div class="ens-sheet" style="--tc:${T.c}">
     <header class="es-head${c.p.photo ? '' : ' no-photo'}">
       <span class="es-media">${c.p.photo ? img(c.p.photo, 1000 * (c.p.zoomCard || 1), { pos: c.p.foco || '50% 22%', eager:true, style: c.p.zoomCard ? `transform:scale(${c.p.zoomCard});transform-origin:${c.p.origenCard || c.p.foco}` : '' }) : ''}<span class="es-shade"></span>${tpill(c)}<span class="es-when">${c.iso < TODAY ? 'Ya celebrada' : when(n)}</span></span>
-      <span class="es-text"><h2>${esc(c.title)}</h2><p>${esc(c.p.paso)}${c.p.hname ? ` · ${esc(c.p.hname)}` : ''}</p></span></header>
+      <span class="es-text"><h2>${esc(c.title)}</h2><p>${esc(c.p.paso)}${c.p.hname ? ` · ${esc(c.p.hname)}` : ''}${c.p.cuadrilla ? ` · ${esc(c.p.cuadrilla)}` : ''}</p></span></header>
     ${section([
       cell({ icon:['agenda','red'], title:longDate(c.iso), sub:String(parseISO(c.iso).getFullYear()), chev:false }),
       cell({ icon:['clock','blue'], title:hourTxt(c), chev:false }),
@@ -1988,7 +1988,7 @@ __def("js/screens/hoy.js", function(__exports){
    Hoy: portada tranquila, entre lo profesional y lo cofrade.
    Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
    ===================================================================== */
-const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
+const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { toast } = __req("js/ui.js");
@@ -2146,10 +2146,16 @@ register('/hoy', 'hoy', () => {
   const PORTADAS = [
     { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true, cap:'Solemnidad de Cristo Rey' },
     { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true, cap:'Virgen de la Medalla Milagrosa' },
-    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza en su altar de cultos, con el manto verde extendido, candelería y flores', pos:'50% 100%', listo:true, cap:'Nuestra Señora de la Esperanza' }
+    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true, cap:'Nuestra Señora de la Esperanza' }
   ];
   const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería', cap:'Nuestra Señora de la Soledad' };
 
+  // Próximo acto, para la píldora de la portada (lo primero que viene, festividades incluidas)
+  const nx = nextEvent().find(x => x.d >= TODAY);
+  const WD1 = ['D','L','M','X','J','V','S'];
+  // Esta semana: los 7 días desde hoy, con el color del primer acto de cada día
+  const week = Array.from({ length:7 }, (_, k) => { const iso = toISO(addDays(parseISO(TODAY), k)), d = parseISO(iso), evs = eventsOn(iso);
+    return `<button type="button" class="wk-d${k === 0 ? ' is-today' : ''}${evs.length ? ' has' : ''}" data-go="/agenda/${iso}"${evs.length ? ` style="--c:${typeOf(evs[0].type).color}"` : ''} aria-label="${esc(fmtLong(iso))}${evs.length ? ': ' + esc(evs.map(e => e.title).join(', ')) : ', sin actos'}"><i>${k === 0 ? 'HOY' : WD1[d.getDay()]}</i><b class="tnum">${d.getDate()}</b><span>${evs.length ? esc(evs[0].title.replace(/^(Festividad de |Solemne celebración en honor a )/, '')) : ''}</span></button>`; }).join('');
   const content = `
     <header class="home-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
@@ -2158,11 +2164,13 @@ register('/hoy', 'hoy', () => {
         <p class="hh-over">${dateOverline()}</p>
         <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
+        ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
         <div class="hh-meta">
           <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
         </div>
       </div>
     </header>
+    <section class="wk" aria-label="Esta semana"><div class="wk-head"><p class="h-over">Esta semana</p><button type="button" class="h-link" data-go="/agenda">Agenda</button></div><div class="wk-row">${week}</div></section>
     <div class="h-page">
       ${memorial}
       <div class="h-cols">
