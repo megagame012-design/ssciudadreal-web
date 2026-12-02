@@ -2316,27 +2316,13 @@ function countdownCard(){
     return card({ id:'calle', tone:'dark h-count', overline:'HOY EN LA CALLE', title: today.length ? esc(today[0].title) : `Semana Santa ${c.y}`, photo:'img/dolores.webp', pos:'50% 25%',
       extra:`<span class="tcard-foot">${today.length ? plural(hermsFor(today[0]).length, 'hermandad', 'hermandades') + ' en la calle' : 'Consulta la agenda de cada jornada'}</span>` });
   }
-  // Recorrido desde el último Domingo de Pasión hasta el próximo, con los hitos de la Cuaresma
-  const prev = addDays(easter(c.y - 1), -14), pct = Math.round(Math.min(1, Math.max(0, (now() - prev) / (c.meta - prev))) * 1000) / 10;
-  const pascua = easter(c.y), hitos = [['Ceniza', addDays(pascua, -46)], ['Pasión', c.meta], ['Ramos', addDays(pascua, -7)], ['Pascua', pascua]];
-  const dm = d => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
-  const unit = (k, v, l, cls = '') => `<span class="hc-u ${cls}"><b class="tnum" data-cd="${k}">${v}</b><i>${l}</i></span>`;
-  return `<button type="button" class="tcard dark h-count hc2" data-card="cuenta" aria-label="Cuenta atrás al Domingo de Pasión: faltan ${c.d} días">
+  const ceniza = addDays(easter(c.y), -46);
+  return `<button type="button" class="tcard dark h-count hc3" data-card="cuenta" aria-label="Cuenta atrás al Domingo de Pasión: faltan ${c.d} días">
     <span class="tcard-media ph">${img(PASION_PHOTO, 900, { ws:[480, 800, 1200], sizes:'(min-width:700px) 600px, 92vw', pos:'50% 34%' })}</span>
-    <span class="hc-frame" aria-hidden="true"></span>
-    <span class="hc-head">
-      <span class="hc-over"><i class="hc-dot" aria-hidden="true"></i>Cuenta atrás</span>
-      <span class="hc-title">Domingo<br>de Pasión</span>
-      <span class="hc-date">${c.meta.getDate()} de ${MONTHS[c.meta.getMonth()]} de ${c.y}</span>
-    </span>
+    <span class="hc-head"><span class="hc-over">Cuenta atrás</span><span class="hc-title">Domingo de Pasión</span></span>
     <span class="hc-foot">
-      <span class="hc-big"><b class="tnum" data-cd="d">${c.d}</b><span><i>${c.d === 1 ? 'día' : 'días'}</i><small>para abrir nuestra Semana Santa</small></span></span>
-      <span class="hc-row">${unit('h', pad(c.hh), 'horas')}${unit('m', pad(c.mm), 'minutos')}${unit('s', pad(c.ss), 'segundos', 'hc-s')}</span>
-      <span class="hc-track" aria-label="Llevamos el ${String(pct).replace('.', ',')} % del camino desde el último Domingo de Pasión">
-        <span class="hc-bar"><i style="width:${pct}%"></i><b style="left:${pct}%"></b></span>
-        <span class="hc-pct"><span>Pasión ${c.y - 1}</span><b class="tnum">${String(pct).replace('.', ',')} %</b><span>Pasión ${c.y}</span></span>
-      </span>
-      <span class="hc-hitos">${hitos.map(([t, d]) => `<span${t === 'Pasión' ? ' class="on"' : ''}><i>${t}</i><b>${dm(d)}</b></span>`).join('')}</span>
+      <span class="hc-big"><b class="tnum" data-cd="d">${c.d}</b><i>${c.d === 1 ? 'día' : 'días'}</i></span>
+      <span class="hc-line">${c.meta.getDate()} de ${MONTHS[c.meta.getMonth()]} de ${c.y}<small>Miércoles de Ceniza, ${ceniza.getDate()} de ${MONTHS[ceniza.getMonth()]}</small></span>
     </span>
   </button>`;
 }
@@ -2378,7 +2364,6 @@ const shead = (over, title, link = '') => `<header class="h-sec-head"><div><p cl
 function featuredEvent(e, d){
   return `<button type="button" class="h-feature" data-card="ev-${e.id}-${d}" aria-label="${esc(e.title)}">
     <span class="h-feature-media ph">${img(evPhoto(e), 1000, { ws:[640, 1000], sizes:'(min-width:1000px) 50vw, 92vw', pos: LO_PROXIMO_PHOTO[e.id] ? '50% 28%' : (e.imagePos || '50% 25%') })}</span>
-    <span class="h-feature-badge"><i style="--c:${typeOf(e.type).color}"></i>${esc(inDays(d))}</span>
     <span class="h-feature-text"><span class="h-feature-over">${esc(typeOf(e.type).one)}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
       <span class="h-feature-meta">${esc(daysTxt(e, d))}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? `<br>${esc(e.location)}` : ''}</span></span></button>`;
 }
@@ -2389,7 +2374,7 @@ const dayRows = list => `<ol class="h-agenda">${list.map(({ e, d }) => { const t
   const sub = [timeOf(e) ? timeOf(e) + ' h' : (e.timeTxt && d ? e.timeTxt : ''), e.location].filter(Boolean).join(' · ');
   return `<li><button type="button" class="h-arow${e.quiet ? ' is-fest' : ''}" data-ev="${e.id}|${d || e.date}" style="--c:${t.color}">
   <span class="h-apic ph">${pic ? img(pic, 200, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 24)}</span>
-  <span class="h-row-main"><span class="h-awhen"><b>${when}</b>${n != null ? `<i>${n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : `en ${n} días`}</i>` : ''}</span>
+  <span class="h-row-main"><span class="h-awhen"><b>${when}</b></span>
     <span class="h-row-title">${esc(e.title)}</span>
     <span class="h-row-sub"><em>${esc(t.one)}</em>${sub ? ` · ${esc(sub)}` : ''}</span></span>
   ${icon('chevR', 16, 'h-chev')}</button></li>`; }).join('')}</ol>`;
@@ -2418,12 +2403,9 @@ register('/hoy', 'hoy', () => {
   const rank = x => x.e.feature ? 0 : x.e.type === 'besamanos' ? 1 : 2;
   const today = upcoming.filter(x => x.d === TODAY && evPhoto(x.e)).sort((a, b) => rank(a) - rank(b)).slice(0, 2);
   const bigs = today.length ? today : upcoming.filter(x => evPhoto(x.e)).slice(0, 1), big = bigs[0];
-  // Agenda breve: todo lo que viene en orden (festividades incluidas); los actos sin fecha cerrada, al final
+  // Agenda breve: los cuatro siguientes en orden (festividades incluidas), sin repetir lo próximo
   const seen2 = new Set();
-  const rest = nextEvent().filter(x => x.d >= TODAY && !(x.e.doneAt && Date.now() >= Date.parse(x.e.doneAt) && evDates(x.e).every(d => d <= TODAY)) && !seen2.has(x.e.id) && seen2.add(x.e.id))
-    .filter(x => !(bigs.length && x.d === TODAY && bigs.includes(x))).slice(0, 6);
-  const tbd = EVENTOS.filter(e => e.tbd && evDates(e).some(d => d >= TODAY) && (!rest.length || e.date <= rest[rest.length - 1].d)).map(e => ({ e, d:null }));
-  rest.push(...tbd.slice(0, 1));
+  const rest = nextEvent().filter(x => x.d >= TODAY && !(x.e.doneAt && Date.now() >= Date.parse(x.e.doneAt) && evDates(x.e).every(d => d <= TODAY)) && !bigs.some(b => b.e.id === x.e.id) && !seen2.has(x.e.id) && seen2.add(x.e.id)).slice(0, 4);
   bigs.forEach(b => { bodies[`ev-${b.e.id}-${b.d}`] = { overline: b.d === TODAY ? 'HOY' : 'LO PRÓXIMO', title:esc(b.e.title), photo:evPhoto(b.e), pos: LO_PROXIMO_PHOTO[b.e.id] ? '50% 28%' : (b.e.imagePos || ''), tone:'dark', event:{ id:b.e.id, d:b.d } }; });
   const news = [NOTICIAS.find(n => n.id === NEWS_FIRST), ...NOTICIAS.filter(n => n.id !== NEWS_FIRST)].filter(Boolean).slice(0, 3);
   const my = prefs.hermandad && hermById(prefs.hermandad), pd = my && procDateFor(my);
