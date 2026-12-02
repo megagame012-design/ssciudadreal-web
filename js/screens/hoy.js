@@ -2,7 +2,7 @@
    Hoy: portada tranquila, entre lo profesional y lo cofrade.
    Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
    ===================================================================== */
-import { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } from '../util.js';
+import { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } from '../util.js';
 import { screen, register, navigate } from '../router.js';
 import { prefs } from '../settings.js';
 import { toast } from '../ui.js';
@@ -55,15 +55,15 @@ function countdownCard(){
     return card({ id:'calle', tone:'dark h-count', overline:'HOY EN LA CALLE', title: today.length ? esc(today[0].title) : `Semana Santa ${c.y}`, photo:'img/dolores.webp', pos:'50% 25%',
       extra:`<span class="tcard-foot">${today.length ? plural(hermsFor(today[0]).length, 'hermandad', 'hermandades') + ' en la calle' : 'Consulta la agenda de cada jornada'}</span>` });
   }
-  // Recorrido desde el último Domingo de Pasión hasta el próximo
-  const prev = addDays(easter(c.y - 1), -14), pct = Math.round(Math.min(1, Math.max(0, (now() - prev) / (c.meta - prev))) * 100);
-  const unit = (k, v, l) => `<span class="hc-u"><b class="tnum" data-cd="${k}">${v}</b><i>${l}</i></span>`;
-  return card({ id:'cuenta', tone:'dark h-count', overline:'CUENTA ATRÁS', title:'Domingo de Pasión', photo: PASION_PHOTO, pos:'50% 34%',
-    extra:`<span class="hc-foot" aria-label="Faltan ${c.d} días, ${c.hh} horas y ${c.mm} minutos">
-        <span class="hc-date">${c.meta.getDate()} de ${MONTHS[c.meta.getMonth()]} de ${c.y}</span>
-        <span class="hc-row">${unit('d', c.d, c.d === 1 ? 'día' : 'días')}${unit('h', pad(c.hh), 'horas')}${unit('m', pad(c.mm), 'minutos')}</span>
-        <span class="hc-bar"><i style="width:${pct}%"></i></span>
-      </span>` });
+  const ceniza = addDays(easter(c.y), -46);
+  return `<button type="button" class="tcard dark h-count hc3" data-card="cuenta" aria-label="Cuenta atrás al Domingo de Pasión: faltan ${c.d} días">
+    <span class="tcard-media ph">${img(PASION_PHOTO, 900, { ws:[480, 800, 1200], sizes:'(min-width:700px) 600px, 92vw', pos:'50% 34%' })}</span>
+    <span class="hc-head"><span class="hc-over">Cuenta atrás</span><span class="hc-title">Domingo de Pasión</span></span>
+    <span class="hc-foot">
+      <span class="hc-big"><b class="tnum" data-cd="d">${c.d}</b><i>${c.d === 1 ? 'día' : 'días'}</i></span>
+      <span class="hc-line">${c.meta.getDate()} de ${MONTHS[c.meta.getMonth()]} de ${c.y}<small>Miércoles de Ceniza, ${ceniza.getDate()} de ${MONTHS[ceniza.getMonth()]}</small></span>
+    </span>
+  </button>`;
 }
 function countdownBody(){
   const rows = HERMANDADES_DATA.map(j => { const f = JF[j.jornada]; return f ? cell({ title:titleCase(j.jornada), value:esc(fmtShort(f.iso)), go:'/hermandades' }) : ''; });
@@ -103,14 +103,20 @@ const shead = (over, title, link = '') => `<header class="h-sec-head"><div><p cl
 function featuredEvent(e, d){
   return `<button type="button" class="h-feature" data-card="ev-${e.id}-${d}" aria-label="${esc(e.title)}">
     <span class="h-feature-media ph">${img(evPhoto(e), 1000, { ws:[640, 1000], sizes:'(min-width:1000px) 50vw, 92vw', pos: LO_PROXIMO_PHOTO[e.id] ? '50% 28%' : (e.imagePos || '50% 25%') })}</span>
-    <span class="h-feature-text"><span class="h-feature-title">${esc(e.title)}</span>
+    <span class="h-feature-text"><span class="h-feature-over">${esc(typeOf(e.type).one)}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
       <span class="h-feature-meta">${esc(daysTxt(e, d))}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? `<br>${esc(e.location)}` : ''}</span></span></button>`;
 }
-/* Próximos días: lista sobria */
-const dayRows = list => `<div class="h-list">${list.map(({ e, d }) => `<button type="button" class="h-row" data-ev="${e.id}|${d}">
-  <span class="h-date"><b class="tnum">${parseISO(d).getDate()}</b><i>${mon3(d)}</i></span>
-  <span class="h-row-main"><span class="h-row-title">${esc(e.title)}</span><span class="h-row-sub">${esc([timeOf(e) ? timeOf(e) + ' h' : '', e.location].filter(Boolean).join(' · '))}</span></span>
-  ${icon('chevR', 16, 'h-chev')}</button>`).join('')}</div>`;
+/* Próximos días: agenda con foto, en orden de fecha (festividades incluidas) */
+const rowPic = e => e.thumb || evPhoto(e);
+const dayRows = list => `<ol class="h-agenda">${list.map(({ e, d }) => { const t = typeOf(e.type), pic = rowPic(e), dd = d ? parseISO(d) : null, n = d ? daysTo(d) : null;
+  const when = !d ? `${MONTHS[parseISO(e.date).getMonth()]} · por confirmar` : `${cap(WEEKDAYS[dd.getDay()])} ${dd.getDate()} ${mon3(d)}`;
+  const sub = [timeOf(e) ? timeOf(e) + ' h' : (e.timeTxt && d ? e.timeTxt : ''), e.location].filter(Boolean).join(' · ');
+  return `<li><button type="button" class="h-arow${e.quiet ? ' is-fest' : ''}" data-ev="${e.id}|${d || e.date}" style="--c:${t.color}">
+  <span class="h-apic ph">${pic ? img(pic, 200, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 24)}</span>
+  <span class="h-row-main"><span class="h-awhen"><b>${when}</b></span>
+    <span class="h-row-title">${esc(e.title)}</span>
+    <span class="h-row-sub"><em>${esc(t.one)}</em>${sub ? ` · ${esc(sub)}` : ''}</span></span>
+  ${icon('chevR', 16, 'h-chev')}</button></li>`; }).join('')}</ol>`;
 /* Ensayos: tarjeta horizontal */
 function ensayosRow(){
   const c = nextCitas(1)[0];
@@ -136,7 +142,9 @@ register('/hoy', 'hoy', () => {
   const rank = x => x.e.feature ? 0 : x.e.type === 'besamanos' ? 1 : 2;
   const today = upcoming.filter(x => x.d === TODAY && evPhoto(x.e)).sort((a, b) => rank(a) - rank(b)).slice(0, 2);
   const bigs = today.length ? today : upcoming.filter(x => evPhoto(x.e)).slice(0, 1), big = bigs[0];
-  const rest = upcoming.filter(x => !bigs.includes(x)).slice(0, 4);
+  // Agenda breve: los cuatro siguientes en orden (festividades incluidas), sin repetir lo próximo
+  const seen2 = new Set();
+  const rest = nextEvent().filter(x => x.d >= TODAY && !(x.e.doneAt && Date.now() >= Date.parse(x.e.doneAt) && evDates(x.e).every(d => d <= TODAY)) && !bigs.some(b => b.e.id === x.e.id) && !seen2.has(x.e.id) && seen2.add(x.e.id)).slice(0, 4);
   bigs.forEach(b => { bodies[`ev-${b.e.id}-${b.d}`] = { overline: b.d === TODAY ? 'HOY' : 'LO PRÓXIMO', title:esc(b.e.title), photo:evPhoto(b.e), pos: LO_PROXIMO_PHOTO[b.e.id] ? '50% 28%' : (b.e.imagePos || ''), tone:'dark', event:{ id:b.e.id, d:b.d } }; });
   const news = [NOTICIAS.find(n => n.id === NEWS_FIRST), ...NOTICIAS.filter(n => n.id !== NEWS_FIRST)].filter(Boolean).slice(0, 3);
   const my = prefs.hermandad && hermById(prefs.hermandad), pd = my && procDateFor(my);
@@ -158,19 +166,37 @@ register('/hoy', 'hoy', () => {
   // Foto de portada según el día (la de siempre es la Soledad; los días señalados cambia sola).
   // Cada foto va en img/ como NOMBRE.jpg (1200 px) y NOMBRE-640.jpg; «listo:false» hasta tenerla.
   const PORTADAS = [
-    { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true },
-    { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true },
-    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true }
+    { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true, cap:'Solemnidad de Cristo Rey' },
+    { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true, cap:'Virgen de la Medalla Milagrosa' },
+    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true, cap:'Nuestra Señora de la Esperanza' }
   ];
-  const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería' };
+  const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería', cap:'Nuestra Señora de la Soledad' };
 
+  // Próximo acto, para la píldora de la portada (lo primero que viene, festividades incluidas)
+  const nx = nextEvent().find(x => x.d >= TODAY);
+  // Navidad (1 dic – 6 ene): una línea de tiempo litúrgico y cuántos días faltan
+  const md = TODAY.slice(5), navY = md <= '01-06' ? +TODAY.slice(0, 4) - 1 : +TODAY.slice(0, 4);
+  const xmas = md >= '12-01' || md <= '01-06';
+  const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
+  const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
   const content = `
     <header class="home-hero">
-      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="(min-width:1024px) 55vw, 100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
+      <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
+      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
       <div class="hh-text">
-        <p class="hh-over">${dateOverline()}</p>
-        <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+        <div class="hh-top">
+          <p class="hh-over">${dateOverline()}</p>
+          <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+          ${season ? `<p class="hh-season"><i aria-hidden="true">✦</i>${season}<i aria-hidden="true">✦</i></p>` : ''}
+        </div>
+        <div class="hh-bot">
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
+        ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
+        ${xmas && toXmas > 0 ? `<p class="hh-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
+        <div class="hh-meta">
+          <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
+        </div>
+        </div>
       </div>
     </header>
     <div class="h-page">
@@ -226,11 +252,11 @@ register('/hoy', 'hoy', () => {
       if (b.event) { const v = eventView(b.event.id, b.event.d, { hero:false }); expandCard(c, { hero:hero2, body: v.html, label:b.title, wire: el => v.wire(el) }); return; }
       expandCard(c, { hero:hero2, body: b.body(), label:b.title, wire: el => el.addEventListener('click', ev => { if (ev.target.closest('[data-share=urda]')) share('Oración por las víctimas de Urda y dónde donar sangre', `${location.origin}/hoy`, toast); }) });
     });
-    // Cuenta atrás al minuto (sin segundos: más calma)
+    // Cuenta atrás al segundo
     timers.push(setInterval(() => {
       const c = countdown(); if (c.live) return;
       const set = (k, v) => { const el = $(`[data-cd="${k}"]`, s.el); if (el && el.textContent != v) el.textContent = v; };
-      set('d', c.d); set('h', pad(c.hh)); set('m', pad(c.mm));
-    }, 15000));
+      set('d', c.d); set('h', pad(c.hh)); set('m', pad(c.mm)); set('s', pad(c.ss));
+    }, 1000));
   }, onDestroy: () => timers.forEach(clearInterval) });
 });

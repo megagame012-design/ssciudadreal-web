@@ -34,8 +34,9 @@ export function startPWA(){
       // Al volver a la app (iOS la deja abierta en segundo plano), comprueba si hay versión nueva
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => {});
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+    // Solo se recarga al cambiar de versión; en la primera visita el service worker toma el control sin recargar la página
+    let reloaded = false; const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
   }
   // Sin conexión: cápsula discreta encima de la barra de pestañas
   const pill = h(`<div class="offline-pill glass" role="status" hidden>${icon('wifiOff', 16)}<span>Sin conexión · Usando datos guardados</span></div>`);

@@ -2,7 +2,8 @@
    Agenda (como Calendario de Apple): Año → Mes (con la lista del día) → Día
    Pellizcar para alejar, deslizar para cambiar de mes.
    ===================================================================== */
-import { icon, esc, $, $$, MONTHS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } from '../util.js';
+import { swap } from '../motion.js';
+import { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } from '../util.js';
 import { screen, register, navigate, topScreen } from '../router.js';
 import { prefs } from '../settings.js';
 import { openSheet, toast, longPress } from '../ui.js';
@@ -65,7 +66,9 @@ function monthGrid(y, m, sel){
     const iso = `${y}-${pad(m + 1)}-${pad(d)}`, list = evs(iso);
     const types = [...new Set(list.flatMap(e => evTypesOn(e, iso)).filter(t => F.active.has(t)))].slice(0, 3);
     const label = `${d} de ${MONTHS[m]}${list.length ? ', ' + plural(list.length, 'acto', 'actos') + ': ' + types.map(t => typeOf(t).one).join(', ') : ''}${iso === TODAY ? ', hoy' : ''}`;
-    html += `<button type="button" class="md${iso === TODAY ? ' today' : ''}${iso === sel ? ' sel' : ''}" data-day="${iso}" aria-label="${label}" aria-pressed="${iso === sel}"><span class="md-n">${d}</span><span class="md-dots">${types.map(t => `<i style="--c:${typeOf(t).color}"></i>`).join('')}</span></button>`;
+    // Foto del día: la del primer acto que tenga imagen (como en el cartel del mes)
+    const p0 = list.map(e => ({ e, u: e.thumb || evPic(e) })).find(p => p.u);
+    html += `<button type="button" class="md${iso === TODAY ? ' today' : ''}${iso === sel ? ' sel' : ''}${p0 ? ' has-ph' : ''}" data-day="${iso}" aria-label="${label}" aria-pressed="${iso === sel}"${types[0] ? ` style="--c:${typeOf(types[0]).color}"` : ''}${list.length ? ` title="${esc(list.map(e => e.title).join(' · '))}"` : ''}>${p0 ? `<span class="md-ph">${img(p0.u, 200, { eager:true, pos: p0.e.thumb ? '50% 50%' : (p0.e.imagePos || '50% 25%') })}</span>` : ''}<span class="md-n">${d}</span>${list.length > 1 ? `<span class="md-more">+${list.length - 1}</span>` : ''}<span class="md-dots">${types.map(t => `<i style="--c:${typeOf(t).color}"></i>`).join('')}</span></button>`;
   }
   return html;
 }
@@ -73,6 +76,13 @@ function dayList(iso){
   const list = evs(iso), all = eventsOn(iso);
   if (!list.length) return `<div class="empty compact">${icon(filtered() && all.length ? 'filter' : 'candle', 40)}<h3>${filtered() && all.length ? 'Sin resultados con estos filtros' : 'Sin actos'}</h3><p>${filtered() && all.length ? `Hay ${plural(all.length, 'acto', 'actos')} de otros tipos este día.` : 'No hay cultos ni actos publicados para este día.'}</p>${filtered() && all.length ? '<button type="button" class="btn btn-tinted btn-sm" data-ag-clear>Quitar filtros</button>' : ''}</div>`;
   return `<div class="group ev-group">${list.map(e => evRow(e, iso)).join('')}</div>`;
+}
+/* Panel del día elegido: sus actos con foto, hora y sitio */
+function dayPanel(iso){
+  const list = evs(iso), d = parseISO(iso);
+  return `<div class="agd-head"><div><small>${WEEKDAYS[d.getDay()]}${iso === TODAY ? ' · hoy' : ''}</small><b>${d.getDate()} de ${MONTHS[d.getMonth()]}</b></div><button type="button" class="agd-x" data-agd-close aria-label="Cerrar">${icon('x', 18)}</button></div>
+    <div class="agd-list">${list.map(e => { const t = evTypesOn(e, iso)[0] || e.type, u = e.thumb || evPic(e), tm = timeOf(e);
+      return `<button type="button" class="agd-ev" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(t).color}"><span class="agd-ph">${u ? img(u, 240, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 26)}</span><span class="agd-b"><span class="agd-t">${tdot(t)}${typeOf(t).one}${tm ? ` · ${tm} h` : ''}</span><span class="agd-title">${esc(e.title)}</span>${e.location || e.hermandad ? `<span class="agd-sub">${esc(e.location || String(e.hermandad).replace(/,.*$/, ''))}</span>` : ''}</span>${icon('chevR', 16, 'cell-chev')}</button>`; }).join('')}</div>`;
 }
 /* Tarjetas de los próximos actos (al entrar, sin día elegido) */
 const evPic = e => e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
@@ -137,6 +147,7 @@ function monthScreen(y, m, selISO, openId){
     <div class="wd-row" aria-hidden="true">${WD.map(d => `<span>${d}</span>`).join('')}</div>
     <div class="ag-mbody">
       <div class="month-grid" role="grid">${monthGrid(y, m, sel)}</div>
+      <div class="ag-day" hidden aria-live="polite"></div>
       <div class="ag-extra">${ensayosBtn()}</div>
       <div class="ag-month-list">${monthCards(key)}</div>
     </div>
@@ -148,24 +159,33 @@ function monthScreen(y, m, selISO, openId){
     const mhead = $('.ag-mhead', s.el), body = $('.ag-mbody', s.el), title = $('.nav-title', s.navbar);
     const render = () => { const [yy, mm] = key.split('-').map(Number);
       mhead.innerHTML = head(key); $('.month-grid', body).innerHTML = monthGrid(yy, mm - 1, sel); $('.ag-month-list', body).innerHTML = monthCards(key);
+      const pn = $('.ag-day', body); pn.hidden = true; pn.innerHTML = '';
       title.textContent = `${label(key).name} ${yy}`; };
     // Cambiar de mes en el mismo sitio, con un deslizamiento corto en la dirección de la flecha
     const go = n => {
-      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null; render();
+      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null;
+      // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
+      swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
       history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
-      if (!prefs.reduceMotion && body.animate) body.animate([{ opacity:0, transform:`translateX(${n < 0 ? -24 : 24}px)` }, { opacity:1, transform:'none' }], { duration:320, easing:'cubic-bezier(.23,1,.32,1)' });
     };
     const pick = iso => {
       if (iso === sel) iso = null; sel = iso;
       $$('.md', s.el).forEach(b => { const on = b.dataset.day === iso; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
       $$('.ag-card', s.el).forEach(c => c.classList.toggle('hl', !!iso && c.dataset.days.split(' ').includes(iso)));
+      // Panel del día: aparece bajo el calendario con los actos de ese día
+      const pn = $('.ag-day', s.el);
+      if (!iso || !evs(iso).length) { pn.hidden = true; pn.innerHTML = ''; }
       if (!iso) return;
-      const card = $$('.ag-card', s.el).find(c => c.dataset.days.split(' ').includes(iso));
-      if (card) s.scroller.scrollTo({ top: card.getBoundingClientRect().top - s.scroller.getBoundingClientRect().top + s.scroller.scrollTop - 110, behavior:'smooth' });
-      else toast(eventsOn(iso).length ? 'Ningún culto de este tipo ese día' : 'No hay cultos publicados ese día', 'info');
+      if (!evs(iso).length) { sel = null; $$('.md', s.el).forEach(b => { b.classList.remove('sel'); b.setAttribute('aria-pressed', false); }); toast(eventsOn(iso).length ? 'Ningún culto de este tipo ese día' : 'No hay cultos publicados ese día', 'info'); return; }
+      const was = !pn.hidden;
+      pn.innerHTML = dayPanel(iso); pn.hidden = false;
+      if (pn.animate && !prefs.motionOff) pn.animate(was ? [{ opacity:.4 }, { opacity:1 }] : [{ opacity:0, transform:'translateY(-8px) scale(.98)' }, { opacity:1, transform:'none' }], { duration: was ? 180 : 320, easing:'cubic-bezier(.23,1,.32,1)' });
+      const r = pn.getBoundingClientRect(), sr = s.scroller.getBoundingClientRect();
+      if (r.bottom > sr.bottom - 90) s.scroller.scrollBy({ top: r.bottom - sr.bottom + 110, behavior:'smooth' });
     };
     s.el.addEventListener('click', e => {
       const a = e.target.closest('[data-shift]'); if (a) { go(+a.dataset.shift); return; }
+      if (e.target.closest('[data-agd-close]')) { pick(sel); return; }
       const d = e.target.closest('[data-day]'); if (d) { pick(d.dataset.day); return; }
       const ev = e.target.closest('[data-ev]'); if (ev) { openEvent(+ev.dataset.ev, ev.dataset.iso); return; }
       if (e.target.closest('[data-ag=today]')) { e.stopPropagation(); go(0); }

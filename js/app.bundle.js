@@ -236,6 +236,8 @@ const cld0 = (url, w) => {
   if (url.includes('res.cloudinary.com') && url.includes('/upload/v')) return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${w}/`);
   if (url.includes('googleusercontent.com')) return url.replace(/\/[sw]\d+(-[a-z0-9-]+)?\//, `/w${Math.min(w, 1600)}/`);
   if (/^img\/[\w\/-]+\.webp$/.test(url) && w <= 700) return url.replace(/\.webp$/, '-640.webp');
+  // Fotos propias en JPEG: versión de 640 px para móvil y miniaturas (la generan las herramientas al publicar)
+  if (/^img\/[\w\/-]+\.jpg$/.test(url) && !/-(640|bg)\.jpg$/.test(url) && w <= 700) return url.replace(/\.jpg$/, '-640.jpg');
   return url;
 };
 /* En el archivo único, las fotos propias van incrustadas (SSCR_INLINE) */
@@ -639,7 +641,7 @@ let stage, tabbar;
 
 function register(pattern, tab, factory){ routes.push({ re: new RegExp('^' + pattern + '$'), tab, factory }); }
 // Los enlaces compartidos llevan la ruta tras «#/» (funcionan aunque el servidor solo tenga index.html)
-const currentPath = () => HASH || /^#\//.test(location.hash) ? (location.hash.replace(/^#/, '') || '/hoy') : (location.pathname.replace(/\/index\.html$/, '/') || '/');
+const currentPath = () => HASH || /^#\//.test(location.hash) ? (location.hash.replace(/^#/, '') || '/hoy') : (location.pathname.replace(/\/index\.html$/, '/').replace(/(.)\/$/, '$1') || '/');  // «/hoy/» (página propia de la ruta) = «/hoy»
 const toURL = p => HASH ? '#' + p : p;
 function match(path){
   if (path === '/' || path === '') path = '/hoy';
@@ -933,8 +935,9 @@ function startPWA(){
       // Al volver a la app (iOS la deja abierta en segundo plano), comprueba si hay versión nueva
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
     }).catch(() => {});
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+    // Solo se recarga al cambiar de versión; en la primera visita el service worker toma el control sin recargar la página
+    let reloaded = false; const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
   }
   // Sin conexión: cápsula discreta encima de la barra de pestañas
   const pill = h(`<div class="offline-pill glass" role="status" hidden>${icon('wifiOff', 16)}<span>Sin conexión · Usando datos guardados</span></div>`);
@@ -945,6 +948,399 @@ function startPWA(){
 }
 
 Object.assign(__exports, { install, startPWA });
+});
+__def("js/motion.js", function(__exports){
+/* =====================================================================
+   SS Ciudad Real · Movimiento («Cortejo»)
+   Diseñado y probado antes en _auditoria/animaciones/index.html.
+   1 Apertura de la portada (una vez por sesión)
+   2 Revelado al desplazar (una vez por elemento, en cascada)
+   5 Entrada de las galerías giratorias 3D
+   6 Cuenta atrás: la cifra nueva sube
+   (3 Foto que llega, 4 Pulsación y 7 Hilo dorado son solo CSS, en screens.css)
+   Seguridad: nada se oculta hasta que el navegador confirma que está fuera de
+   pantalla; sin IntersectionObserver o con «reducir movimiento», todo se ve sin más.
+   ===================================================================== */
+const { prefs } = __req("js/settings.js");
+
+const root = document.documentElement;
+const reduce = () => prefs.motionOff;
+const REVEAL = '.h-card,.album-card,.news-card,.news-feature,.ag-card,.tcard,.h-feature,.hf-sec,.hf-tit,.ifc,.ev-about,.lib-card,.section';
+
+function startMotion(){
+  // 1 · Apertura: solo la primera vez en cada visita y solo si se abre en Hoy
+  try {
+    if (!reduce() && !sessionStorage.getItem('sscr-intro') && document.querySelector('.tabview.is-active .screen.home')) {
+      root.classList.add('m-intro');
+      setTimeout(() => root.classList.remove('m-intro'), 2600);
+    }
+    sessionStorage.setItem('sscr-intro', '1');
+  } catch (e) {}
+
+  if (!('IntersectionObserver' in window)) return;
+  const seen = new WeakSet();
+
+  // 2 · Revelado: el primer aviso del navegador decide; lo que ya se ve no se anima
+  const io = new IntersectionObserver(entries => {
+    let k = 0;
+    for (const e of entries) {
+      const el = e.target;
+      if (!seen.has(el)) {
+        seen.add(el);
+        if (e.isIntersecting || reduce()) { io.unobserve(el); continue; }
+        el.classList.add('m-rev');
+        continue;
+      }
+      if (!e.isIntersecting) continue;
+      io.unobserve(el);
+      el.style.setProperty('--m-d', Math.min(k++ * 60, 240) + 'ms');
+      el.classList.add('m-in');
+      // Al terminar se limpian las clases: el elemento recupera sus transiciones (pulsación…)
+      const done = () => { el.classList.remove('m-rev', 'm-in'); el.style.removeProperty('--m-d'); };
+      el.addEventListener('transitionend', ev => { if (ev.target === el && ev.propertyName === 'transform') done(); });
+      setTimeout(done, 1400);
+    }
+  }, { rootMargin: '0px 0px -6% 0px' });
+
+  // 5 · Galerías 3D: entrada la primera vez que aparecen
+  const bandIO = new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { bandIO.unobserve(e.target); if (!reduce()) e.target.classList.add('m-band-in'); }
+  }, { rootMargin: '0px 0px -10% 0px' });
+
+  const scan = node => {
+    if (!(node instanceof Element)) return;
+    const list = node.matches(REVEAL) ? [node] : [];
+    node.querySelectorAll(REVEAL).forEach(x => list.push(x));
+    // Las que van dentro de otra que ya se revela no se animan por separado
+    list.filter(x => !x.parentElement.closest(REVEAL)).forEach(x => io.observe(x));
+    (node.matches('.cband') ? [node] : [...node.querySelectorAll('.cband')]).forEach(b => bandIO.observe(b));
+  };
+  const stage = document.getElementById('stage');
+  if (stage) scan(stage);
+
+  // Pantallas nuevas (al navegar) y cuenta atrás (6)
+  new MutationObserver(muts => {
+    for (const m of muts) {
+      if (m.type === 'childList') {
+        const t = m.target instanceof Element ? m.target : m.target.parentElement;
+        if (t && t.matches('[data-cd]')) { if (!reduce()) { t.classList.remove('m-tick'); void t.offsetWidth; t.classList.add('m-tick'); } continue; }
+        m.addedNodes.forEach(scan);
+      }
+    }
+  }).observe(stage || document.body, { childList:true, subtree:true });
+}
+
+/* ---------- 8 · Cambio de contenido: salida rápida y entrada en cascada ----------
+   swap(el, render, dir): lo que hay se va (130 ms), se pinta lo nuevo con render() y entra (340 ms)
+   con las tarjetas en cascada. dir = -1 / 1 da dirección (meses). Interrumpible: si llega otro
+   cambio a mitad, solo se pinta el último. Con «reducir movimiento», solo un fundido corto. */
+const swapTok = new WeakMap();
+const CARDS = '.h-card,.album-card,.ag-card,.news-card,.pg-item,.lib-card';
+const parts = el => getComputedStyle(el).display === 'contents' ? [...el.children] : [el];
+function swap(el, render, dir = 0){
+  if (!el || !el.animate) { render(); return; }
+  const k = {}; swapTok.set(el, k);
+  parts(el).forEach(p => p.getAnimations().forEach(a => a.cancel()));
+  if (reduce()) { render(); parts(el).forEach(p => p.animate([{ opacity:0 }, { opacity:1 }], { duration:150 })); return; }
+  const outs = parts(el).map(p => p.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:`translate(${-dir * 14}px,${dir ? 0 : -6}px)` }], { duration:130, easing:'cubic-bezier(.4,0,1,1)', fill:'forwards' }));
+  Promise.all(outs.map(a => a.finished.catch(() => {}))).then(() => {
+    if (swapTok.get(el) !== k) return;                 // llegó otro cambio: ese pintará
+    render(); outs.forEach(a => a.cancel());
+    parts(el).forEach(p => p.animate([{ opacity:0, transform:`translate(${dir * 18}px,${dir ? 0 : 10}px)` }, { opacity:1, transform:'none' }], { duration:340, easing:'cubic-bezier(.23,1,.32,1)' }));
+    [...el.querySelectorAll(CARDS)].slice(0, 12).forEach((c, i) => c.animate([{ opacity:0, transform:'translateY(14px)' }, { opacity:1, transform:'none' }], { duration:420, delay:40 + i * 45, easing:'cubic-bezier(.23,1,.32,1)', fill:'backwards' }));
+  });
+}
+
+/* ---------- 9 · Cambio de pestaña: la nueva sube 8 px y aparece (240 ms); la anterior se va al instante ---------- */
+function startTabMotion(){
+  const stage = document.getElementById('stage'); if (!stage) return;
+  let ready = false; setTimeout(() => { ready = true; }, 600);   // no en el arranque
+  new MutationObserver(muts => {
+    if (!ready || reduce()) return;
+    for (const m of muts) {
+      const v = m.target;
+      if (!v.classList.contains('tabview') || !v.classList.contains('is-active') || (m.oldValue || '').includes('is-active')) continue;
+      const top = v.lastElementChild; if (top && top.animate) top.animate([{ opacity:0, transform:'translateY(8px)' }, { opacity:1, transform:'none' }], { duration:240, easing:'cubic-bezier(.23,1,.32,1)' });
+    }
+  }).observe(stage, { attributes:true, attributeFilter:['class'], attributeOldValue:true, subtree:true });
+}
+
+Object.assign(__exports, { startMotion, swap, startTabMotion });
+});
+__def("js/nieve.js", function(__exports){
+/* =====================================================================
+   SS Ciudad Real · Nieve de Navidad (del 1 de diciembre al 6 de enero)
+   Un solo <canvas> por encima de la pantalla de Hoy, sin recibir toques.
+   · Copos en varias profundidades, con viento a rachas y balanceo.
+     La mayoría cae de largo: solo algunos de los de delante se posan.
+   · La nieve se posa encima de las tarjetas y de la barra de navegación
+     siguiendo la curva real de sus esquinas (lee su border-radius): en la
+     curva cabe menos cuanto más inclinada está, y en el borde vertical nada.
+   · Resbala si el montón se empina, se funde muy despacio y, si se acumula,
+     se desborda por los lados en terrones que caen a la tarjeta de abajo.
+   · Al tocar una tarjeta o desplazar deprisa, se le cae parte de la nieve.
+   Con «reducir movimiento» no se muestra.
+   ===================================================================== */
+const { prefs } = __req("js/settings.js");
+const { TODAY } = __req("js/util.js");
+
+const TARGETS = '.tabview.is-active .screen.home :is(.h-count,.h-feature,.h-a-days .h-agenda,.h-ens,.h-a-news .h-list,.h-memorial),.tabbar';
+const COL = 3;           // ancho de cada columna de nieve (px)
+const G = 1150;          // gravedad de los terrones (px/s²)
+const MELT = 0.05;       // lo que se funde por segundo (px)
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function startSnow(){
+  const md = TODAY.slice(5);
+  if (!(md >= '12-01' || md <= '01-06')) return;
+
+  const cv = document.createElement('canvas');
+  cv.className = 'snow'; cv.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+
+  // Copo suave pre-pintado (se dibuja escalado: mucho más rápido que un degradado por copo)
+  const dot = document.createElement('canvas'); dot.width = dot.height = 32;
+  { const g = dot.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+
+  let W = 0, H = 0, dpr = 1, raf = 0, last = 0, on = false;
+  let wind = 0, windTo = 10, windAt = 0;
+  const flakes = [], clumps = [], puffs = [];
+  const ptr = { x: -999, y: -999, vx: 0, vy: 0, t: -1e9 };
+  const data = new WeakMap();          // elemento → { c: alturas, off/k: forma del borde, sl, sr, top, seed }
+  let boxes = [];
+  const MAXH = () => (W < 700 ? 7 : 9);
+
+  const flake = anywhere => {
+    const z = Math.random() ** 0.8;                 // 0 lejos · 1 cerca
+    return { z, x: rnd(-20, W + 20), y: anywhere ? rnd(-10, H) : rnd(-40, -6),
+             r: 0.5 + z * z * 2.6, v: 16 + z * 58 + rnd(0, 12), a: 0.28 + z * 0.62,
+             vx: 0, p: rnd(0, 6.28), s: rnd(0.6, 1.6), amp: rnd(8, 22),
+             stick: z > 0.72 && Math.random() < 0.45 };   // la mayoría no se posa
+  };
+  const size = () => {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    const n = Math.round(Math.min(160, Math.max(70, W / 7)));
+    while (flakes.length < n) flakes.push(flake(true));
+    flakes.length = n;
+  };
+
+  // Forma del borde de arriba: cuánto baja en cada columna (esquina redondeada) y cuánta nieve admite según su inclinación
+  const shape = (d, w, r) => {
+    const n = d.c.length; d.off = new Float32Array(n); d.k = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = Math.min(w, i * COL), u = Math.max(r - x, r - (w - x), 0);
+      if (u <= 0) { d.k[i] = 1; continue; }
+      const h = Math.sqrt(Math.max(0.0001, r * r - u * u));
+      d.off[i] = r - h;
+      d.k[i] = Math.max(0, 1 - (u / h) * 1.1);   // pendiente: a 45° ya no se sostiene
+    }
+    d.w = w; d.r = r;
+  };
+  const dataOf = (el, w, h) => {
+    let d = data.get(el);
+    const n = Math.max(3, Math.ceil(w / COL) + 1);
+    if (!d) {
+      const cs = getComputedStyle(el);
+      d = { c: new Float32Array(n), sl: 0, sr: 0, top: null, seed: rnd(0, 100), rr: parseFloat(cs.borderTopLeftRadius) || 0 };
+      data.set(el, d);
+    } else if (d.c.length !== n) { const o = d.c, c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = o[Math.round(i * (o.length - 1) / (n - 1))]; d.c = c; d.w = -1; }
+    const r = Math.min(d.rr, h / 2, w / 2);
+    if (d.w !== w || d.r !== r) shape(d, w, r);
+    return d;
+  };
+
+  const deposit = (bx, i, amt) => {
+    const c = bx.d.c;
+    for (let k = -3; k <= 3; k++) { const j = i + k; if (j >= 0 && j < c.length) c[j] += amt * Math.exp(-k * k / 4) / 3.5; }
+  };
+  const clump = (x, y, vx, vy, r, ign) => { if (clumps.length < 200) clumps.push({ x, y, vx, vy, r, ign, life: 0, rot: rnd(0, 6.28) }); };
+  const puff = (x, y, n) => { for (let k = 0; k < n && puffs.length < 200; k++) puffs.push({ x, y, vx: rnd(-45, 45), vy: rnd(-60, -10), life: rnd(.2, .45), r: rnd(.6, 1.3) }); };
+  // Se le cae nieve a una tarjeta: los terrones saltan un poco y caen
+  const shed = (bx, frac, pop) => {
+    const { c, off } = bx.d, n = c.length;
+    for (let k = 0, m = Math.ceil(n * frac); k < m; k++) {
+      const i = (Math.random() * n) | 0, amt = c[i] * rnd(.5, .9);
+      if (amt < .25) continue;
+      c[i] -= amt;
+      if (Math.random() < .5) clump(bx.b.left + i * COL, bx.b.top + off[i] - c[i] - 1, rnd(-40, 40), pop ? rnd(-200, -80) : rnd(-30, 20), Math.min(3, .8 + amt * .35), bx.el);
+    }
+  };
+
+  // Física del montón: resbala si se empina, se funde despacio, cabe menos en la curva y lo que sobra se desborda
+  const settle = (bx, dt) => {
+    const { c, k, off } = bx.d, n = c.length, mh = MAXH(), R = 1.1, sd = bx.d.seed;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n - 1; i++) {
+      const df = (c[i] - off[i]) - (c[i + 1] - off[i + 1]);       // altura real de la superficie (el borde ya baja en la curva)
+      if (df > R) { const m = Math.min(c[i], (df - R) * .3); c[i] -= m; c[i + 1] += m; }
+      else if (df < -R) { const m = Math.min(c[i + 1], (-df - R) * .3); c[i + 1] -= m; c[i] += m; }
+    }
+    for (let i = 0; i < n; i++) {
+      if (c[i] > 0) c[i] = Math.max(0, c[i] - MELT * dt);
+      const wob = 0.5 + 0.5 * (Math.sin(i * 0.13 + sd) * 0.6 + Math.sin(i * 0.37 + sd * 2) * 0.4);
+      const cap = mh * k[i] * (0.65 + 0.35 * wob);
+      if (c[i] <= cap) continue;
+      const ex = c[i] - cap; c[i] = cap;
+      if (i < n / 2) { if (i > 0) c[i - 1] += ex; else bx.d.sl += ex; }
+      else { if (i < n - 1) c[i + 1] += ex; else bx.d.sr += ex; }
+    }
+    // Lo desbordado cae por los lados (por debajo de la curva de la esquina) en terrones
+    const y = bx.b.top + off[0];
+    for (let q = 0; q < 2 && bx.d.sl > 1.4; q++) { bx.d.sl -= 1.4; clump(bx.b.left - 1, y, rnd(-45, -10), rnd(0, 30), rnd(1, 2.2), bx.el); }
+    for (let q = 0; q < 2 && bx.d.sr > 1.4; q++) { bx.d.sr -= 1.4; clump(bx.b.right + 1, y, rnd(10, 45), rnd(0, 30), rnd(1, 2.2), bx.el); }
+  };
+  // ¿Dónde se posa algo que cae de y0 a y1 en x? (siguiendo la curva del borde)
+  const hit = (x, y0, y1, ign) => {
+    for (const bx of boxes) {
+      if (bx.hidden || bx.el === ign || x < bx.b.left || x > bx.b.right) continue;
+      const i = Math.round((x - bx.b.left) / COL), top = bx.b.top + bx.d.off[i] - bx.d.c[i];
+      if (y0 <= top && y1 >= top) return { bx, i, top };
+    }
+    return null;
+  };
+
+  const frame = t => {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.04, (t - (last || t)) / 1000); last = t;
+    if (!dt) return;
+
+    // Viento a rachas
+    if (t > windAt) { windTo = rnd(-26, 34); windAt = t + rnd(2500, 7000); }
+    wind += (windTo - wind) * Math.min(1, dt * .7);
+    const gust = wind + Math.sin(t * 0.0009) * 6;
+
+    // Tarjetas visibles (las que pasan por debajo de la barra no reciben ni muestran nieve)
+    const barEl = document.querySelector('.tabbar'), bar = barEl && barEl.getBoundingClientRect();
+    boxes = [];
+    for (const el of document.querySelectorAll(TARGETS)) {
+      const b = el.getBoundingClientRect();
+      if (b.width < 60 || b.bottom < -20 || b.top > H + 20) continue;
+      const isBar = el === barEl, d = dataOf(el, b.width, b.height);
+      const vel = d.top == null ? 0 : (b.top - d.top) / dt; d.top = b.top;
+      const hidden = !isBar && bar && bar.width && b.top > bar.top - 8 && b.top < bar.bottom + 4 && b.left < bar.right && b.right > bar.left;
+      const bx = { el, b, d, isBar, hidden };
+      boxes.push(bx);
+      if (!isBar && Math.abs(vel) > 2200) shed(bx, Math.min(.35, Math.abs(vel) / 9000), false);
+    }
+    for (const bx of boxes) settle(bx, dt);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const near = ptr.t > t - 350;
+
+    // Copos: los de atrás antes que la nieve posada; los de delante, después
+    const drawFlakes = front => {
+      for (const f of flakes) {
+        if ((f.z > .55) !== front) continue;
+        const y0 = f.y;
+        let tx = gust * (0.35 + f.z * .65);
+        if (near) { const dx = f.x - ptr.x, dy = f.y - ptr.y, d2 = dx * dx + dy * dy;
+          if (d2 < 8100 && d2 > 1) { const d = Math.sqrt(d2), k = (1 - d / 90); tx += dx / d * 260 * k + ptr.vx * .25 * k; f.y += dy / d * 80 * k * dt; } }
+        f.vx += (tx - f.vx) * Math.min(1, dt * 2.4);
+        f.p += f.s * dt;
+        f.x += (f.vx + Math.sin(f.p) * f.amp * f.z) * dt;
+        f.y += f.v * dt;
+        if (f.stick) { const h = hit(f.x, y0, f.y, null);
+          if (h) {
+            if (h.bx.d.k[h.i] > .2) { deposit(h.bx, h.i, (h.bx.isBar ? 1.5 : 1) * (2.2 + f.r * 1.4)); Object.assign(f, flake(false)); continue; }
+            f.stick = false;                                   // en la curva empinada resbala y sigue cayendo
+            f.vx += h.i < h.bx.d.c.length / 2 ? -40 : 40;
+          } }
+        if (f.y > H + 8) { Object.assign(f, flake(false)); continue; }
+        if (f.x < -24) f.x = W + 20; else if (f.x > W + 24) f.x = -20;
+        const s = f.r * 2.8;
+        ctx.globalAlpha = f.a;
+        ctx.drawImage(dot, f.x - s / 2, f.y - s / 2, s, s);
+      }
+      ctx.globalAlpha = 1;
+    };
+    drawFlakes(false);
+
+    // Nieve posada: sigue el borde (curva incluida), con volumen, sombra y filo brillante
+    const mh = MAXH();
+    for (const bx of boxes) {
+      if (bx.hidden) continue;
+      const { b, d } = bx, { c, off } = d, n = c.length;
+      let sum = 0; for (let i = 0; i < n; i++) sum += c[i];
+      if (sum < 2) continue;
+      const X = i => Math.min(b.right, b.left + i * COL), Y0 = i => b.top + off[i] + .5, Y = i => Y0(i) - c[i];
+      ctx.beginPath(); ctx.moveTo(X(0), Y0(0));
+      for (let i = 0; i < n - 1; i++) ctx.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2);
+      ctx.lineTo(X(n - 1), Y(n - 1));
+      for (let i = n - 1; i >= 0; i--) ctx.lineTo(X(i), Y0(i));       // de vuelta por el borde de la tarjeta
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, b.top - mh, 0, b.top + 2);
+      g.addColorStop(0, '#FFFFFF'); g.addColorStop(.6, '#F1F4F7'); g.addColorStop(1, '#D3DBE4');
+      ctx.fillStyle = g;
+      ctx.shadowColor = 'rgba(0,0,0,.32)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.2;
+      ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      // Destellos: unos pocos puntos que brillan a ratos
+      for (let i = 2; i < n - 2; i += 9) {
+        if (c[i] < 2.5) continue;
+        const tw = Math.max(0, Math.sin(t * 0.0021 + i * 2.39)) ** 12;
+        if (tw < .05) continue;
+        ctx.globalAlpha = tw * .9; ctx.drawImage(dot, X(i) - 2.5, Y(i) + c[i] * .3 - 2.5, 5, 5);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Terrones que caen (con gravedad) y soplos al posarse
+    ctx.fillStyle = '#F4F6F9';
+    for (let k = clumps.length - 1; k >= 0; k--) {
+      const q = clumps[k], y0 = q.y;
+      q.life += dt; q.vy += G * dt; q.vx *= (1 - .8 * dt); q.vx += gust * .3 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vx * .02 * dt;
+      const h = q.vy > 0 && hit(q.x, y0, q.y, q.life < .3 ? q.ign : null);
+      if (h) { if (h.bx.d.k[h.i] > .2) deposit(h.bx, h.i, q.r * 3); puff(q.x, h.top, 3); clumps.splice(k, 1); continue; }
+      if (q.y > H + 10 || q.x < -20 || q.x > W + 20) { clumps.splice(k, 1); continue; }
+      ctx.beginPath(); ctx.ellipse(q.x, q.y, q.r, q.r * .82, q.rot, 0, 6.2832); ctx.fill();
+    }
+    for (let k = puffs.length - 1; k >= 0; k--) {
+      const p = puffs[k]; p.life -= dt;
+      if (p.life <= 0) { puffs.splice(k, 1); continue; }
+      p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.globalAlpha = Math.min(1, p.life * 3) * .8;
+      const s = p.r * 3; ctx.drawImage(dot, p.x - s / 2, p.y - s / 2, s, s);
+    }
+    ctx.globalAlpha = 1;
+
+    drawFlakes(true);
+  };
+
+  // El dedo o el ratón apartan los copos; tocar una tarjeta le sacude la nieve
+  addEventListener('pointermove', e => {
+    if (!on) return;
+    const dtp = Math.max(16, performance.now() - ptr.t);
+    ptr.vx = (e.clientX - ptr.x) / dtp * 1000; ptr.vy = (e.clientY - ptr.y) / dtp * 1000;
+    if (Math.abs(ptr.vx) > 3000) ptr.vx = 0;
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now();
+  }, { passive: true });
+  addEventListener('pointerdown', e => {
+    if (!on) return;
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.vx = ptr.vy = 0; ptr.t = performance.now();
+    for (const bx of boxes) if (!bx.hidden && e.clientX > bx.b.left && e.clientX < bx.b.right && e.clientY > bx.b.top - 12 && e.clientY < bx.b.bottom) { shed(bx, .6, true); break; }
+  }, { passive: true });
+
+  // Solo nieva con Hoy a la vista, la pestaña visible y sin «reducir movimiento»
+  const check = () => {
+    const want = !document.hidden && !prefs.motionOff && !!document.querySelector('.tabview.is-active .screen.home');
+    if (want === on) return;
+    on = want; cv.classList.toggle('is-on', on);
+    if (on) { size(); last = 0; raf = requestAnimationFrame(frame); }
+    else { cancelAnimationFrame(raf); ctx.clearRect(0, 0, cv.width, cv.height); }
+  };
+  addEventListener('resize', () => on && size());
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 400);
+  check();
+}
+
+Object.assign(__exports, { startSnow });
 });
 __def("js/visitas.js", function(__exports){
 /* =====================================================================
@@ -1330,7 +1726,7 @@ function bandItems(key){
     const out = [];
     HERMANDADES_DATA.forEach(j => j.items.forEach((h, i) => {
       if (out.some(o => o.src === h.image)) return;
-      out.push({ src:h.image, name:'data-herm-band', val:`${j.jornada}|${i}` });
+      out.push({ src:h.image, name:'data-herm-band', val:`${j.jornada}|${i}`, label:h.nombre });
     }));
     return out;
   }
@@ -1341,51 +1737,139 @@ function curvedBand(el, items, o){
   if (!items.length) return;
   const bend = Math.min(85, Math.max(5, opt.curve)) * Math.PI / 180;
   el.style.setProperty('--fade', opt.fade + '%');
-  let lastKey = '';
+  let lastW = 0, lastH = 0, dur = 0, cols = 0, R = 0, pitchDeg = 0;
+  const reduce = () => document.documentElement.classList.contains('reduce-motion');
+  const anims = () => [...el.querySelectorAll('.cband-tile')].flatMap(t => t.getAnimations());
+  /* Cuando una foto da la vuelta (ya fuera de la vista) toma la siguiente de la lista */
+  const syncTile = tile => {
+    const a = tile.getAnimations()[0]; if (!a) return;
+    const it = Math.floor(a.effect.getComputedTiming().currentIteration || 0);
+    if (+tile.dataset.it === it) return;
+    tile.dataset.it = it;
+    const n = (((+tile.dataset.base + it * cols) % items.length) + items.length) % items.length, x = items[n];
+    tile.setAttribute(x.name, x.val); tile.dataset.idx = n;
+    if (x.label) tile.dataset.label = x.label;
+    const src = cld(x.src, tile.__w);
+    tile.querySelectorAll('img').forEach(img => { if (img.getAttribute('src') !== src) img.src = src; });
+  };
   const build = () => {
-    if (!el.isConnected) { if (el.__cbLive) ro.disconnect(); return; }
+    // Aún sin montar: se espera; si ya estuvo en pantalla y se quitó, se limpia
+    if (!el.isConnected) { if (el.__cbLive) cleanup(); return; }
     el.__cbLive = true;
     const W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
-    const key = Math.round(W) + 'x' + Math.round(H); if (key === lastKey) return; lastKey = key;
-    const slices = W < 600 ? 10 : 16;
+    // Solo se reconstruye si cambia de verdad el tamaño (no por la barra del navegador)
+    if (Math.abs(W - lastW) < 40 && Math.abs(H - lastH) < 40) return;
+    lastW = W; lastH = H;
+    const slices = W < 600 ? 8 : W < 1024 ? 12 : 16;     // tiras adaptativas: menos capas en móvil
     const th = Math.min(opt.tileHeight / 100 * H, (CB_MAXW / 100 * W) / opt.aspect);
-    const R = W * cbArc(bend);
+    R = W * cbArc(bend);
     const deg = r => r * 180 / Math.PI;
     const unit = deg(th / R), pitch = (opt.aspect + opt.gap / 100) * unit;
     const limit = deg(bend) + opt.aspect * unit / 2;
-    const cols = Math.min(60, Math.max(2, Math.ceil(2 * limit / pitch)));
+    cols = Math.min(60, Math.max(2, Math.ceil(2 * limit / pitch)));
+    pitchDeg = pitch;
     const sweep = cols * pitch / 2;
     const tw = th * opt.aspect, sw = tw / slices, sa = (opt.aspect * unit) / slices;
     const id = 'cb' + Math.random().toString(36).slice(2, 8);
-    const dur = cols * opt.speed;
+    dur = cols * opt.speed;
+    // La foto se pide al tamaño al que se ve (×2 en pantallas retina), no siempre a 700 px
+    const pw = Math.min(900, Math.ceil(tw * Math.min(2, window.devicePixelRatio || 1) / 100) * 100);
     const rot = a => `translateZ(${R.toFixed(2)}px) rotateY(${a.toFixed(4)}deg) translateZ(${(-R).toFixed(2)}px)`;
     let html = `<style>@keyframes ${id}{from{transform:${rot(-sweep)}}to{transform:${rot(sweep)}}}</style>
       <div class="cband-stage" style="perspective:${(CB_CAMERA * R).toFixed(1)}px;perspective-origin:50% 50%"><div class="cband-orbit" style="top:50%">`;
     for (let t = 0; t < cols; t++) {
       const it = items[t % items.length];
-      html += `<div class="cband-tile" ${it.name}="${esc(it.val)}" data-idx="${t % items.length}" style="animation-name:${id};animation-duration:${dur}s;animation-delay:${(-t * opt.speed).toFixed(2)}s;margin-top:${(-th / 2).toFixed(1)}px">`;
+      html += `<div class="cband-tile" ${it.name}="${esc(it.val)}" data-idx="${t % items.length}" data-base="${t % items.length}" data-it="0"${it.label ? ` data-label="${esc(it.label)}"` : ''} style="animation-name:${id};animation-duration:${dur}s;animation-delay:${(-t * opt.speed).toFixed(2)}s;margin-top:${(-th / 2).toFixed(1)}px">`;
       for (let k = 0; k < slices; k++) {
         const phi = -((k + 0.5) - slices / 2) * sa;
         const rad = k === 0 ? 'border-radius:14px 0 0 14px;' : k === slices - 1 ? 'border-radius:0 14px 14px 0;' : '';
-        html += `<div class="cband-strip" style="width:${(sw + 1).toFixed(2)}px;height:${th.toFixed(1)}px;left:${(-sw / 2).toFixed(2)}px;${rad}transform:${rot(phi)}"><img src="${cld(it.src, 700)}" alt="" style="width:${tw.toFixed(1)}px;left:${(-k * sw).toFixed(2)}px" decoding="async"></div>`;
+        html += `<div class="cband-strip" style="width:${(sw + 1).toFixed(2)}px;height:${th.toFixed(1)}px;left:${(-sw / 2).toFixed(2)}px;${rad}transform:${rot(phi)}"><img src="${cld(it.src, pw)}" alt="" decoding="async" style="width:${tw.toFixed(1)}px;left:${(-k * sw).toFixed(2)}px"></div>`;
       }
       html += `</div>`;
     }
     html += `</div></div>`;
     el.innerHTML = html;
-    // Cuando una foto da la vuelta (ya fuera de la vista) toma la siguiente de la lista
-    el.querySelectorAll('.cband-tile').forEach(tile => tile.addEventListener('animationiteration', () => {
-      const n = (+tile.dataset.idx + cols) % items.length; tile.dataset.idx = n;
-      const it = items[n], src = cld(it.src, 700);
-      tile.setAttribute(it.name, it.val);
-      tile.querySelectorAll('img').forEach(img => { img.src = src; });
-    }));
+    el.querySelectorAll('.cband-tile').forEach(tile => { tile.__w = pw; tile.addEventListener('animationiteration', () => syncTile(tile)); });
+    if (paused) anims().forEach(a => a.pause());
   };
-  const ro = new ResizeObserver(build); ro.observe(el);
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(es => es.forEach(e => el.classList.toggle('is-paused', !e.isIntersecting))).observe(el);
+
+  /* ---------- Control: arrastre con inercia, rueda, teclado y pausa ---------- */
+  let paused = false, drag = null, inertia = 0, moved = false, hoverPause = false;
+  const msPerPx = () => (dur * 1000) / ((cols * pitchDeg) / 360 * 2 * Math.PI * R || 1);   // 1 px de dedo ≈ 1 px de cilindro
+  const shift = ms => { anims().forEach(a => { a.currentTime = (a.currentTime || 0) + ms; }); el.querySelectorAll('.cband-tile').forEach(syncTile); };
+  const pause = () => { anims().forEach(a => a.pause()); };
+  const resume = () => { if (paused || hoverPause || reduce() || el.classList.contains('is-paused')) return; anims().forEach(a => a.play()); };
+  const stopInertia = () => { if (inertia) cancelAnimationFrame(inertia); inertia = 0; };
+  el.addEventListener('pointerdown', e => {
+    if (drag || e.button > 0) return;                    // un solo dedo: los demás no hacen saltar el giro
+    stopInertia(); pause();
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, last:e.clientX, t:performance.now(), v:0, axis:null };
+    moved = false;
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.axis && Math.hypot(dx, dy) > 6) { drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (drag.axis === 'x') { try { el.setPointerCapture(e.pointerId); } catch (err) {} } }
+    if (drag.axis !== 'x') return;
+    moved = true;
+    const now = performance.now(), step = e.clientX - drag.last;
+    drag.v = step / Math.max(1, now - drag.t); drag.last = e.clientX; drag.t = now;
+    shift(-step * msPerPx());
+  });
+  const release = e => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const v = drag.axis === 'x' ? drag.v : 0; drag = null;
+    if (Math.abs(v) < 0.05) { resume(); return; }
+    // Inercia: sigue girando y frena poco a poco hasta la velocidad normal
+    let vel = v * 16, last = performance.now();
+    const tick = now => {
+      const f = Math.min(3, (now - last) / 16); last = now;
+      shift(-vel * f * msPerPx()); vel *= Math.pow(0.94, f);
+      if (Math.abs(vel) > 0.3) inertia = requestAnimationFrame(tick); else { inertia = 0; resume(); }
+    };
+    inertia = requestAnimationFrame(tick);
+  };
+  el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release);
+  // Tras arrastrar no se abre la foto que quedó bajo el dedo
+  el.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  // Ratón: se detiene al pasar por encima y la rueda horizontal la gira
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hoverPause = true; pause(); } });
+    el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hoverPause = false; if (!drag && !inertia) resume(); } });
+    el.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); shift(e.deltaX * msPerPx()); } }, { passive:false });
   }
+  // Teclado: flechas giran una foto, Intro abre la del centro, Espacio pausa o sigue
+  el.tabIndex = 0;
+  el.setAttribute('role', 'region');
+  el.setAttribute('aria-roledescription', 'galería giratoria');
+  if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', 'Galería de fotos');
+  const centre = () => {
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2;
+    let best = null, bd = Infinity;
+    // La pieza no tiene tamaño propio: se mide su tira central
+    el.querySelectorAll('.cband-tile').forEach(t => { const s = t.children; const m = s[s.length >> 1]; if (!m) return; const b = m.getBoundingClientRect(); if (!b.width) return; const d = Math.abs(b.left + b.width / 2 - cx); if (d < bd) { bd = d; best = t; } });
+    return best;
+  };
+  el.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault(); stopInertia(); pause(); paused = true;
+      const ms = (e.key === 'ArrowRight' ? 1 : -1) * opt.speed * 1000;
+      const sp = { p:0 }, from = performance.now(), D = reduce() ? 1 : 320;
+      const step = now => { const k = Math.min(1, (now - from) / D), ease = 1 - Math.pow(1 - k, 3), d = (ease - sp.p) * ms; sp.p = ease; shift(d); if (k < 1) requestAnimationFrame(step); else { const t = centre(); if (t && t.dataset.label) el.setAttribute('aria-label', t.dataset.label); } };
+      requestAnimationFrame(step);
+    } else if (e.key === 'Enter') { const t = centre(); if (t) { e.preventDefault(); t.click(); } }
+    else if (e.key === ' ') { e.preventDefault(); paused = !paused; paused ? pause() : resume(); }
+  });
+  el.addEventListener('blur', () => { if (paused) { paused = false; resume(); } });
+
+  const ro = new ResizeObserver(build); ro.observe(el);
+  let vis = null;
+  if ('IntersectionObserver' in window) {
+    vis = new IntersectionObserver(es => es.forEach(e => { el.classList.toggle('is-paused', !e.isIntersecting); if (e.isIntersecting) resume(); else pause(); }));
+    vis.observe(el);
+  }
+  function cleanup(){ ro.disconnect(); vis && vis.disconnect(); stopInertia(); }
   build();
 }
 function initBands(root){
@@ -1779,7 +2263,7 @@ __def("js/screens/hoy.js", function(__exports){
    Hoy: portada tranquila, entre lo profesional y lo cofrade.
    Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
    ===================================================================== */
-const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
+const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { toast } = __req("js/ui.js");
@@ -1832,15 +2316,15 @@ function countdownCard(){
     return card({ id:'calle', tone:'dark h-count', overline:'HOY EN LA CALLE', title: today.length ? esc(today[0].title) : `Semana Santa ${c.y}`, photo:'img/dolores.webp', pos:'50% 25%',
       extra:`<span class="tcard-foot">${today.length ? plural(hermsFor(today[0]).length, 'hermandad', 'hermandades') + ' en la calle' : 'Consulta la agenda de cada jornada'}</span>` });
   }
-  // Recorrido desde el último Domingo de Pasión hasta el próximo
-  const prev = addDays(easter(c.y - 1), -14), pct = Math.round(Math.min(1, Math.max(0, (now() - prev) / (c.meta - prev))) * 100);
-  const unit = (k, v, l) => `<span class="hc-u"><b class="tnum" data-cd="${k}">${v}</b><i>${l}</i></span>`;
-  return card({ id:'cuenta', tone:'dark h-count', overline:'CUENTA ATRÁS', title:'Domingo de Pasión', photo: PASION_PHOTO, pos:'50% 34%',
-    extra:`<span class="hc-foot" aria-label="Faltan ${c.d} días, ${c.hh} horas y ${c.mm} minutos">
-        <span class="hc-date">${c.meta.getDate()} de ${MONTHS[c.meta.getMonth()]} de ${c.y}</span>
-        <span class="hc-row">${unit('d', c.d, c.d === 1 ? 'día' : 'días')}${unit('h', pad(c.hh), 'horas')}${unit('m', pad(c.mm), 'minutos')}</span>
-        <span class="hc-bar"><i style="width:${pct}%"></i></span>
-      </span>` });
+  const ceniza = addDays(easter(c.y), -46);
+  return `<button type="button" class="tcard dark h-count hc3" data-card="cuenta" aria-label="Cuenta atrás al Domingo de Pasión: faltan ${c.d} días">
+    <span class="tcard-media ph">${img(PASION_PHOTO, 900, { ws:[480, 800, 1200], sizes:'(min-width:700px) 600px, 92vw', pos:'50% 34%' })}</span>
+    <span class="hc-head"><span class="hc-over">Cuenta atrás</span><span class="hc-title">Domingo de Pasión</span></span>
+    <span class="hc-foot">
+      <span class="hc-big"><b class="tnum" data-cd="d">${c.d}</b><i>${c.d === 1 ? 'día' : 'días'}</i></span>
+      <span class="hc-line">${c.meta.getDate()} de ${MONTHS[c.meta.getMonth()]} de ${c.y}<small>Miércoles de Ceniza, ${ceniza.getDate()} de ${MONTHS[ceniza.getMonth()]}</small></span>
+    </span>
+  </button>`;
 }
 function countdownBody(){
   const rows = HERMANDADES_DATA.map(j => { const f = JF[j.jornada]; return f ? cell({ title:titleCase(j.jornada), value:esc(fmtShort(f.iso)), go:'/hermandades' }) : ''; });
@@ -1880,14 +2364,20 @@ const shead = (over, title, link = '') => `<header class="h-sec-head"><div><p cl
 function featuredEvent(e, d){
   return `<button type="button" class="h-feature" data-card="ev-${e.id}-${d}" aria-label="${esc(e.title)}">
     <span class="h-feature-media ph">${img(evPhoto(e), 1000, { ws:[640, 1000], sizes:'(min-width:1000px) 50vw, 92vw', pos: LO_PROXIMO_PHOTO[e.id] ? '50% 28%' : (e.imagePos || '50% 25%') })}</span>
-    <span class="h-feature-text"><span class="h-feature-title">${esc(e.title)}</span>
+    <span class="h-feature-text"><span class="h-feature-over">${esc(typeOf(e.type).one)}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
       <span class="h-feature-meta">${esc(daysTxt(e, d))}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? `<br>${esc(e.location)}` : ''}</span></span></button>`;
 }
-/* Próximos días: lista sobria */
-const dayRows = list => `<div class="h-list">${list.map(({ e, d }) => `<button type="button" class="h-row" data-ev="${e.id}|${d}">
-  <span class="h-date"><b class="tnum">${parseISO(d).getDate()}</b><i>${mon3(d)}</i></span>
-  <span class="h-row-main"><span class="h-row-title">${esc(e.title)}</span><span class="h-row-sub">${esc([timeOf(e) ? timeOf(e) + ' h' : '', e.location].filter(Boolean).join(' · '))}</span></span>
-  ${icon('chevR', 16, 'h-chev')}</button>`).join('')}</div>`;
+/* Próximos días: agenda con foto, en orden de fecha (festividades incluidas) */
+const rowPic = e => e.thumb || evPhoto(e);
+const dayRows = list => `<ol class="h-agenda">${list.map(({ e, d }) => { const t = typeOf(e.type), pic = rowPic(e), dd = d ? parseISO(d) : null, n = d ? daysTo(d) : null;
+  const when = !d ? `${MONTHS[parseISO(e.date).getMonth()]} · por confirmar` : `${cap(WEEKDAYS[dd.getDay()])} ${dd.getDate()} ${mon3(d)}`;
+  const sub = [timeOf(e) ? timeOf(e) + ' h' : (e.timeTxt && d ? e.timeTxt : ''), e.location].filter(Boolean).join(' · ');
+  return `<li><button type="button" class="h-arow${e.quiet ? ' is-fest' : ''}" data-ev="${e.id}|${d || e.date}" style="--c:${t.color}">
+  <span class="h-apic ph">${pic ? img(pic, 200, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 24)}</span>
+  <span class="h-row-main"><span class="h-awhen"><b>${when}</b></span>
+    <span class="h-row-title">${esc(e.title)}</span>
+    <span class="h-row-sub"><em>${esc(t.one)}</em>${sub ? ` · ${esc(sub)}` : ''}</span></span>
+  ${icon('chevR', 16, 'h-chev')}</button></li>`; }).join('')}</ol>`;
 /* Ensayos: tarjeta horizontal */
 function ensayosRow(){
   const c = nextCitas(1)[0];
@@ -1913,7 +2403,9 @@ register('/hoy', 'hoy', () => {
   const rank = x => x.e.feature ? 0 : x.e.type === 'besamanos' ? 1 : 2;
   const today = upcoming.filter(x => x.d === TODAY && evPhoto(x.e)).sort((a, b) => rank(a) - rank(b)).slice(0, 2);
   const bigs = today.length ? today : upcoming.filter(x => evPhoto(x.e)).slice(0, 1), big = bigs[0];
-  const rest = upcoming.filter(x => !bigs.includes(x)).slice(0, 4);
+  // Agenda breve: los cuatro siguientes en orden (festividades incluidas), sin repetir lo próximo
+  const seen2 = new Set();
+  const rest = nextEvent().filter(x => x.d >= TODAY && !(x.e.doneAt && Date.now() >= Date.parse(x.e.doneAt) && evDates(x.e).every(d => d <= TODAY)) && !bigs.some(b => b.e.id === x.e.id) && !seen2.has(x.e.id) && seen2.add(x.e.id)).slice(0, 4);
   bigs.forEach(b => { bodies[`ev-${b.e.id}-${b.d}`] = { overline: b.d === TODAY ? 'HOY' : 'LO PRÓXIMO', title:esc(b.e.title), photo:evPhoto(b.e), pos: LO_PROXIMO_PHOTO[b.e.id] ? '50% 28%' : (b.e.imagePos || ''), tone:'dark', event:{ id:b.e.id, d:b.d } }; });
   const news = [NOTICIAS.find(n => n.id === NEWS_FIRST), ...NOTICIAS.filter(n => n.id !== NEWS_FIRST)].filter(Boolean).slice(0, 3);
   const my = prefs.hermandad && hermById(prefs.hermandad), pd = my && procDateFor(my);
@@ -1935,19 +2427,37 @@ register('/hoy', 'hoy', () => {
   // Foto de portada según el día (la de siempre es la Soledad; los días señalados cambia sola).
   // Cada foto va en img/ como NOMBRE.jpg (1200 px) y NOMBRE-640.jpg; «listo:false» hasta tenerla.
   const PORTADAS = [
-    { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true },
-    { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true },
-    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true }
+    { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true, cap:'Solemnidad de Cristo Rey' },
+    { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true, cap:'Virgen de la Medalla Milagrosa' },
+    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true, cap:'Nuestra Señora de la Esperanza' }
   ];
-  const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería' };
+  const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería', cap:'Nuestra Señora de la Soledad' };
 
+  // Próximo acto, para la píldora de la portada (lo primero que viene, festividades incluidas)
+  const nx = nextEvent().find(x => x.d >= TODAY);
+  // Navidad (1 dic – 6 ene): una línea de tiempo litúrgico y cuántos días faltan
+  const md = TODAY.slice(5), navY = md <= '01-06' ? +TODAY.slice(0, 4) - 1 : +TODAY.slice(0, 4);
+  const xmas = md >= '12-01' || md <= '01-06';
+  const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
+  const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
   const content = `
     <header class="home-hero">
-      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="(min-width:1024px) 55vw, 100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
+      <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
+      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
       <div class="hh-text">
-        <p class="hh-over">${dateOverline()}</p>
-        <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+        <div class="hh-top">
+          <p class="hh-over">${dateOverline()}</p>
+          <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+          ${season ? `<p class="hh-season"><i aria-hidden="true">✦</i>${season}<i aria-hidden="true">✦</i></p>` : ''}
+        </div>
+        <div class="hh-bot">
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
+        ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
+        ${xmas && toXmas > 0 ? `<p class="hh-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
+        <div class="hh-meta">
+          <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
+        </div>
+        </div>
       </div>
     </header>
     <div class="h-page">
@@ -2003,12 +2513,12 @@ register('/hoy', 'hoy', () => {
       if (b.event) { const v = eventView(b.event.id, b.event.d, { hero:false }); expandCard(c, { hero:hero2, body: v.html, label:b.title, wire: el => v.wire(el) }); return; }
       expandCard(c, { hero:hero2, body: b.body(), label:b.title, wire: el => el.addEventListener('click', ev => { if (ev.target.closest('[data-share=urda]')) share('Oración por las víctimas de Urda y dónde donar sangre', `${location.origin}/hoy`, toast); }) });
     });
-    // Cuenta atrás al minuto (sin segundos: más calma)
+    // Cuenta atrás al segundo
     timers.push(setInterval(() => {
       const c = countdown(); if (c.live) return;
       const set = (k, v) => { const el = $(`[data-cd="${k}"]`, s.el); if (el && el.textContent != v) el.textContent = v; };
-      set('d', c.d); set('h', pad(c.hh)); set('m', pad(c.mm));
-    }, 15000));
+      set('d', c.d); set('h', pad(c.hh)); set('m', pad(c.mm)); set('s', pad(c.ss));
+    }, 1000));
   }, onDestroy: () => timers.forEach(clearInterval) });
 });
 
@@ -2019,7 +2529,8 @@ __def("js/screens/agenda.js", function(__exports){
    Agenda (como Calendario de Apple): Año → Mes (con la lista del día) → Día
    Pellizcar para alejar, deslizar para cambiar de mes.
    ===================================================================== */
-const { icon, esc, $, $$, MONTHS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
+const { swap } = __req("js/motion.js");
+const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
 const { screen, register, navigate, topScreen } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { openSheet, toast, longPress } = __req("js/ui.js");
@@ -2082,7 +2593,9 @@ function monthGrid(y, m, sel){
     const iso = `${y}-${pad(m + 1)}-${pad(d)}`, list = evs(iso);
     const types = [...new Set(list.flatMap(e => evTypesOn(e, iso)).filter(t => F.active.has(t)))].slice(0, 3);
     const label = `${d} de ${MONTHS[m]}${list.length ? ', ' + plural(list.length, 'acto', 'actos') + ': ' + types.map(t => typeOf(t).one).join(', ') : ''}${iso === TODAY ? ', hoy' : ''}`;
-    html += `<button type="button" class="md${iso === TODAY ? ' today' : ''}${iso === sel ? ' sel' : ''}" data-day="${iso}" aria-label="${label}" aria-pressed="${iso === sel}"><span class="md-n">${d}</span><span class="md-dots">${types.map(t => `<i style="--c:${typeOf(t).color}"></i>`).join('')}</span></button>`;
+    // Foto del día: la del primer acto que tenga imagen (como en el cartel del mes)
+    const p0 = list.map(e => ({ e, u: e.thumb || evPic(e) })).find(p => p.u);
+    html += `<button type="button" class="md${iso === TODAY ? ' today' : ''}${iso === sel ? ' sel' : ''}${p0 ? ' has-ph' : ''}" data-day="${iso}" aria-label="${label}" aria-pressed="${iso === sel}"${types[0] ? ` style="--c:${typeOf(types[0]).color}"` : ''}${list.length ? ` title="${esc(list.map(e => e.title).join(' · '))}"` : ''}>${p0 ? `<span class="md-ph">${img(p0.u, 200, { eager:true, pos: p0.e.thumb ? '50% 50%' : (p0.e.imagePos || '50% 25%') })}</span>` : ''}<span class="md-n">${d}</span>${list.length > 1 ? `<span class="md-more">+${list.length - 1}</span>` : ''}<span class="md-dots">${types.map(t => `<i style="--c:${typeOf(t).color}"></i>`).join('')}</span></button>`;
   }
   return html;
 }
@@ -2090,6 +2603,13 @@ function dayList(iso){
   const list = evs(iso), all = eventsOn(iso);
   if (!list.length) return `<div class="empty compact">${icon(filtered() && all.length ? 'filter' : 'candle', 40)}<h3>${filtered() && all.length ? 'Sin resultados con estos filtros' : 'Sin actos'}</h3><p>${filtered() && all.length ? `Hay ${plural(all.length, 'acto', 'actos')} de otros tipos este día.` : 'No hay cultos ni actos publicados para este día.'}</p>${filtered() && all.length ? '<button type="button" class="btn btn-tinted btn-sm" data-ag-clear>Quitar filtros</button>' : ''}</div>`;
   return `<div class="group ev-group">${list.map(e => evRow(e, iso)).join('')}</div>`;
+}
+/* Panel del día elegido: sus actos con foto, hora y sitio */
+function dayPanel(iso){
+  const list = evs(iso), d = parseISO(iso);
+  return `<div class="agd-head"><div><small>${WEEKDAYS[d.getDay()]}${iso === TODAY ? ' · hoy' : ''}</small><b>${d.getDate()} de ${MONTHS[d.getMonth()]}</b></div><button type="button" class="agd-x" data-agd-close aria-label="Cerrar">${icon('x', 18)}</button></div>
+    <div class="agd-list">${list.map(e => { const t = evTypesOn(e, iso)[0] || e.type, u = e.thumb || evPic(e), tm = timeOf(e);
+      return `<button type="button" class="agd-ev" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(t).color}"><span class="agd-ph">${u ? img(u, 240, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 26)}</span><span class="agd-b"><span class="agd-t">${tdot(t)}${typeOf(t).one}${tm ? ` · ${tm} h` : ''}</span><span class="agd-title">${esc(e.title)}</span>${e.location || e.hermandad ? `<span class="agd-sub">${esc(e.location || String(e.hermandad).replace(/,.*$/, ''))}</span>` : ''}</span>${icon('chevR', 16, 'cell-chev')}</button>`; }).join('')}</div>`;
 }
 /* Tarjetas de los próximos actos (al entrar, sin día elegido) */
 const evPic = e => e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
@@ -2154,6 +2674,7 @@ function monthScreen(y, m, selISO, openId){
     <div class="wd-row" aria-hidden="true">${WD.map(d => `<span>${d}</span>`).join('')}</div>
     <div class="ag-mbody">
       <div class="month-grid" role="grid">${monthGrid(y, m, sel)}</div>
+      <div class="ag-day" hidden aria-live="polite"></div>
       <div class="ag-extra">${ensayosBtn()}</div>
       <div class="ag-month-list">${monthCards(key)}</div>
     </div>
@@ -2165,24 +2686,33 @@ function monthScreen(y, m, selISO, openId){
     const mhead = $('.ag-mhead', s.el), body = $('.ag-mbody', s.el), title = $('.nav-title', s.navbar);
     const render = () => { const [yy, mm] = key.split('-').map(Number);
       mhead.innerHTML = head(key); $('.month-grid', body).innerHTML = monthGrid(yy, mm - 1, sel); $('.ag-month-list', body).innerHTML = monthCards(key);
+      const pn = $('.ag-day', body); pn.hidden = true; pn.innerHTML = '';
       title.textContent = `${label(key).name} ${yy}`; };
     // Cambiar de mes en el mismo sitio, con un deslizamiento corto en la dirección de la flecha
     const go = n => {
-      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null; render();
+      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null;
+      // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
+      swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
       history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
-      if (!prefs.reduceMotion && body.animate) body.animate([{ opacity:0, transform:`translateX(${n < 0 ? -24 : 24}px)` }, { opacity:1, transform:'none' }], { duration:320, easing:'cubic-bezier(.23,1,.32,1)' });
     };
     const pick = iso => {
       if (iso === sel) iso = null; sel = iso;
       $$('.md', s.el).forEach(b => { const on = b.dataset.day === iso; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
       $$('.ag-card', s.el).forEach(c => c.classList.toggle('hl', !!iso && c.dataset.days.split(' ').includes(iso)));
+      // Panel del día: aparece bajo el calendario con los actos de ese día
+      const pn = $('.ag-day', s.el);
+      if (!iso || !evs(iso).length) { pn.hidden = true; pn.innerHTML = ''; }
       if (!iso) return;
-      const card = $$('.ag-card', s.el).find(c => c.dataset.days.split(' ').includes(iso));
-      if (card) s.scroller.scrollTo({ top: card.getBoundingClientRect().top - s.scroller.getBoundingClientRect().top + s.scroller.scrollTop - 110, behavior:'smooth' });
-      else toast(eventsOn(iso).length ? 'Ningún culto de este tipo ese día' : 'No hay cultos publicados ese día', 'info');
+      if (!evs(iso).length) { sel = null; $$('.md', s.el).forEach(b => { b.classList.remove('sel'); b.setAttribute('aria-pressed', false); }); toast(eventsOn(iso).length ? 'Ningún culto de este tipo ese día' : 'No hay cultos publicados ese día', 'info'); return; }
+      const was = !pn.hidden;
+      pn.innerHTML = dayPanel(iso); pn.hidden = false;
+      if (pn.animate && !prefs.motionOff) pn.animate(was ? [{ opacity:.4 }, { opacity:1 }] : [{ opacity:0, transform:'translateY(-8px) scale(.98)' }, { opacity:1, transform:'none' }], { duration: was ? 180 : 320, easing:'cubic-bezier(.23,1,.32,1)' });
+      const r = pn.getBoundingClientRect(), sr = s.scroller.getBoundingClientRect();
+      if (r.bottom > sr.bottom - 90) s.scroller.scrollBy({ top: r.bottom - sr.bottom + 110, behavior:'smooth' });
     };
     s.el.addEventListener('click', e => {
       const a = e.target.closest('[data-shift]'); if (a) { go(+a.dataset.shift); return; }
+      if (e.target.closest('[data-agd-close]')) { pick(sel); return; }
       const d = e.target.closest('[data-day]'); if (d) { pick(d.dataset.day); return; }
       const ev = e.target.closest('[data-ev]'); if (ev) { openEvent(+ev.dataset.ev, ev.dataset.iso); return; }
       if (e.target.closest('[data-ag=today]')) { e.stopPropagation(); go(0); }
@@ -2236,6 +2766,7 @@ __def("js/screens/fototeca.js", function(__exports){
    Arriba: Cultos (por año) · Todas (pellizco 3/5/7 columnas).
    Debajo: Fijadas y Por hermandad.
    ===================================================================== */
+const { swap } = __req("js/motion.js");
 const { icon, esc, $, $$, img, slug, cap, fmtLong, fmtShort, plural, HERMS, share, MONTHS } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { prefs, setPref, onPrefs } = __req("js/settings.js");
@@ -2301,15 +2832,13 @@ function collectionsHTML(){
 /* ---------- Raíz ---------- */
 register('/fototeca', 'fototeca', () => {
   let mode = 'cultos';
-  const content = `<div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
+  // Selector Cultos / Todas en la cabecera de la fototeca (fijo al bajar), no flotando sobre los álbumes
+  const content = `<div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
   let off = null;
   return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
-    const seg = document.createElement('div'); seg.className = 'lib-seg'; seg.innerHTML = segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' });
-    s.el.appendChild(seg);
     const lib = $('[data-lib]', s.el);
-    s.scroller.addEventListener('scroll', () => { const r = $('[data-cols]', s.el).getBoundingClientRect(); seg.classList.toggle('away', r.top < innerHeight - 140); }, { passive:true });
     s.el.addEventListener('click', e => {
-      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); lib.innerHTML = libraryHTML(mode); return; }
+      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); swap(lib, () => { lib.innerHTML = libraryHTML(mode); }); return; }
       const p = e.target.closest('[data-ph]'); if (p) { openViewer(ALL, +p.dataset.ph, p); return; }
       const pin = e.target.closest('[data-pin]'); if (pin) { const list = prefs.pinned.map(u => ALL.find(x => x.url === u)).filter(Boolean); openViewer(list, +pin.dataset.pin, pin); }
     });
@@ -2429,6 +2958,7 @@ const { toast, longPress, openSheet, segmented, moveSeg } = __req("js/ui.js");
 const { cell, section, searchBar, wireSearch, norm, profileBtn } = __req("js/screens/common.js");
 const { openViewer } = __req("js/screens/visor.js");
 const { curvedBand } = __req("js/mapa.js");
+const { swap } = __req("js/motion.js");
 const { CITAS, PASOS: PASOS_ENS, ensIcon } = __req("js/screens/ensayos.js");
 const { openEvent } = __req("js/screens/evento.js");
 
@@ -2441,7 +2971,7 @@ const hcard = x => {
   const h = x.h, sal = salida(h), sede = (h.sede || '').replace(/^Parroquia (de )?/, '');
   const mine = prefs.hermandad && slug(hermById(prefs.hermandad)?.name || '') === slug(x.name);
   return `<button type="button" class="h-card" data-go="/hermandades/${x.id}" data-herm="${x.id}">
-    <span class="h-media ph">${img(h.image, 800, { ws:[480, 800, 1200], sizes:'(min-width:1024px) 380px, (min-width:700px) 45vw, 92vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
+    <span class="h-media ph">${img(h.image, 800, { ws:[480, 800, 1200], sizes:'(min-width:1200px) 300px, (min-width:600px) 45vw, 92vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
     <span class="h-body">
       <span class="h-name">${esc(h.nombreCorto || short(x.name))}${mine ? ` ${icon('star', 16, 'mine')}` : ''}</span>
       ${h.titulares ? `<span class="h-tit">${esc(h.titulares)}</span>` : ''}
@@ -2454,7 +2984,7 @@ function jornadaView(jn){
   return `<div class="jinfo"><div><h2 class="jinfo-title">${titleCase(jn)}</h2><p class="jinfo-sub">${f ? esc(f.txt) + ' · ' : ''}${j.items.length} ${j.items.length === 1 ? 'hermandad' : 'hermandades'}</p></div>
 </div>
     <div class="hgrid" role="list" aria-label="Hermandades de ${titleCase(jn)}">${HERMS.filter(x => x.j === jn).map(hcard).join('')}</div>
-    ${j.items.length > 1 ? `<p class="hgrid-hint">Desliza para ver las ${j.items.length} hermandades</p>` : ''}`;
+`;
 }
 /* ---------- Hermandades de gloria ---------- */
 const GL = typeof GLORIA !== 'undefined' ? GLORIA : [];
@@ -2491,8 +3021,9 @@ register('/hermandades', 'hermandades', () => {
   return screen({ title:'Hermandades', titleAside: profileBtn(), content, setup: s => {
     const view = $('.herm-view', s.el), tabs = $('.jtabs-wrap', s.el);
     const segW = $('.herm-seg', s.el);
-    const show = () => { view.innerHTML = q ? searchView(q) : tipo === 'gloria' ? gloriaView() : jornadaView(cur); tabs.hidden = !!q || tipo === 'gloria'; segW.hidden = !!q; };
-    wireSearch(s.el, v => { q = v; show(); });
+    const paint = () => { view.innerHTML = q ? searchView(q) : tipo === 'gloria' ? gloriaView() : jornadaView(cur); tabs.hidden = !!q || tipo === 'gloria'; segW.hidden = !!q; };
+    const show = (anim = true) => anim ? swap(view, paint) : paint();
+    wireSearch(s.el, v => { q = v; show(false); });
     s.el.addEventListener('click', e => {
       const sg = e.target.closest('[data-seg]');
       if (sg) { tipo = sg.dataset.seg; store.set('sscr-herm-tipo', tipo); moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
@@ -2938,8 +3469,8 @@ register('/noticias', 'noticias', () => {
         <span class="nf-foot"><span>${icon('clock', 14)} ${mins(first)} min de lectura</span><span class="nf-read">Leer ${icon('chevR', 14)}</span></span></span>
     </button>
     ${rest.length ? `<header class="news-head"><p class="h-over">Actualidad</p><h2 class="h-title">Más noticias</h2></header>
-      <div class="news-grid">${rest.map(n => `
-      <button type="button" class="news-card" data-go="/noticias/${n.id}" data-news="${n.id}">
+      <div class="news-grid">${rest.map((n, i) => `
+      <button type="button" class="news-card${i > 1 ? ' news-brief' : ''}" data-go="/noticias/${n.id}" data-news="${n.id}">
         <span class="nc-media ph">${img(n.coverImage, 700, { ws:[480, 800], sizes:'(min-width:760px) 40vw, 92vw', pos:n.coverPos || '' })}${stamp(n)}</span>
         <span class="nc-body"><span class="nc-src">${esc(n.source || fmtNewsDate(n.date))}</span>
           <span class="nc-title">${esc(n.title)}</span>
@@ -2994,6 +3525,8 @@ const { applyPrefs, prefs, setPref, onPrefs } = __req("js/settings.js");
 const { installSpringCurves } = __req("js/spring.js");
 const { startRouter } = __req("js/router.js");
 const { startPWA } = __req("js/pwa.js");
+const { startMotion, startTabMotion } = __req("js/motion.js");
+const { startSnow } = __req("js/nieve.js");
 const { contarVisita } = __req("js/visitas.js");
 const { icon, markLoaded } = __req("js/util.js");
 const { openSheet } = __req("js/ui.js");
@@ -3008,6 +3541,9 @@ __req("js/screens/ensayos.js");
 applyPrefs();
 installSpringCurves();
 startRouter();
+startMotion();
+startTabMotion();
+startSnow();
 startPWA();
 contarVisita();
 

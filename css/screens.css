@@ -403,7 +403,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .nc-stamp{position:absolute;z-index:2;left:12px;top:12px;display:flex;flex-direction:column;align-items:center;min-width:50px;padding:5px 9px 6px;border-radius:12px;background:#F6F2EA;color:#1A1410;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .nf-top .nc-stamp{position:static}
 .nc-stamp b{font-family:var(--font-rounded);font-size:22px;font-weight:700;line-height:1.05;font-variant-numeric:lining-nums tabular-nums}
-.nc-stamp i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7A1F2B}
+.nc-stamp i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7A1F2B}
 .news-head{max-width:820px;margin:0 auto;padding:0 calc(var(--margin) + 4px) 14px}
 .news-grid{display:grid;gap:18px;max-width:820px;margin:0 auto;padding:0 var(--margin) 24px}
 @media(min-width:760px){.news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -509,7 +509,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .album-hero.no-cover{min-height:0;padding-top:calc(var(--safe-t) + var(--nav-h) + 8px);background:none;color:var(--label)}
 .ah-media{position:absolute;z-index:-1;inset:0}
 .ah-media img{width:100%;height:100%;object-fit:cover;will-change:transform}
-.album-hero:not(.no-cover)::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(10,9,8,.5) 0%,rgba(10,9,8,0) 18%,rgba(10,9,8,0) 48%,rgba(10,9,8,.7) 74%,var(--bg-grouped) 100%)}
+.album-hero:not(.no-cover)::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(10,9,8,.5) 0%,rgba(10,9,8,0) 18%,rgba(10,9,8,0) 48%,rgba(10,9,8,.72) 70%,rgba(10,9,8,.86) 88%,var(--photo-end) 100%)}
 .ah-text{padding:0 calc(var(--margin) + 4px) 18px;display:flex;flex-direction:column;gap:6px}
 .ah-over{font-size:var(--t-caption);font-weight:700;letter-spacing:.12em;color:#E3C66B}
 .album-hero.no-cover .ah-over{color:var(--accent)}
@@ -537,9 +537,9 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .agc-ill{position:absolute;inset:0;display:grid;place-items:center;color:color-mix(in srgb,var(--c) 70%,#fff)}
 /* Sello de fecha: papel crema, como un recordatorio cofrade */
 .agc-stamp{position:absolute;z-index:2;left:14px;top:14px;display:flex;flex-direction:column;align-items:center;min-width:58px;padding:6px 10px 7px;border-radius:14px;background:#F6F2EA;color:#1A1410;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.agc-stamp i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7A1F2B}
+.agc-stamp i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7A1F2B}
 .agc-stamp b{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1;font-variant-numeric:lining-nums}
-.agc-stamp em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8A6D1E}
+.agc-stamp em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8A6D1E}
 .agc-when{position:absolute;z-index:2;right:14px;top:14px;padding:6px 12px;border-radius:var(--r-pill);background:rgba(10,9,8,.55);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);color:#F6F2EA;font-size:var(--t-caption);font-weight:700}
 .agc-when.is-past{background:rgba(48,176,84,.85)}
 .agc-body{display:flex;flex-direction:column;gap:8px;padding:16px 18px 16px}
@@ -551,7 +551,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .agc-meta svg{color:var(--accent)}
 .agc-days{display:flex;gap:8px;margin-top:2px}
 .agc-days span{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:6px 8px;border-radius:12px;background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--c) 45%,transparent)}
-.agc-days i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--label-2)}
+.agc-days i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--label-2)}
 .agc-days b{font-family:var(--serif);font-size:20px;font-weight:700;line-height:1.05}
 .agc-days .done{opacity:.45}
 .agc-cta{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-top:2px;padding-top:12px;border-top:.5px solid var(--sep);font-size:var(--t-subhead);font-weight:600;color:var(--accent)}
@@ -915,11 +915,11 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .hf-hero{position:relative;isolation:isolate;min-height:min(84svh,720px);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#0A0806;color:#F6F2EA}
 .hf-media{position:absolute;z-index:-2;inset:0}
 .hf-media img{width:100%;height:100%;object-fit:cover;transform-origin:50% 100%;will-change:transform}
-.hf-shade{position:absolute;z-index:-1;inset:0;background:radial-gradient(90% 50% at 50% 100%,rgba(212,175,55,.18),transparent 70%),linear-gradient(180deg,rgba(10,8,4,.55) 0%,rgba(10,8,4,0) 20%,rgba(10,8,4,0) 48%,rgba(10,8,4,.7) 74%,var(--bg-grouped) 100%);pointer-events:none}
+.hf-shade{position:absolute;z-index:-1;inset:0;background:radial-gradient(90% 50% at 50% 100%,rgba(212,175,55,.18),transparent 70%),linear-gradient(180deg,rgba(10,8,4,.55) 0%,rgba(10,8,4,0) 20%,rgba(10,8,4,0) 48%,rgba(10,8,4,.72) 70%,rgba(10,8,4,.86) 88%,var(--photo-end) 100%);pointer-events:none}
 .hf-text{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:0 calc(var(--margin) + 4px) 20px}
 .hf-over{font-size:var(--t-caption);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#E3C66B}
 .hf-name{font-family:var(--serif);font-weight:600;font-size:clamp(40px,12vw,64px);line-height:.92;letter-spacing:-.01em;text-wrap:balance;text-shadow:0 4px 30px rgba(0,0,0,.55)}
-.hf-full{max-width:36ch;font-size:var(--t-subhead);line-height:1.35;color:rgba(246,242,234,.8)}
+.hf-full{max-width:36ch;font-size:var(--t-subhead);line-height:1.35;color:var(--on-photo-2)}
 .hf-mine{display:inline-flex;align-items:center;gap:6px;margin-top:2px;padding:5px 12px;border-radius:var(--r-pill);background:rgba(212,175,55,.2);box-shadow:inset 0 0 0 1px rgba(227,198,107,.55);color:#ECD596;font-size:var(--t-caption);font-weight:700}
 .hf-tit{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px var(--margin) 30px;padding:24px 22px 26px;border-radius:24px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%),var(--cell);box-shadow:inset 0 0 0 .5px var(--sep)}
 .hf-orn{display:flex;align-items:center;gap:10px;width:140px;color:var(--accent)}
@@ -955,9 +955,9 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .hf-ens-row:active,.hf-act:active,.hf-ens-all:active{transform:scale(.97)}
 .hf-ens-row > svg{flex:none;color:var(--label-3)}
 .hfe-date{flex:none;display:flex;flex-direction:column;align-items:center;width:52px;padding:6px 0;border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--accent) 40%,transparent);color:var(--label)}
-.hfe-date i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.hfe-date i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
 .hfe-date b{font-family:var(--font-rounded);font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:lining-nums tabular-nums}
-.hfe-date em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.hfe-date em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
 .hfe-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .hfe-t b{font-family:var(--serif);font-size:calc(var(--t-title3) * 1.1);font-weight:600;line-height:1.1}
 .hfe-t small{font-size:var(--t-footnote);color:var(--label-2)}
@@ -969,7 +969,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .hfa-media img{width:100%;height:100%;object-fit:cover}
 .hfa-stamp{position:absolute;z-index:2;left:10px;top:10px;display:flex;flex-direction:column;align-items:center;padding:5px 9px;border-radius:12px;background:rgba(10,9,8,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#F6F2EA}
 .hfa-stamp b{font-family:var(--font-rounded);font-size:20px;font-weight:700;line-height:1.1;font-variant-numeric:lining-nums}
-.hfa-stamp em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ECD596}
+.hfa-stamp em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ECD596}
 .hfa-t{font-family:var(--serif);font-size:calc(var(--t-title3) * 1.1);font-weight:600;line-height:1.1}
 .hfa-s{font-size:var(--t-footnote);color:var(--label-2)}
 .hf-pad{padding:10px var(--margin) 0}
@@ -989,7 +989,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .ifc-days{display:flex;gap:8px;padding:2px 0 14px}
 .ifc-days span{display:flex;flex-direction:column;align-items:center;min-width:48px;padding:6px 8px;border-radius:12px;background:var(--fill-2)}
 .ifc-days span.on{background:var(--accent);color:var(--on-accent,#0A0908)}
-.ifc-days i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.ifc-days i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .ifc-days b{font-family:var(--serif);font-size:22px;font-weight:700;line-height:1.05}
 
 /* ---------- Hoy en ordenador (solo pantallas anchas; el móvil no cambia) ----------
@@ -1026,5 +1026,386 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .hf-hero.no-pic .hf-media{background:#0d0b08}
 .g-tit .ev-desc{margin-top:12px;padding:0 calc(var(--margin) + 4px)}
 
+/* =====================================================================
+   Rediseño · fase 2 (portada de Hoy en escritorio, lista y ficha de hermandades)
+   ===================================================================== */
+/* Hermandades: cuadrícula en vez de carrusel (1 · 2 · 3–4 columnas) */
+.hgrid{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);overflow:visible;scroll-snap-type:none;gap:18px;padding:4px var(--margin) 32px}
+.hgrid .h-media{aspect-ratio:4/3}
+@media(min-width:600px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hgrid .h-media{aspect-ratio:4/5}}
+@media(min-width:1024px){
+  .hgrid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;max-width:1280px}
+  .hgrid .h-name{font-size:1.6rem}
+  /* Jornadas: todas visibles, sin cortes */
+  .jtabs{flex-wrap:wrap;overflow:visible}
+  .herm-seg .seg{max-width:420px}
+}
+/* En móvil, las jornadas que no caben se funden en el borde para indicar que hay más */
+@media(max-width:1023px){.jtabs{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}}
+
+/* Hoy en escritorio: portada a sangre. Fondo con la misma foto difuminada y la foto nítida a la derecha */
+.hh-bg{display:none}
+@media(min-width:1024px){
+  .screen.home .home-hero{min-height:min(88vh,860px);justify-content:flex-end;padding-bottom:64px}
+  /* Fondo: la misma foto en miniatura (48 px) ampliada; se ve difuminada sin usar filtros, que son muy costosos */
+  .hh-bg{display:block;position:absolute;z-index:-3;inset:0;background-size:cover;opacity:.5}
+  .hh-photo{inset:0 0 0 auto;width:min(62%,980px);height:100%}
+  .hh-photo img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 30%),linear-gradient(180deg,#000 78%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 30%),linear-gradient(180deg,#000 78%,transparent 100%)}
+  .home-hero::after{background:linear-gradient(90deg,rgba(10,9,8,.86) 0%,rgba(10,9,8,.55) 34%,rgba(10,9,8,0) 60%),linear-gradient(180deg,rgba(10,9,8,.35) 0%,transparent 22%,transparent 70%,#0A0908 100%)}
+  .screen.home .hh-text{padding-right:38%}
+  .screen.home .hh-title{font-size:clamp(72px,6.6vw,116px)}
+  .screen.home .hh-title span{white-space:nowrap}
+  .screen.home .hh-quote{font-size:calc(var(--t-title3) * 1.4)}
+}
+
+/* Ficha de hermandad en escritorio: foto vertical entera y fija a la izquierda, contenido a la derecha */
+@media(min-width:1100px){
+  .scroller:has(> .hf-hero){display:grid;grid-template-columns:minmax(380px,44%) minmax(0,1fr);align-content:start;column-gap:8px}
+  .scroller:has(> .hf-hero) > *{grid-column:2;max-width:760px;width:100%;box-sizing:border-box}
+  .scroller:has(> .hf-hero) > .hf-hero{grid-column:1;grid-row:1 / span 60;align-self:start;position:sticky;top:0;height:100vh;min-height:0;max-width:none}
+  .scroller:has(> .hf-hero) > :nth-child(2){margin-top:calc(var(--safe-t) + var(--nav-h) + 24px)}
+  .scroller:has(> .hf-hero) .hf-media img{transform:none!important}
+  .scroller:has(> .hf-hero) .hf-shade{background:linear-gradient(180deg,rgba(10,8,4,.45) 0%,rgba(10,8,4,0) 18%,rgba(10,8,4,0) 55%,rgba(10,8,4,.78) 82%,rgba(10,8,4,.92) 100%)}
+  .scroller:has(> .hf-hero) .hf-name{font-size:clamp(44px,3.6vw,64px)}
+  .scroller:has(> .hf-hero) .hf-text{padding:0 36px 40px}
+}
+
+/* =====================================================================
+   Rediseño · fase 3 (Fototeca, Agenda y Noticias)
+   ===================================================================== */
+/* Fototeca: selector en la cabecera, fijo al bajar (ya no tapa los álbumes) */
+.lib-seg{position:sticky;z-index:15;left:auto;bottom:auto;top:calc(var(--safe-t) + var(--nav-h) + 6px);transform:none;width:auto;max-width:360px;margin:2px var(--margin) 14px;opacity:1;pointer-events:auto}
+.lib-seg.away{transform:none;opacity:1;pointer-events:auto}
+@media(min-width:1024px){.lib-seg{bottom:auto;max-width:340px}}
+/* Álbumes de cada mes en mosaico: el más reciente a lo ancho, los demás en 2 columnas (3–4 en escritorio) */
+.album-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:2px 0 14px;overflow:visible;scroll-snap-type:none}
+.album-rail > .album-card,.album-rail.solo > .album-card{width:auto;max-width:none}
+.album-rail .album-media{aspect-ratio:3/4}
+.album-rail .album-text{padding:10px 12px 14px;gap:3px}
+.album-rail .album-title{font-size:calc(var(--t-title3) * 1.02);line-height:1.1}
+.album-rail .album-sub{font-size:var(--t-footnote)}
+.album-rail .overline{font-size:var(--t-caption2)}
+.album-year:first-child .album-rail > .album-card:first-child{grid-column:1 / -1}
+.album-year:first-child .album-rail > .album-card:first-child .album-media{aspect-ratio:4/3}
+.album-year:first-child .album-rail > .album-card:first-child .album-title{font-size:calc(var(--t-title1) * 1.1)}
+.album-year:first-child .album-rail > .album-card:first-child .album-text{padding:14px 18px 18px}
+@media(min-width:760px){.album-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+@media(min-width:1024px){
+  .lib,.cols-wrap{max-width:1280px}
+  .album-rail{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+  .album-year:first-child .album-rail > .album-card:first-child{grid-column:span 2}
+  .album-year:first-child .album-rail > .album-card:first-child .album-media{aspect-ratio:16/10}
+}
+/* Agenda: cada día con actos lleva una barrita del color del tipo (más visible que el punto, también en claro) */
+.md-dots{gap:2px;height:4px}
+.md-dots i{width:12px;height:4px;border-radius:2px}
+.md-dots i:only-child{width:16px}
+.agm-when.is-past{background:var(--fill);color:var(--label-2)}
+/* Agenda en escritorio: calendario a la izquierda y actos del mes a la derecha, como un programa de mano */
+@media(min-width:1024px){
+  .scroller:has(> .ag-mhead){display:grid;grid-template-columns:400px minmax(0,1fr);column-gap:40px;align-content:start;max-width:1280px;padding:0 24px}
+  .scroller:has(> .ag-mhead) > .ag-mhead{grid-column:1;grid-row:1;padding-top:calc(var(--safe-t) + var(--nav-h) + 12px)}
+  .scroller:has(> .ag-mhead) > .wd-row{grid-column:1;grid-row:2}
+  .scroller:has(> .ag-mhead) > .ag-mbody{display:contents}
+  .scroller:has(> .ag-mhead) .month-grid{grid-column:1;grid-row:3}
+  .scroller:has(> .ag-mhead) .ag-extra{grid-column:1;grid-row:4;padding:12px 0}
+  .scroller:has(> .ag-mhead) > .ag-legend-row{grid-column:1;grid-row:5}
+  .scroller:has(> .ag-mhead) .ag-month-list{grid-column:2;grid-row:1 / span 6;padding-top:calc(var(--safe-t) + var(--nav-h) + 18px)}
+  .scroller:has(> .ag-mhead) .ag-cards{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 0 12px}
+}
+/* Noticias como revista: destacada, dos secundarias y breves (sin foto grande) */
+.news-brief{flex-direction:row;align-items:stretch;border-radius:18px;box-shadow:inset 0 0 0 .5px var(--sep)}
+.news-brief .nc-media{flex:none;width:112px;aspect-ratio:auto}
+.news-brief .nc-stamp{display:none}
+.news-brief .nc-body{gap:6px;padding:12px 14px}
+.news-brief .nc-title{font-size:calc(var(--t-headline) * 1.2);line-height:1.12}
+.news-brief .nc-lead{display:none}
+.news-brief .nc-foot{margin-top:auto;padding-top:8px}
+@media(min-width:760px){.news-grid .news-brief{grid-column:span 1}}
+@media(min-width:1024px){
+  .news-feature{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);max-width:1200px;align-items:stretch}
+  .news-feature .nf-media{aspect-ratio:auto;max-height:none;height:100%;min-height:460px}
+  .news-feature .nf-body{padding:36px 34px;justify-content:center;gap:14px}
+  .news-feature .nf-title{font-size:clamp(34px,2.8vw,46px)}
+  .news-feature .nf-lead{-webkit-line-clamp:5}
+  .news-head,.news-grid{max-width:1200px}
+  .news-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+  /* Artículo: foto contenida y entradilla a la vista */
+  .art-head{height:clamp(380px,52vh,520px)}
+}
+
+/* =====================================================================
+   Movimiento («Cortejo»). Diseñado y probado en _auditoria/animaciones/.
+   Solo transform y opacity. Con «reducir movimiento», solo fundidos.
+   ===================================================================== */
+:root{--ease-hero:cubic-bezier(.16,1,.3,1);--ease-io:cubic-bezier(.77,0,.175,1)}
+@keyframes mRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes mFade{from{opacity:0}to{opacity:1}}
+@keyframes mHeroPhoto{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
+@keyframes mDraw{from{transform:scaleX(0)}to{transform:none}}
+@keyframes mBandIn{from{opacity:0;transform:scale(.9) translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mTick{from{opacity:0;transform:translateY(40%)}to{opacity:1;transform:none}}
+
+/* 1 · Apertura de la portada (una vez por sesión) */
+.m-intro .screen.home .hh-photo{animation:mHeroPhoto 1400ms var(--ease-hero) both}
+.m-intro .screen.home .hh-bg{animation:mFade 1400ms ease both}
+.m-intro .screen.home .hh-over{animation:mRise 700ms var(--ease-out) 250ms both}
+.m-intro .screen.home .hh-title{animation:mRise 900ms var(--ease-hero) 380ms both}
+.m-intro .screen.home .hh-title span{animation:mRise 900ms var(--ease-hero) 500ms both}
+.m-intro .screen.home .hh-quote,.m-intro .screen.home .hh-facts{animation:mFade 800ms ease 760ms both}
+
+/* 2 · Revelado al desplazar */
+.m-rev{opacity:0;transform:translateY(18px)}
+.m-rev.m-in{opacity:1;transform:none;transition:opacity 620ms var(--ease-out),transform 620ms var(--ease-out);transition-delay:var(--m-d,0ms)}
+
+/* 3 · Foto que llega: aparece y se asienta (no en portadas con paralaje) */
+:is(.h-media,.album-media,.nc-media,.nf-media,.agc-media,.lib-media) img{transform:scale(1.04);transition:opacity 520ms ease,transform 900ms var(--ease-out)}
+:is(.h-media,.album-media,.nc-media,.nf-media,.agc-media,.lib-media) img.is-loaded{transform:none}
+
+/* 4 · Pulsación unificada: tarjetas al 97 % */
+:is(.h-card,.album-card,.news-card,.news-feature,.ag-card,.lib-card,.col-card):active{transform:scale(.97)}
+
+/* 5 · Galerías 3D: el cilindro se acerca y se posa la primera vez que aparece */
+.cband.m-band-in .cband-stage{animation:mBandIn 1200ms var(--ease-hero) both}
+
+/* 6 · Cuenta atrás */
+[data-cd].m-tick{display:inline-block;animation:mTick 520ms var(--ease-out)}
+
+/* 7 · Hilo dorado de las secciones al revelarse */
+.m-in .ev-h2::after,.m-in.ev-h2::after,.m-in .art-h2::after{transform-origin:0 50%;animation:mDraw 900ms var(--ease-hero) calc(var(--m-d,0ms) + 120ms) both}
+
+/* Reducir movimiento: sin desplazamientos ni escalas */
+:root.reduce-motion :is(.h-media,.album-media,.nc-media,.nf-media,.agc-media,.lib-media) img{transform:none}
+:root.reduce-motion .m-rev{opacity:1;transform:none}
+:root.reduce-motion .cband.m-band-in .cband-stage,:root.reduce-motion [data-cd].m-tick{animation:none}
+
+/* =====================================================================
+   Rediseño · fase 4: galerías giratorias 3D (control y acabado)
+   ===================================================================== */
+.cband{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.cband:active{cursor:grabbing}
+.cband:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:18px}
+/* Sombra de contacto bajo el cilindro: le da peso y profundidad */
+.cband::after{content:"";position:absolute;z-index:0;left:12%;right:12%;bottom:2%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);pointer-events:none}
+:root[data-theme="light"] .cband::after{background:radial-gradient(closest-side,rgba(60,48,20,.28),transparent)}
+.cband-stage{z-index:1}
+.cband-strip img{-webkit-user-drag:none}
+
+/* =====================================================================
+   Hoy · portada editorial (foto con más cine y texto con más jerarquía)
+   ===================================================================== */
+/* Foto: ocupa toda la pantalla y el texto queda siempre por encima de la barra de pestañas */
+.screen.home .home-hero{min-height:100svh}
+.screen.home .hh-text{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 34px)}
+/* Velo: viñeta suave en los bordes, oscuro arriba (barra de estado) y una caída larga y gradual abajo */
+.screen.home .home-hero::after{background:
+  radial-gradient(120% 70% at 50% 38%,rgba(10,9,8,0) 55%,rgba(10,9,8,.45) 100%),
+  linear-gradient(180deg,rgba(10,9,8,.62) 0%,rgba(10,9,8,.18) 12%,rgba(10,9,8,0) 24%,rgba(10,9,8,0) 40%,rgba(10,9,8,.08) 48%,rgba(10,9,8,.28) 56%,rgba(10,9,8,.55) 66%,rgba(10,9,8,.8) 78%,rgba(10,9,8,.94) 90%,#0A0908 100%)}
+/* Fecha con un hilo dorado delante */
+.screen.home .hh-over{display:flex;align-items:center;gap:12px;font-size:var(--t-caption);font-weight:700;letter-spacing:.22em;color:#E3C66B}
+.screen.home .hh-over::before{content:"";width:28px;height:1px;background:linear-gradient(90deg,#E3C66B,rgba(227,198,107,.2))}
+/* Titular más grande y apretado; «de Ciudad Real» con un brillo dorado */
+.screen.home .hh-title{margin-top:14px;font-size:clamp(54px,15vw,104px);line-height:.88;letter-spacing:-.022em;text-shadow:0 6px 40px rgba(0,0,0,.55)}
+.screen.home .hh-title span{margin-top:.04em;background:linear-gradient(100deg,#F3DE9B 0%,#E3C66B 38%,#C9A445 62%,#ECD596 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 6px 30px rgba(0,0,0,.5))}
+.screen.home .hh-quote{margin-top:16px;font-size:calc(var(--t-title3) * 1.18);line-height:1.25;color:rgba(246,242,234,.84);max-width:26ch}
+/* Pie: qué imagen está en portada y una flecha que invita a bajar */
+.hh-meta{display:flex;justify-content:flex-end;margin-top:6px}
+.hh-cap{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hh-cap small{font-size:var(--t-caption2);font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,242,234,.55)}
+.hh-cap span{font-family:var(--serif);font-weight:600;font-size:calc(var(--t-headline) * 1.12);line-height:1.15;color:#F6F2EA}
+.hh-cue{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#E3C66B;box-shadow:inset 0 0 0 1px rgba(227,198,107,.4);animation:hhCue 2.6s var(--ease-io) 2.4s infinite}
+@keyframes hhCue{0%,60%,100%{transform:none}30%{transform:translateY(5px)}}
+:root.reduce-motion .hh-cue{animation:none}
+.m-intro .screen.home .hh-meta{animation:mFade 800ms ease 980ms both}
+.m-intro .screen.home .hh-over::before{transform-origin:0 50%;animation:mDraw 800ms var(--ease-hero) 300ms both}
+@media(min-width:1024px){
+  .screen.home .home-hero{min-height:min(90vh,880px)}
+  .screen.home .hh-text{padding-bottom:0}
+  .screen.home .hh-title{font-size:clamp(76px,6.8vw,120px)}
+  .screen.home .hh-meta{max-width:460px}
+  .hh-cue{display:none}
+}
+/* 10 · Avisos: entran con muelle (como antes) y salen más rápido, acelerando hacia arriba */
+.toast:not(.is-on),.upd-card:not(.is-on){transition:transform 260ms cubic-bezier(.4,0,1,1),opacity 180ms ease}
+
 /* Ensayos: citas sin hora fija («Hora por determinar», «Después de la igualá»…) en texto pequeño */
 .ens-hour-txt{font-size:var(--t-caption);font-weight:600;color:var(--label-2);white-space:nowrap;text-align:right}
+
+/* Píldora con el próximo acto, sobre la foto */
+.hh-next{display:inline-flex;align-items:center;gap:10px;margin-top:16px;max-width:100%;padding:9px 14px 9px 9px;border-radius:999px;background:rgba(14,12,10,.62);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(227,198,107,.45);color:#F6F2EA;font-size:var(--t-subhead);font-weight:600;text-align:left;transition:transform 160ms var(--ease-out)}
+.hh-next:active{transform:scale(.97)}
+.hh-next small{flex:none;padding:5px 9px;border-radius:999px;background:#E3C66B;color:#0A0908;font-size:var(--t-caption2);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.hh-next b{flex:none;font-family:var(--serif);font-size:calc(var(--t-headline) * 1.15);font-weight:600;color:#E3C66B}
+.hh-next span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hh-next svg{flex:none;color:#E3C66B}
+/* Esta semana */
+
+/* =====================================================================
+   Hoy · la foto de fondo y el texto encima: arriba el titular, abajo la frase y el próximo acto.
+   Márgenes iguales al resto de la página y velos para que todo se lea.
+   ===================================================================== */
+.screen.home .hh-bg{display:none}
+.screen.home .hh-photo{inset:0;width:auto;left:0;right:0}
+.screen.home .hh-photo img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 28%!important;-webkit-mask-image:none;mask-image:none}
+.screen.home .home-hero{justify-content:stretch;padding-bottom:0}
+.screen.home .home-hero::after{background:
+  linear-gradient(180deg,rgba(10,9,8,.88) 0%,rgba(10,9,8,.66) 20%,rgba(10,9,8,.2) 38%,rgba(10,9,8,.12) 50%,rgba(10,9,8,.5) 66%,rgba(10,9,8,.86) 82%,#0A0908 100%)}
+.screen.home .hh-text{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:32px;
+  padding:calc(var(--safe-t) + var(--nav-h) + 20px) calc(var(--margin) + 4px) calc(var(--tab-h) + var(--safe-b) + 28px)}
+.screen.home .hh-title{font-size:clamp(50px,14vw,96px)}
+.screen.home .hh-bot .hh-quote{margin-top:0}
+.screen.home .hh-meta{justify-content:center;margin-top:18px}
+@media(min-width:1024px){
+  .screen.home .home-hero{min-height:min(88vh,820px)}
+  .screen.home .hh-photo img{object-position:72% 26%!important}
+  .screen.home .home-hero::after{background:
+    linear-gradient(90deg,rgba(10,9,8,.9) 0%,rgba(10,9,8,.72) 30%,rgba(10,9,8,.25) 55%,rgba(10,9,8,.1) 75%,rgba(10,9,8,.35) 100%),
+    linear-gradient(180deg,rgba(10,9,8,.55) 0%,transparent 26%,transparent 70%,#0A0908 100%)}
+  .screen.home .hh-text{padding:80px max(24px,calc((100% - 1200px) / 2 + 24px)) 64px;max-width:none}
+  .screen.home .hh-top,.screen.home .hh-bot{max-width:640px}
+  .screen.home .hh-title{font-size:clamp(72px,6.4vw,112px)}
+}
+/* Píldora del próximo acto: el título no se corta (hasta 2 líneas) */
+.screen.home .hh-next{border-radius:22px;align-items:center}
+.screen.home .hh-next span{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* =====================================================================
+   Hoy · texto centrado, portada algo más baja y detalles de Navidad
+   ===================================================================== */
+.screen.home .home-hero{min-height:100svh}
+.screen.home .hh-text{align-items:center;text-align:center}
+.screen.home .hh-top,.screen.home .hh-bot{display:flex;flex-direction:column;align-items:center;width:100%}
+.screen.home .hh-over{justify-content:center}
+.screen.home .hh-over::after{content:"";width:28px;height:1px;background:linear-gradient(270deg,#E3C66B,rgba(227,198,107,.2))}
+.screen.home .hh-quote{max-width:none}
+.screen.home .hh-season{display:flex;align-items:center;gap:10px;margin-top:14px;font-family:var(--serif);font-style:italic;font-weight:500;font-size:calc(var(--t-title3) * 1.05);color:rgba(246,242,234,.9);text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.screen.home .hh-season i{font-style:normal;font-size:.7em;color:#E3C66B}
+.screen.home .hh-xmas{margin-top:12px;font-size:var(--t-footnote);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,242,234,.72)}
+.screen.home .hh-xmas b{font-family:var(--serif);font-size:1.5em;letter-spacing:0;color:#E3C66B;margin-right:2px}
+.screen.home .hh-meta{margin-top:14px}
+.screen.home .home-hero::after{background:
+  radial-gradient(120% 60% at 50% 50%,rgba(10,9,8,0) 40%,rgba(10,9,8,.35) 100%),
+  linear-gradient(180deg,rgba(10,9,8,.9) 0%,rgba(10,9,8,.68) 22%,rgba(10,9,8,.22) 40%,rgba(10,9,8,.12) 50%,rgba(10,9,8,.5) 64%,rgba(10,9,8,.88) 80%,#0A0908 100%)}
+.m-intro .screen.home .hh-season{animation:mFade 800ms ease 700ms both}
+@media(min-width:1024px){
+  .screen.home .home-hero{min-height:min(88vh,820px)}
+  .screen.home .hh-text{padding:64px 24px 56px}
+  .screen.home .hh-top,.screen.home .hh-bot{max-width:820px}
+  .screen.home .hh-photo img{object-position:50% 46%!important}
+  .screen.home .home-hero::after{background:
+    linear-gradient(90deg,rgba(10,9,8,.55) 0%,rgba(10,9,8,.15) 30%,rgba(10,9,8,.15) 70%,rgba(10,9,8,.55) 100%),
+    linear-gradient(180deg,rgba(10,9,8,.85) 0%,rgba(10,9,8,.55) 28%,rgba(10,9,8,.2) 48%,rgba(10,9,8,.55) 70%,#0A0908 100%)}
+}
+/* Nieve (js/nieve.js): una capa por encima de todo que no recibe toques */
+.snow{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none;opacity:0;transition:opacity 600ms ease}
+.snow.is-on{opacity:1}
+
+/* =====================================================================
+   Agenda · calendario con la foto del acto en cada día (como el cartel del mes)
+   ===================================================================== */
+.ag-mbody .month-grid{column-gap:4px;row-gap:4px}
+.md.has-ph{height:62px;padding-top:0;border-radius:12px;transition:transform 220ms var(--ease-out),box-shadow 220ms var(--ease-out)}
+.md-ph{position:absolute;inset:0;border-radius:12px;overflow:hidden;background:var(--fill)}
+.md-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.md.has-ph::after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,0) 46%,rgba(0,0,0,0) 62%,rgba(0,0,0,.55) 100%);
+  box-shadow:inset 0 0 0 1.5px var(--c,#E3C66B)}
+.md.has-ph .md-n{position:absolute;z-index:2;left:5px;top:4px;width:auto;height:auto;border-radius:0;background:none!important;color:#fff!important;font-size:15px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.md.has-ph .md-dots{position:absolute;z-index:2;left:0;right:0;bottom:5px;justify-content:center}
+.md-more{position:absolute;z-index:2;top:4px;right:4px;padding:2px 4px;border-radius:8px;background:#E3C66B;color:#0A0908;font-size:10px;font-weight:800;line-height:1}
+.md.has-ph.today::after{box-shadow:inset 0 0 0 2.5px #E3C66B}
+.md.has-ph.sel{z-index:3;transform:scale(1.08);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.md.has-ph.sel::after{box-shadow:inset 0 0 0 3px var(--accent)}
+.md.has-ph:active{transform:scale(.95)}
+@media(hover:hover) and (pointer:fine){.md.has-ph:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 18px rgba(0,0,0,.4);z-index:3}}
+/* Panel del día elegido */
+.ag-day{margin:6px 12px 10px;padding:12px;border-radius:20px;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep),0 10px 30px rgba(0,0,0,.18)}
+.ag-day[hidden]{display:none}
+.agd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 4px 10px}
+.agd-head small{display:block;font-size:var(--t-caption);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.agd-head b{font-family:var(--serif);font-size:calc(var(--t-title2) * 1.05);font-weight:600;line-height:1.1}
+.agd-x{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--label-2)}
+.agd-list{display:flex;flex-direction:column;gap:8px}
+.agd-ev{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px 8px 8px;border-radius:14px;background:var(--bg);text-align:left;color:var(--label);transition:transform 140ms var(--ease-out)}
+.agd-ev:active{transform:scale(.98)}
+.agd-ph{flex:none;display:grid;place-items:center;width:60px;height:60px;border-radius:12px;overflow:hidden;background:var(--fill);color:var(--accent);box-shadow:0 0 0 2px var(--c)}
+.agd-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.agd-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.agd-t{font-size:var(--t-caption);font-weight:700;color:var(--label-2)}
+.agd-title{font-family:var(--serif);font-size:calc(var(--t-headline) * 1.15);font-weight:600;line-height:1.15}
+.agd-sub{font-size:var(--t-footnote);color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1024px){
+  .scroller:has(> .ag-mhead){grid-template-columns:minmax(480px,560px) minmax(0,1fr)}
+  .md.has-ph,.ag-mbody .md:not(.empty){height:86px}
+  .md.has-ph .md-n{font-size:17px;left:7px;top:6px}
+  .scroller:has(> .ag-mhead) .ag-day{grid-column:1;grid-row:4;margin:8px 0}
+  .scroller:has(> .ag-mhead) .ag-extra{grid-row:5}
+  .scroller:has(> .ag-mhead) > .ag-legend-row{grid-row:6}
+  .scroller:has(> .ag-mhead) .ag-month-list{grid-row:1 / span 7}
+  /* El alto sobrante (la columna de actos es más larga) va a una fila final vacía, no entre las semanas */
+  .scroller:has(> .ag-mhead){grid-template-rows:repeat(6,auto) 1fr}
+}
+
+/* =====================================================================
+   Hoy · widgets renovados: cuenta atrás, lo próximo, agenda con fotos
+   ===================================================================== */
+/* Cuenta atrás: sobria, foto y una sola cifra */
+.h-sec > .tcard.hc3{aspect-ratio:4/5;max-height:620px}
+.tcard.hc3::after{background:linear-gradient(180deg,rgba(8,6,4,.55) 0%,rgba(8,6,4,0) 28%,rgba(8,6,4,0) 50%,rgba(8,6,4,.85) 100%)}
+.hc3 .hc-head{position:absolute;z-index:2;left:24px;right:24px;top:22px;display:flex;flex-direction:column;gap:6px}
+.hc3 .hc-over{font-size:var(--t-caption);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#E3C66B}
+.hc3 .hc-title{font-family:var(--serif);font-size:clamp(32px,9vw,46px);font-weight:600;line-height:1;color:#F6F2EA}
+.hc3 .hc-foot{left:24px;right:24px;bottom:22px;gap:10px}
+.hc3 .hc-big{display:flex;align-items:baseline;gap:10px}
+.hc3 .hc-big b{font-family:var(--serif);font-size:clamp(72px,21vw,104px);font-weight:600;line-height:.8;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums;color:#F6F2EA}
+.hc3 .hc-big i{font-style:normal;font-family:var(--serif);font-size:calc(var(--t-title2) * 1.1);font-weight:500;color:rgba(246,242,234,.85)}
+.hc3 .hc-line{display:flex;flex-direction:column;gap:2px;padding-top:10px;border-top:.5px solid rgba(246,242,234,.25);font-size:var(--t-subhead);font-weight:600;color:#F6F2EA}
+.hc3 .hc-line small{font-size:var(--t-footnote);font-weight:500;color:rgba(246,242,234,.65)}
+/* Lo próximo */
+.h-feature{box-shadow:0 24px 60px -24px rgba(0,0,0,.6),0 0 0 .5px rgba(227,198,107,.22)}
+.h-feature::after{background:linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 44%,rgba(0,0,0,.86) 100%)}
+.h-feature-media img{transition:transform 900ms var(--ease-out)}
+@media(hover:hover) and (pointer:fine){.h-feature:hover .h-feature-media img{transform:scale(1.04)}}
+.h-feature-badge{display:inline-flex;align-items:center;gap:7px;top:16px;left:16px;padding:7px 13px 7px 11px;background:rgba(10,9,8,.45);box-shadow:inset 0 0 0 .5px rgba(246,242,234,.25);font-size:var(--t-footnote);letter-spacing:.01em}
+.h-feature-badge i{width:7px;height:7px;border-radius:50%;background:var(--c,#E3C66B);box-shadow:0 0 8px var(--c,#E3C66B)}
+.h-feature-over{font-size:var(--t-caption2);font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#ECD596}
+
+/* Agenda · próximos días, con foto */
+.h-agenda{list-style:none;margin:0;padding:0;border-radius:18px;overflow:hidden;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep),0 14px 40px -26px rgba(0,0,0,.5)}
+.h-agenda li{position:relative}
+.h-agenda li:not(:last-child)::before{display:none;content:"";position:absolute;z-index:0;left:44px;top:74px;bottom:-12px;width:1.5px;border-radius:2px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,var(--accent) 12%,transparent))}
+.h-arow{position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:11px 14px;text-align:left;color:var(--label);transition:background 160ms}
+.h-arow:active{background:var(--cell-press)}
+@media(hover:hover) and (pointer:fine){.h-arow:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}.h-arow:hover .h-apic img{transform:scale(1.08)}}
+.h-apic{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:12px;overflow:hidden;background:var(--fill);color:var(--accent)}
+.h-apic img{width:100%;height:100%;object-fit:cover;transition:transform 500ms var(--ease-out)}
+.h-arow .h-row-main{gap:2px}
+.h-awhen{display:flex;align-items:center;gap:8px;min-width:0}
+.h-awhen b{font-size:var(--t-caption);font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+.h-awhen i{font-style:normal;padding:2px 7px;border-radius:999px;background:var(--fill);font-size:var(--t-caption2);font-weight:700;color:var(--label-2);white-space:nowrap}
+.h-arow .h-row-title{font-family:var(--serif);font-size:calc(var(--t-body) * 1.14);line-height:1.15;-webkit-line-clamp:2}
+.h-arow .h-row-sub em{font-style:normal;font-weight:600;color:color-mix(in srgb,var(--c) 70%,var(--label))}
+.h-arow.is-fest .h-row-title{font-style:italic}
+
+/* Ensayos, mi hermandad y álbum: tarjeta horizontal con más presencia */
+.h-ens{padding:12px 16px 12px 12px;border-radius:22px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 9%,var(--cell)),var(--cell) 60%);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--accent) 28%,var(--sep)),0 14px 40px -26px rgba(0,0,0,.5)}
+.h-ens-media{width:104px;height:120px;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+.h-ens-media img{transition:transform 600ms var(--ease-out)}
+@media(hover:hover) and (pointer:fine){.h-ens:hover .h-ens-media img{transform:scale(1.06)}.h-news:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}}
+
+/* Noticias */
+.h-a-news .h-list{border-radius:22px;box-shadow:inset 0 0 0 .5px var(--sep),0 14px 40px -26px rgba(0,0,0,.5)}
+.h-news-pic{width:76px;height:76px;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.22)}
+.h-news-pic img{transition:transform 500ms var(--ease-out)}
+@media(hover:hover) and (pointer:fine){.h-news:hover .h-news-pic img{transform:scale(1.08)}}
+
+/* Cabeceras de sección: filete dorado */
+.screen.home .h-sec-head .h-over{display:flex;align-items:center;gap:8px}
+.screen.home .h-sec-head .h-over::before{content:"";width:18px;height:1.5px;border-radius:2px;background:var(--accent)}
+
+@media(min-width:1024px){
+  .screen.home .h-a-next .h-feature{height:480px}
+}
+
+.h-agenda li + li{box-shadow:inset 0 .5px 0 var(--sep)}
+.h-arow.is-fest .h-row-title{font-style:normal}

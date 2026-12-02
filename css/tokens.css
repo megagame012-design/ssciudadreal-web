@@ -15,7 +15,7 @@
   /* Escala de iOS (Dynamic Type, tamaño grande) */
   --t-large: calc(34px * var(--ts)); --t-title1: calc(28px * var(--ts)); --t-title2: calc(22px * var(--ts)); --t-title3: calc(20px * var(--ts));
   --t-headline: calc(17px * var(--ts)); --t-body: calc(17px * var(--ts)); --t-callout: calc(16px * var(--ts)); --t-subhead: calc(15px * var(--ts));
-  --t-footnote: calc(13px * var(--ts)); --t-caption: calc(12px * var(--ts)); --t-caption2: calc(11px * var(--ts));
+  --t-footnote: calc(13px * var(--ts)); --t-caption: calc(12px * var(--ts)); --t-caption2: calc(12px * var(--ts));
 
   /* Espacio y forma */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
@@ -39,7 +39,9 @@
   --press: 90ms;
 
   /* Tipos de acto (colores de sistema de iOS), oscuro por defecto */
-  --t-procesion: #E6C04D; --t-traslado: #0A84FF; --t-culto: #BF5AF2; --t-besamanos: #FF6961; --t-concierto: #FFD60A; --t-festividad: #64D2FF;
+  --t-procesion: #E6C04D; --t-traslado: #8FA9C4; --t-culto: #B48AD6; --t-besamanos: #D9707E; --t-concierto: #C9A06A; --t-festividad: #C8C1B6;
+  /* Texto y velo sobre fotografía: la foto no cambia con el tema (siempre texto claro sobre velo oscuro) */
+  --on-photo: #F6F2EA; --on-photo-2: rgba(246,242,234,.82); --photo-end: var(--bg-grouped);
 }
 
 /* ---------- Oscuro (Fotos sobre OLED) ---------- */
@@ -102,7 +104,8 @@
   --shadow-card: 0 8px 26px rgba(60,48,20,.14);
   --skeleton: #EFEBE2; --skeleton-hi: #F8F5EF;
   --gold-line: rgba(125,98,16,.28);
-  --t-procesion: #9A7612; --t-traslado: #0060DF; --t-culto: #8E3CC9; --t-besamanos: #C9302C; --t-concierto: #9C7A00; --t-festividad: #0071A4;
+  --t-procesion: #8A6A0E; --t-traslado: #3F5F80; --t-culto: #6E3F94; --t-besamanos: #9E2B3A; --t-concierto: #8A6431; --t-festividad: #6F685E;
+  --photo-end: #14100B;
   --accent: #7D6210; --on-accent: #FFFFFF; --accent-soft: rgba(125,98,16,.12);
 }
 

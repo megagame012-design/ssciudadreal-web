@@ -71,7 +71,7 @@
   display:grid;grid-template-columns:repeat(5,1fr);transition:transform 420ms var(--spring),height 420ms var(--spring),width 420ms var(--spring)}
 :root.sheet-open .tabbar{transform:translateX(-50%) translateY(calc(100% + var(--safe-b) + 20px))}
 .tab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:var(--r-pill);
-  font-size:10px;font-weight:600;letter-spacing:.01em;color:var(--label);transition:color 200ms ease,transform 300ms var(--spring)}
+  font-size:11px;font-weight:600;letter-spacing:.01em;color:var(--label);transition:color 200ms ease,transform 300ms var(--spring)}
 .tab svg{width:26px;height:26px;stroke-width:1.7}
 .tab[aria-current=page]{color:var(--accent)}
 .tab:active{transform:scale(.9)}

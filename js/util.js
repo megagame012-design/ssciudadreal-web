@@ -81,6 +81,8 @@ const cld0 = (url, w) => {
   if (url.includes('res.cloudinary.com') && url.includes('/upload/v')) return url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${w}/`);
   if (url.includes('googleusercontent.com')) return url.replace(/\/[sw]\d+(-[a-z0-9-]+)?\//, `/w${Math.min(w, 1600)}/`);
   if (/^img\/[\w\/-]+\.webp$/.test(url) && w <= 700) return url.replace(/\.webp$/, '-640.webp');
+  // Fotos propias en JPEG: versión de 640 px para móvil y miniaturas (la generan las herramientas al publicar)
+  if (/^img\/[\w\/-]+\.jpg$/.test(url) && !/-(640|bg)\.jpg$/.test(url) && w <= 700) return url.replace(/\.jpg$/, '-640.jpg');
   return url;
 };
 /* En el archivo único, las fotos propias van incrustadas (SSCR_INLINE) */

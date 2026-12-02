@@ -2,7 +2,7 @@
    - Armazón y datos precargados: la app abre al instante y funciona sin conexión.
    - Fotos: se guardan según se ven (y todas, si se activa en Ajustes).
    - Al publicar cambios, sube VERSION: la app se actualiza sola al abrirla. */
-const VERSION = 'sscr-v2.1.78';
+const VERSION = 'sscr-v2.2.1';
 const CORE = VERSION + '-core', IMG = 'sscr-img', MAX_IMG = 400;
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/css/tokens.css', '/css/base.css', '/css/components.css', '/css/screens.css',
@@ -27,6 +27,15 @@ self.addEventListener('fetch', e => {
   // Rutas de la app: siempre el armazón (funciona sin conexión)
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).catch(() => caches.match('/index.html')));
+    return;
+  }
+  // Fotos propias (/img/): caché de imágenes con límite, que sobrevive a las versiones nuevas
+  if (url.origin === location.origin && url.pathname.startsWith('/img/')) {
+    e.respondWith(caches.open(IMG).then(async c => {
+      const hit = await c.match(req, { ignoreSearch:true }); if (hit) return hit;
+      try { const r = await fetch(req); if (r.ok) { c.put(req, r.clone()); trim(); } return r; }
+      catch (err) { return Response.error(); }
+    }));
     return;
   }
   if (url.origin === location.origin) {

@@ -26,8 +26,8 @@ register('/noticias', 'noticias', () => {
         <span class="nf-foot"><span>${icon('clock', 14)} ${mins(first)} min de lectura</span><span class="nf-read">Leer ${icon('chevR', 14)}</span></span></span>
     </button>
     ${rest.length ? `<header class="news-head"><p class="h-over">Actualidad</p><h2 class="h-title">Más noticias</h2></header>
-      <div class="news-grid">${rest.map(n => `
-      <button type="button" class="news-card" data-go="/noticias/${n.id}" data-news="${n.id}">
+      <div class="news-grid">${rest.map((n, i) => `
+      <button type="button" class="news-card${i > 1 ? ' news-brief' : ''}" data-go="/noticias/${n.id}" data-news="${n.id}">
         <span class="nc-media ph">${img(n.coverImage, 700, { ws:[480, 800], sizes:'(min-width:760px) 40vw, 92vw', pos:n.coverPos || '' })}${stamp(n)}</span>
         <span class="nc-body"><span class="nc-src">${esc(n.source || fmtNewsDate(n.date))}</span>
           <span class="nc-title">${esc(n.title)}</span>

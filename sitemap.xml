@@ -2,16 +2,18 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://ssciudadreal.es/hoy</loc></url>
   <url><loc>https://ssciudadreal.es/agenda</loc></url>
-  <url><loc>https://ssciudadreal.es/fototeca</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades</loc></url>
+  <url><loc>https://ssciudadreal.es/fototeca</loc></url>
+  <url><loc>https://ssciudadreal.es/noticias</loc></url>
+  <url><loc>https://ssciudadreal.es/ensayos</loc></url>
   <url><loc>https://ssciudadreal.es/ajustes/acerca</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/visperas/hermandad-de-nuestro-padre-jesus-nazareno</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/visperas/hermandad-ntra-sra-de-los-dolores-santiago</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/domingo-de-ramos/hermandad-de-las-palmas</loc></url>
-  <url><loc>https://ssciudadreal.es/hermandades/domingo-de-ramos/hermandad-de-la-coronacion</loc></url>
-  <url><loc>https://ssciudadreal.es/hermandades/domingo-de-ramos/hermandad-del-prendimiento</loc></url>
+  <url><loc>https://ssciudadreal.es/hermandades/domingo-de-ramos/hermandad-del-santisimo-cristo-ultrajado-y-coronado-de-espinas-y-santa-maria-del-perdon</loc></url>
+  <url><loc>https://ssciudadreal.es/hermandades/domingo-de-ramos/hermandad-del-prendimiento-de-jesus-cautivo-y-maria-santisima-de-la-salud</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/lunes-santo/via-crucis-penitencial</loc></url>
-  <url><loc>https://ssciudadreal.es/hermandades/martes-santo/hermandad-de-jesus-de-medinaceli</loc></url>
+  <url><loc>https://ssciudadreal.es/hermandades/martes-santo/archicofradia-de-jesus-nazareno-de-medinaceli</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/martes-santo/hermandad-nuestra-senora-de-la-esperanza</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/martes-santo/hermandad-de-jesus-de-las-penas</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/miercoles-santo/hermandad-del-silencio</loc></url>
@@ -32,12 +34,36 @@
   <url><loc>https://ssciudadreal.es/hermandades/viernes-santo-tarde/hermandad-del-santo-sepulcro</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/viernes-santo-tarde/hermandad-de-nuestra-senora-de-las-angustias</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/viernes-santo-tarde/hermandad-de-nuestra-senora-de-los-dolores-ave-maria</loc></url>
-  <url><loc>https://ssciudadreal.es/hermandades/sabado-santo/hermandad-de-la-soledad-y-amargura</loc></url>
+  <url><loc>https://ssciudadreal.es/hermandades/sabado-santo/hermandad-de-nuestra-senora-soledad-y-maria-santisima-de-la-amargura</loc></url>
   <url><loc>https://ssciudadreal.es/hermandades/domingo-de-resurreccion/jesus-resucitado-y-maria-santisima-de-la-alegria</loc></url>
-  <url><loc>https://ssciudadreal.es/noticias</loc></url>
+  <url><loc>https://ssciudadreal.es/hermandades/gloria/virgen-del-prado</loc></url>
+  <url><loc>https://ssciudadreal.es/hermandades/gloria/carmen</loc></url>
+  <url><loc>https://ssciudadreal.es/hermandades/gloria/virgen-de-la-cabeza</loc></url>
+  <url><loc>https://ssciudadreal.es/noticias/8</loc></url>
   <url><loc>https://ssciudadreal.es/noticias/1</loc></url>
-  <url><loc>https://ssciudadreal.es/noticias/3</loc></url>
   <url><loc>https://ssciudadreal.es/noticias/4</loc></url>
   <url><loc>https://ssciudadreal.es/noticias/5</loc></url>
-  <url><loc>https://ssciudadreal.es/fototeca/album/2026-09-15-dolores-santiago</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-11-22/112</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-11-22/110</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-11-27/111</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-12-08/104</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-12-13/128</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-12-17/129</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-12-18/105</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-12-27/130</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-12-25/107</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-01-05/108</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-01-06/109</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-11-05/102</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-11-07/103</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-10-17/100</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2026-11-07/101</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-21/120</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-22/121</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-23/122</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-24/123</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-25/124</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-26/125</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-27/126</loc></url>
+  <url><loc>https://ssciudadreal.es/agenda/2027-03-28/127</loc></url>
 </urlset>
