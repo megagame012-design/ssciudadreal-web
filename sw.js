@@ -2,11 +2,11 @@
    - Armazón y datos precargados: la app abre al instante y funciona sin conexión.
    - Fotos: se guardan según se ven (y todas, si se activa en Ajustes).
    - Al publicar cambios, sube VERSION: la app se actualiza sola al abrirla. */
-const VERSION = 'sscr-v2.2.4';
+const VERSION = 'sscr-v2.2.5';
 const CORE = VERSION + '-core', IMG = 'sscr-img', MAX_IMG = 400;
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
   '/css/tokens.css', '/css/base.css', '/css/components.css', '/css/screens.css',
-  '/data/data.js', '/data/mapas.js', '/data/fototeca.js', '/js/app.bundle.js',
+  '/data/data.js', '/data/mapas.js', '/data/fototeca.js', '/data/marchas.js', '/js/app.bundle.js',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/icon-32.png',
   '/img/portada.jpg', '/img/portada-640.jpg'];
 

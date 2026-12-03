@@ -1414,3 +1414,54 @@ svg.inline{display:inline-block;vertical-align:-3px}
 /* Portada: fecha sin hilos a los lados y «Tiempo de Adviento» en redonda, sin estrellas */
 .screen.home .hh-over::before,.screen.home .hh-over::after{display:none}
 .screen.home .hh-season{font-style:normal}
+
+/* ===== Casete de Hoy: la marcha del día ===== */
+.h-a-cas{margin:6px 0 26px}
+.cas{display:grid;grid-template-columns:minmax(0,1fr);max-width:520px}
+.cas-tape-wrap{position:relative;container-type:inline-size;aspect-ratio:400/254;filter:drop-shadow(0 18px 28px rgba(0,0,0,.45)) drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+.cas-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cas-sh-a{stop-color:var(--cas-shell-a)}.cas-sh-b{stop-color:var(--cas-shell-b)}
+.cas-shell{fill:url(#cas-sh)}
+.cas-bevel{fill:none;stroke:var(--cas-edge);stroke-width:1}
+.cas-screw{fill:var(--cas-screw)}.cas-slot{fill:none;stroke:var(--cas-slot);stroke-width:1.2;stroke-linecap:round}
+.cas-label{fill:var(--cas-label)}.cas-band{fill:var(--cas-band)}
+.cas-frame{fill:var(--cas-frame)}.cas-window{fill:var(--cas-window)}
+.cas-tape{fill:var(--cas-tape)}.cas-glint{stroke:var(--cas-edge);stroke-width:5}
+.cas-hub{fill:var(--cas-hub)}.cas-hole{fill:var(--cas-window)}.cas-tooth{fill:var(--cas-hub)}
+.cas-foot{fill:var(--cas-shell-b);stroke:var(--cas-edge);stroke-width:1}.cas-pin{fill:var(--cas-slot)}
+.cas-spin{transform-box:view-box;transform-origin:0 0}
+.cas.is-playing .cas-spin{animation:cas-spin 2.2s linear infinite}
+.cas.no-motion .cas-spin{animation:none}
+@keyframes cas-spin{to{transform:rotate(-360deg)}}
+.cas-text{position:absolute;left:7.5%;right:7.5%;top:12.8%;color:var(--cas-ink)}
+.cas-row{display:flex;align-items:center;gap:2cqw}
+.cas-side{flex:none;display:grid;place-items:center;width:4.2cqw;aspect-ratio:1;border:1.5px solid var(--cas-ink);border-radius:2px;font:800 2.7cqw/1 var(--font)}
+.cas-kicker{font:800 2.4cqw/1 var(--font);letter-spacing:.16em;text-transform:uppercase;color:var(--cas-band)}
+.cas-date{margin-left:auto;font:600 2.4cqw/1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--cas-ink-2)}
+.cas-title{margin-top:2.2cqw;padding-bottom:1.3cqw;border-bottom:1px solid var(--cas-rule);font-family:var(--serif);font-weight:600;font-size:6.8cqw;line-height:1.02;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cas-title.is-long{font-size:5.9cqw}.cas-title.is-xlong{font-size:4.9cqw}
+.cas-by{margin-top:1.5cqw;font:700 2.85cqw/1.2 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cas-by span{font-weight:500;color:var(--cas-ink-2)}
+.cas-mark{position:absolute;bottom:32.5%;font:700 1.9cqw/1 var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--cas-ink-2)}
+.cas-mark-l{left:7.5%}.cas-mark-r{right:7.5%}
+.cas-deck{display:flex;align-items:center;gap:14px;margin-top:18px}
+.cas-play{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on-accent);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 120ms var(--ease-out)}
+.cas-play:active{transform:scale(.94)}
+.cas-play svg{width:22px;height:22px;fill:currentColor}
+.cas-play .i-pause,.cas.is-playing .cas-play .i-play{display:none}
+.cas.is-playing .cas-play .i-pause{display:block}
+.cas.is-loading .cas-play{animation:cas-wait 1.1s ease-in-out infinite alternate}
+@keyframes cas-wait{to{opacity:.55}}
+.cas-meter{flex:1;min-width:0}
+.cas-bar{height:3px;border-radius:2px;background:var(--label-4);overflow:hidden}
+.cas-bar span{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform 250ms linear}
+.cas-times{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:var(--t-caption);color:var(--label-2)}
+.cas-video{margin-top:16px;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--cas-window)}
+.cas-video[hidden]{display:none}
+.cas-video iframe{display:block;width:100%;height:100%;border:0}
+.cas-note{margin-top:10px;font-size:var(--t-caption);color:var(--label-3)}
+@media(min-width:1024px){
+  .cas.has-video{max-width:none;grid-template-columns:minmax(0,480px) minmax(0,1fr);grid-template-areas:"tape video" "deck video" "note video";column-gap:40px;align-items:start}
+  .cas.has-video .cas-tape-wrap{grid-area:tape}.cas.has-video .cas-deck{grid-area:deck}.cas.has-video .cas-note{grid-area:note}
+  .cas.has-video .cas-video{grid-area:video;margin-top:0}
+}
