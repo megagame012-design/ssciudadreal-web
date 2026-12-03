@@ -2287,7 +2287,7 @@ const CANDLE = `<svg class="ill ill-candle" viewBox="0 0 120 220" aria-hidden="t
   <path d="M30 182h60l-6 10H36z" fill="#C9A227"/><path d="M24 192h72v8H24z" fill="#A9861A"/><path d="M48 200h24l6 14H42z" fill="#C9A227"/></svg>`;
 const ENSAYOS_PHOTO = 'img/ensayos.webp';   // costaleros bajo el paso (la que eligió el usuario) · foto: JM Cornejo
 const PASION_PHOTO = 'img/pasion-nazareno.jpg';   // Nazareno por la calle, foto elegida por el usuario
-const dateOverline = () => { const d = now(); return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`.toUpperCase(); };
+const dateOverline = () => { const d = now(); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`.toUpperCase(); };
 
 /* ---------- Tarjeta base ---------- */
 const card = ({ id, overline, title, sub = '', photo = '', pos = '', tone = '', size = '', extra = '' }) => `
@@ -2448,7 +2448,7 @@ register('/hoy', 'hoy', () => {
         <div class="hh-top">
           <p class="hh-over">${dateOverline()}</p>
           <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
-          ${season ? `<p class="hh-season"><i aria-hidden="true">✦</i>${season}<i aria-hidden="true">✦</i></p>` : ''}
+          ${season ? `<p class="hh-season">${season}</p>` : ''}
         </div>
         <div class="hh-bot">
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
