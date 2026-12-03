@@ -45,7 +45,8 @@
   /* Casete de Hoy: objeto físico, igual en claro y en oscuro */
   --cas-shell-a: #2A2622; --cas-shell-b: #151310; --cas-edge: rgba(255,255,255,.07); --cas-screw: #3A352F; --cas-slot: #0E0C0A;
   --cas-label: #EEE6D3; --cas-ink: #1E1A15; --cas-ink-2: rgba(30,26,21,.62); --cas-rule: rgba(30,26,21,.16); --cas-band: #7A1F2B;
-  --cas-window: #0C0A08; --cas-frame: #D9CFB8; --cas-tape: #3B2A1E; --cas-hub: #E9E3D6; --cas-gold: #B8932E;
+  --cas-window: #0B0908; --cas-frame: #DCD2BC; --cas-tape: #2C1F16; --cas-hub: #ECE6D9; --cas-gold: #A8862F;
+  --cas-hi: rgba(255,255,255,.14); --cas-glass: rgba(255,255,255,.10); --cas-shade: rgba(0,0,0,.22);
 }
 
 /* ---------- Oscuro (Fotos sobre OLED) ---------- */
