@@ -13,6 +13,7 @@ import { openEvent } from './evento.js';
 import { bandItems, curvedBand } from '../mapa.js';
 import { section, cell, profileBtn } from './common.js';
 import { nextCitas } from './ensayos.js';
+import { casete, wireCasete, marchaHoy } from './casete.js';
 
 const now = () => new Date();
 /* Ilustraciones de las tarjetas sin foto */
@@ -179,6 +180,8 @@ register('/hoy', 'hoy', () => {
   const xmas = md >= '12-01' || md <= '01-06';
   const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
   const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
+  // Casete: la marcha del día (data/marchas.js)
+  const marcha = marchaHoy();
   const content = `
     <header class="home-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
@@ -212,6 +215,7 @@ register('/hoy', 'hoy', () => {
           ${news.length ? `<section class="h-sec h-a-news">${shead('Actualidad', 'Noticias', '<button type="button" class="h-link" data-go="/noticias">Ver todas</button>')}${newsRows(news)}</section>` : ''}
         </div>
       </div>
+      ${marcha ? `<section class="h-sec h-a-cas">${shead('Cada día, una marcha', 'La marcha de hoy')}${casete(marcha)}</section>` : ''}
     </div>
     <section class="today-band" aria-labelledby="jj-t">
       <div class="tb-head"><div><p class="h-over">Hermandades</p><h2 class="h-title" id="jj-t">Jornada a jornada</h2></div><button type="button" class="h-link" data-go="/hermandades">Ver todas</button></div>
@@ -229,6 +233,7 @@ register('/hoy', 'hoy', () => {
       // El logo (Ajustes) va arriba a la derecha y se va con la página al bajar; sin barra ni fundido
       nav.style.transform = yy > 0 ? `translateY(${-yy}px)` : '';
     }, { passive:true });
+    timers.stopCas = wireCasete(s.el, marcha);
     const band = $('.cband-today', s.el);
     curvedBand(band, bandItems('all'), { speed:3.6, tileHeight:72, curve:70, fade:10 });
     band.addEventListener('click', e => { const t = e.target.closest('[data-herm-band]'); if (!t) return; const [j, i] = t.dataset.hermBand.split('|'); const x = HERMS.find(z => z.j === j && z.i === +i); if (x) navigate(`/hermandades/${x.id}`); });
@@ -255,5 +260,5 @@ register('/hoy', 'hoy', () => {
       const set = (k, v) => { const el = $(`[data-cd="${k}"]`, s.el); if (el && el.textContent != v) el.textContent = v; };
       set('d', c.d); set('h', pad(c.hh)); set('m', pad(c.mm)); set('s', pad(c.ss));
     }, 1000));
-  }, onDestroy: () => timers.forEach(clearInterval) });
+  }, onDestroy: () => { timers.forEach(clearInterval); timers.stopCas && timers.stopCas(); } });
 });
