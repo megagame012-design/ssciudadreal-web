@@ -1409,3 +1409,5 @@ svg.inline{display:inline-block;vertical-align:-3px}
 
 .h-agenda li + li{box-shadow:inset 0 .5px 0 var(--sep)}
 .h-arow.is-fest .h-row-title{font-style:normal}
+/* Portada móvil: sin flecha; lema y próximo acto bajan, pegados a la barra de pestañas */
+@media(max-width:1023px){.screen.home .hh-text{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 14px)}}
