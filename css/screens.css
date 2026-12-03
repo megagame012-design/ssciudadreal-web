@@ -1411,3 +1411,6 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .h-arow.is-fest .h-row-title{font-style:normal}
 /* Portada móvil: sin flecha; lema y próximo acto bajan, pegados a la barra de pestañas */
 @media(max-width:1023px){.screen.home .hh-text{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 14px)}}
+/* Portada: fecha sin hilos a los lados y «Tiempo de Adviento» en redonda, sin estrellas */
+.screen.home .hh-over::before,.screen.home .hh-over::after{display:none}
+.screen.home .hh-season{font-style:normal}
