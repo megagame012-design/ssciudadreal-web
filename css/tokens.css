@@ -43,10 +43,12 @@
   /* Texto y velo sobre fotografía: la foto no cambia con el tema (siempre texto claro sobre velo oscuro) */
   --on-photo: #F6F2EA; --on-photo-2: rgba(246,242,234,.82); --photo-end: var(--bg-grouped);
   /* Casete de Hoy: objeto físico, igual en claro y en oscuro */
-  --cas-shell-a: #2A2622; --cas-shell-b: #151310; --cas-edge: rgba(255,255,255,.07); --cas-screw: #3A352F; --cas-slot: #0E0C0A;
-  --cas-label: #EEE6D3; --cas-ink: #1E1A15; --cas-ink-2: rgba(30,26,21,.62); --cas-rule: rgba(30,26,21,.16); --cas-band: #7A1F2B;
-  --cas-window: #0B0908; --cas-frame: #DCD2BC; --cas-tape: #2C1F16; --cas-hub: #ECE6D9; --cas-gold: #A8862F;
-  --cas-hi: rgba(255,255,255,.14); --cas-glass: rgba(255,255,255,.10); --cas-shade: rgba(0,0,0,.22);
+  --cas-font: 'Montserrat', var(--font);
+  --cas-shell-a: #1E1C1A; --cas-shell-b: #131210; --cas-edge: rgba(255,255,255,.07); --cas-hi: rgba(255,255,255,.12); --cas-shade: rgba(0,0,0,.35);
+  --cas-screw-a: #57524D; --cas-screw-b: #1E1C1A; --cas-slot: #0C0B0A;
+  --cas-band: #6E1626; --cas-label: #EFE6D2; --cas-ink: #22190F; --cas-rule: #8A2434;
+  --cas-frame: #1B1816; --cas-frame-in: #0E0C0A; --cas-window: #130E0B;
+  --cas-tape-a: #5E3C22; --cas-tape-b: #2C1A10; --cas-hub: #EAE0CC; --cas-hole: #0D0B09;
 }
 
 /* ---------- Oscuro (Fotos sobre OLED) ---------- */
