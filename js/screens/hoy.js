@@ -193,9 +193,6 @@ register('/hoy', 'hoy', () => {
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
         ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
         ${xmas && toXmas > 0 ? `<p class="hh-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
-        <div class="hh-meta">
-          <span class="hh-cue" aria-hidden="true">${icon('chevD', 18)}</span>
-        </div>
         </div>
       </div>
     </header>
