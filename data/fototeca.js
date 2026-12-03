@@ -17,12 +17,12 @@ const ALBUMES = [
      fechaTxt: lo que se muestra cuando aún no hay día exacto (fecha solo sirve para ordenar). */
   {
     id: '2026-12-esperanza-cultos',
-    fecha: '2026-12-17',
-    fechaTxt: 'Diciembre de 2026 · fechas por confirmar',
+    fecha: '2026-12-15',
+    fechaTxt: 'Del 15 al 18 de diciembre de 2026',
     tipo: 'culto',
     titulo: 'Cultos a Nuestra Señora de la Esperanza',
     hermandad: 'Esperanza',
-    lugar: '',
+    lugar: 'Parroquia del Pilar',
     portada: 1,
     fotos: []
   },
