@@ -3,7 +3,7 @@
    Pellizcar para alejar, deslizar para cambiar de mes.
    ===================================================================== */
 import { swap } from '../motion.js';
-import { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } from '../util.js';
+import { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, typeName, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } from '../util.js';
 import { screen, register, navigate, topScreen } from '../router.js';
 import { prefs } from '../settings.js';
 import { openSheet, toast, longPress } from '../ui.js';
@@ -112,7 +112,7 @@ function monthCards(month){
         <span class="agc-stamp">${e.tbd ? `<i>Fechas</i><b>${cap(MONTHS[dt.getMonth()].slice(0, 3))}</b><em>${dt.getFullYear()}</em>` : `<i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em>`}</span>
         <span class="agc-when${past ? ' is-past' : ''}">${when}</span></span>
       <span class="agc-body">
-        <span class="agc-type">${tdot(t)}<span>${typeOf(t).one}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
+        <span class="agc-type">${tdot(t)}<span>${typeName(t, e)}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
         <span class="agc-title">${esc(e.title)}</span>
         <span class="agc-meta">${timeOf(e) ? `<span>${icon('clock', 15)}${timeOf(e)} h</span>` : ''}${e.location ? `<span>${icon('pin', 15)}${esc(e.location)}</span>` : ''}</span>
         ${ds.length > 1 ? `<span class="agc-days">${ds.map(x => `<span class="${x < TODAY ? 'done' : ''}"><i>${WEEKDAYS_S[parseISO(x).getDay()]}</i><b class="tnum">${parseISO(x).getDate()}</b></span>`).join('')}</span>` : ''}
@@ -130,7 +130,7 @@ export function evRow(e, iso){
   if (e.type === 'procesion' && !e.keep) { const n = hermsFor(e).length; sub = n ? `${plural(n, 'hermandad', 'hermandades')} en la calle` : 'Jornada procesional'; }
   return `<button type="button" class="ev-row" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(types[0]).color}">
     <span class="ev-bar"></span><span class="ev-time tnum">${t ? t : 'Todo<br>el día'}</span>
-    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeOf(tt).one}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
+    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeName(tt, e)}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
 }
 /* Un mes cada vez: flechas para pasar de mes en el mismo sitio; debajo, los cultos del mes */
 const monthCount = key => new Set(ALL_DATES.filter(d => d.startsWith(key)).flatMap(d => evs(d).map(e => e.id))).size;

@@ -145,6 +145,8 @@ export const SS_DAYS = [];
 
 /* ---------- Agenda ---------- */
 export const typeOf = id => TYPES.find(t => t.id === id) || TYPES[0];
+/* Nombre del tipo en un acto: «typeOne» lo cambia solo para ese acto (p. ej. «Acto» en un pregón) */
+export const typeName = (t, e) => e && e.typeOne && t === e.type ? e.typeOne : typeOf(t).one;
 export const TYPE_ORDER = TYPES.map(t => t.id);
 export const evDates = e => e.dates || [e.date];
 export const evTypesOn = (e, iso) => [...new Set([e.type, ...((e.secondaryTypes && e.secondaryTypes[iso]) || [])])];

@@ -300,6 +300,8 @@ const SS_DAYS = [];
 
 /* ---------- Agenda ---------- */
 const typeOf = id => TYPES.find(t => t.id === id) || TYPES[0];
+/* Nombre del tipo en un acto: «typeOne» lo cambia solo para ese acto (p. ej. «Acto» en un pregón) */
+const typeName = (t, e) => e && e.typeOne && t === e.type ? e.typeOne : typeOf(t).one;
 const TYPE_ORDER = TYPES.map(t => t.id);
 const evDates = e => e.dates || [e.date];
 const evTypesOn = (e, iso) => [...new Set([e.type, ...((e.secondaryTypes && e.secondaryTypes[iso]) || [])])];
@@ -428,7 +430,7 @@ async function share(title, url, toast){
 }
 const currentPathURL = () => location.protocol === 'file:' ? (location.hash.replace(/^#/, '') || '/') : location.pathname;
 
-Object.assign(__exports, { icon, $, $$, esc, h, store, cld, srcset, img, markLoaded, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, titleCase, slug, fmtLong, fmtDay, fmtShort, fmtNewsDate, isMissing, plural, TODAY, easter, nextSS, addDays, JF, SS_DAYS, typeOf, TYPE_ORDER, evDates, evTypesOn, timeOf, ALL_DATES, evById, eventsOn, nextEvent, HERMS, hermById, jornadaBySlug, HERM_UNIQUE, salida, entrada, jornadasFor, hermsFor, procDateFor, PHOTOS, richText, timelineRows, icsFor, downloadICS, directionsURL, share });
+Object.assign(__exports, { icon, $, $$, esc, h, store, cld, srcset, img, markLoaded, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, titleCase, slug, fmtLong, fmtDay, fmtShort, fmtNewsDate, isMissing, plural, TODAY, easter, nextSS, addDays, JF, SS_DAYS, typeOf, typeName, TYPE_ORDER, evDates, evTypesOn, timeOf, ALL_DATES, evById, eventsOn, nextEvent, HERMS, hermById, jornadaBySlug, HERM_UNIQUE, salida, entrada, jornadasFor, hermsFor, procDateFor, PHOTOS, richText, timelineRows, icsFor, downloadICS, directionsURL, share });
 });
 __def("js/ui.js", function(__exports){
 /* =====================================================================
@@ -1627,7 +1629,7 @@ Object.assign(__exports, { openViewer });
 });
 __def("js/screens/evento.js", function(__exports){
 /* Ficha de un acto, en hoja modal (se usa desde Agenda y Hoy) */
-const { icon, esc, cap, $, img, cld, typeOf, evTypesOn, evDates, timeOf, fmtLong, fmtShort, parseISO, MONTHS, hermsFor, salida, HERMS, slug, titleCase, downloadICS, directionsURL, share, evById, markLoaded } = __req("js/util.js");
+const { icon, esc, cap, $, img, cld, typeOf, typeName, evTypesOn, evDates, timeOf, fmtLong, fmtShort, parseISO, MONTHS, hermsFor, salida, HERMS, slug, titleCase, downloadICS, directionsURL, share, evById, markLoaded } = __req("js/util.js");
 const { openSheet, toast } = __req("js/ui.js");
 const { openViewer } = __req("js/screens/visor.js");
 
@@ -1650,12 +1652,13 @@ function eventView(id, iso, { hero = true } = {}){
   const firstOut = herms.map(x => salida(x.h)).filter(Boolean).sort()[0];
   const time = timeOf(e) ? `${timeOf(e)} h${e.end ? ' – ' + e.end + ' h' : ''}` : (firstOut ? `Primera salida a las ${firstOut} h` : (e.timeTxt || 'Todo el día'));
   const hx = hermOf(e);
+  const news = typeof NOTICIAS !== 'undefined' ? NOTICIAS.filter(m => (m.eventos || []).includes(e.id)) : [];   // noticias que enlazan este acto
   const url = `${location.origin}/agenda/${day}/${e.id}`;
   const gallery = e.gallery && e.gallery.length ? (e.link ? [...e.gallery] : [e.image, ...e.gallery]) : [];
   const d0 = parseISO(day), ds = evDates(e);
   const n = Math.round((d0 - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5);
   const when = e.tbd ? 'Por confirmar' : n < 0 ? 'Celebrado' : n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
-  const typeLine = `<p class="ev-type">${types.map(t => `${tdot(t)}<span>${typeOf(t).one}</span>`).join('<span class="sep">·</span>')}</p>`;
+  const typeLine = `<p class="ev-type">${types.map(t => `${tdot(t)}<span>${typeName(t, e)}</span>`).join('<span class="sep">·</span>')}</p>`;
   // Hermandad de gloria (Carmen, Virgen de la Cabeza…): enlaza a su ficha
   const gl = e.gloria && typeof GLORIA !== 'undefined' ? GLORIA.find(g => g.id === e.gloria) : null;
   // Hermandades que celebran el acto (p. ej. Cristo Rey): de penitencia por nombre o de gloria por id
@@ -1681,6 +1684,7 @@ function eventView(id, iso, { hero = true } = {}){
       ${e.link ? `<a class="ev-act ev-act-main" href="${esc(e.link.url)}" target="_blank" rel="noopener">${icon('external', 22)}<span>${esc(e.link.label.replace('Comprar entradas', 'Entradas'))}</span></a>` : ''}
     </div>
     ${e.fullDesc || e.desc ? `<section class="ev-about"><h2 class="ev-h2">Sobre el acto</h2><div class="ev-desc selectable">${(e.fullDesc || esc(e.desc)).split(/\n{2,}/).map(p => `<p>${p.replace(/<\/b>\s*\n/g, '</b>').replace(/\n/g, '<br>')}</p>`).join('')}</div></section>` : ''}
+    ${news.length ? `<section class="section"><h2 class="ev-h2">En las noticias</h2><div class="group">${news.map(m => `<button type="button" class="cell tall" data-go="/noticias/${m.id}"><span class="ph cell-thumb">${img(m.coverImage, 120, { cls:'cell-thumb', pos:m.coverPos || '' })}</span><span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${esc(m.title)}</span></span>${icon('chevR', 18, 'cell-chev')}</span></span></button>`).join('')}</div></section>` : ''}
     ${celeb.length ? `<section class="section"><h2 class="ev-h2">Celebran la festividad</h2><div class="group">${celeb.map(c => `<button type="button" class="cell tall" data-go="${c.go}"><span class="ph cell-thumb">${c.pic ? img(c.pic, 120, { cls:'cell-thumb', pos:'50% 30%' }) : ''}</span><span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${esc(c.name)}</span>${c.sub ? `<span class="cell-sub" style="display:block">${esc(c.sub)}</span>` : ''}</span>${icon('chevR', 18, 'cell-chev')}</span></span></button>`).join('')}</div></section>` : ''}
     ${gallery.length ? `<section class="ev-about"><h2 class="ev-h2">Imágenes</h2><div class="ev-gallery">${gallery.map((g, k) => `<button type="button" class="pg-item ph" data-evph="${k}" aria-label="Imagen ${k + 1}">${img(g, 600)}</button>`).join('')}</div></section>` : ''}
     ${herms.length ? `<section class="section"><h2 class="ev-h2">Hermandades en la calle</h2><div class="group">${herms.map(x => { const s = salida(x.h); return `<button type="button" class="cell tall" data-go="/hermandades/${x.id}"><span class="ph cell-thumb">${img(x.h.image, 120, { cls:'cell-thumb' })}</span><span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${esc(x.name)}</span><span class="cell-sub" style="display:block">${esc(x.h.sede || titleCase(x.j))}</span></span>${s ? `<span class="cell-value tnum">${s}</span>` : ''}${icon('chevR', 18, 'cell-chev')}</span></span></button>`; }).join('')}</div><p class="section-foot">Horas de salida de 2026, orientativas hasta que se publique la guía de 2027.</p></section>` : ''}
@@ -2500,7 +2504,7 @@ __def("js/screens/hoy.js", function(__exports){
    Hoy: portada tranquila, entre lo profesional y lo cofrade.
    Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
    ===================================================================== */
-const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
+const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, typeName, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { toast } = __req("js/ui.js");
@@ -2602,7 +2606,7 @@ const shead = (over, title, link = '') => `<header class="h-sec-head"><div><p cl
 function featuredEvent(e, d){
   return `<button type="button" class="h-feature" data-card="ev-${e.id}-${d}" aria-label="${esc(e.title)}">
     <span class="h-feature-media ph">${img(evPhoto(e), 1000, { ws:[640, 1000], sizes:'(min-width:1000px) 50vw, 92vw', pos: LO_PROXIMO_PHOTO[e.id] ? '50% 28%' : (e.imagePos || '50% 25%') })}</span>
-    <span class="h-feature-text"><span class="h-feature-over">${esc(typeOf(e.type).one)}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
+    <span class="h-feature-text"><span class="h-feature-over">${esc(typeName(e.type, e))}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
       <span class="h-feature-meta">${esc(daysTxt(e, d))}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? `<br>${esc(e.location)}` : ''}</span></span></button>`;
 }
 /* Próximos días: agenda con foto, en orden de fecha (festividades incluidas) */
@@ -2775,7 +2779,7 @@ __def("js/screens/agenda.js", function(__exports){
    Pellizcar para alejar, deslizar para cambiar de mes.
    ===================================================================== */
 const { swap } = __req("js/motion.js");
-const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
+const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, typeName, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
 const { screen, register, navigate, topScreen } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { openSheet, toast, longPress } = __req("js/ui.js");
@@ -2884,7 +2888,7 @@ function monthCards(month){
         <span class="agc-stamp">${e.tbd ? `<i>Fechas</i><b>${cap(MONTHS[dt.getMonth()].slice(0, 3))}</b><em>${dt.getFullYear()}</em>` : `<i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em>`}</span>
         <span class="agc-when${past ? ' is-past' : ''}">${when}</span></span>
       <span class="agc-body">
-        <span class="agc-type">${tdot(t)}<span>${typeOf(t).one}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
+        <span class="agc-type">${tdot(t)}<span>${typeName(t, e)}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
         <span class="agc-title">${esc(e.title)}</span>
         <span class="agc-meta">${timeOf(e) ? `<span>${icon('clock', 15)}${timeOf(e)} h</span>` : ''}${e.location ? `<span>${icon('pin', 15)}${esc(e.location)}</span>` : ''}</span>
         ${ds.length > 1 ? `<span class="agc-days">${ds.map(x => `<span class="${x < TODAY ? 'done' : ''}"><i>${WEEKDAYS_S[parseISO(x).getDay()]}</i><b class="tnum">${parseISO(x).getDate()}</b></span>`).join('')}</span>` : ''}
@@ -2902,7 +2906,7 @@ function evRow(e, iso){
   if (e.type === 'procesion' && !e.keep) { const n = hermsFor(e).length; sub = n ? `${plural(n, 'hermandad', 'hermandades')} en la calle` : 'Jornada procesional'; }
   return `<button type="button" class="ev-row" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(types[0]).color}">
     <span class="ev-bar"></span><span class="ev-time tnum">${t ? t : 'Todo<br>el día'}</span>
-    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeOf(tt).one}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
+    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeName(tt, e)}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
 }
 /* Un mes cada vez: flechas para pasar de mes en el mismo sitio; debajo, los cultos del mes */
 const monthCount = key => new Set(ALL_DATES.filter(d => d.startsWith(key)).flatMap(d => evs(d).map(e => e.id))).size;
@@ -3690,7 +3694,7 @@ __def("js/screens/noticias.js", function(__exports){
    Noticias: portada con la noticia destacada y lista; artículo a pantalla
    completa con su foto, titular en Cormorant y galería
    ===================================================================== */
-const { icon, esc, $, img, fmtNewsDate, richText, share } = __req("js/util.js");
+const { icon, esc, $, img, fmtNewsDate, fmtLong, richText, share, evById } = __req("js/util.js");
 const { screen, register, navigate } = __req("js/router.js");
 const { toast, longPress } = __req("js/ui.js");
 const { openViewer } = __req("js/screens/visor.js");
@@ -3733,6 +3737,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
   const n = NOTICIAS.find(x => x.id === +id); if (!n) return null;
   const imgs = (n.images || []).filter(u => u !== n.coverImage);
   const more = NOTICIAS.filter(x => x.id !== n.id).slice(0, 2);
+  const evs = (n.eventos || []).map(evById).filter(Boolean);   // actos de la agenda enlazados
   const content = `
     <div class="stretch-head art-head ph">${img(n.coverImage, 1400, { ws:[640, 1000, 1400], sizes:'100vw', eager:true, pos:n.coverPos || '' })}<span class="stretch-fade"></span>${stamp(n)}</div>
     <article class="article-wrap art">
@@ -3741,6 +3746,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
       <div class="art-meta"><span>${icon('agenda', 15)} ${esc(fmtNewsDate(n.date))}</span><span>${icon('clock', 15)} ${mins(n)} min de lectura</span></div>
       <div class="article selectable">${richText(n.text)}</div>
       ${imgs.length ? `<h2 class="art-h2">Imágenes</h2><div class="art-gallery">${imgs.map((u, k) => `<button type="button" class="ag-ph ph" data-nph="${k}" aria-label="Imagen ${k + 1}">${img(u, 800)}</button>`).join('')}</div>` : ''}
+      ${evs.length ? `<h2 class="art-h2">En la agenda</h2><div class="art-more">${evs.map(e => `<button type="button" class="art-more-row" data-go="/agenda/${e.date}/${e.id}"><span class="ph">${e.image ? img(e.image, 300, { pos:e.imagePos || '' }) : `<span class="art-ev-ico">${icon('agenda', 24)}</span>`}</span><span><small>${esc(fmtLong(e.date))}</small><b>${esc(e.title)}</b></span></button>`).join('')}</div>` : ''}
       <div class="x-actions" style="padding:0"><button type="button" class="btn btn-filled btn-wide" data-share>${icon('share', 20)} Compartir noticia</button></div>
       ${more.length ? `<h2 class="art-h2">Seguir leyendo</h2><div class="art-more">${more.map(m => `<button type="button" class="art-more-row" data-go="/noticias/${m.id}"><span class="ph">${img(m.coverImage, 300, { pos:m.coverPos || '' })}</span><span><small>${esc(fmtNewsDate(m.date))}</small><b>${esc(m.title)}</b></span></button>`).join('')}</div>` : ''}
     </article>`;

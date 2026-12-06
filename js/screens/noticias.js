@@ -2,7 +2,7 @@
    Noticias: portada con la noticia destacada y lista; artículo a pantalla
    completa con su foto, titular en Cormorant y galería
    ===================================================================== */
-import { icon, esc, $, img, fmtNewsDate, richText, share } from '../util.js';
+import { icon, esc, $, img, fmtNewsDate, fmtLong, richText, share, evById } from '../util.js';
 import { screen, register, navigate } from '../router.js';
 import { toast, longPress } from '../ui.js';
 import { openViewer } from './visor.js';
@@ -45,6 +45,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
   const n = NOTICIAS.find(x => x.id === +id); if (!n) return null;
   const imgs = (n.images || []).filter(u => u !== n.coverImage);
   const more = NOTICIAS.filter(x => x.id !== n.id).slice(0, 2);
+  const evs = (n.eventos || []).map(evById).filter(Boolean);   // actos de la agenda enlazados
   const content = `
     <div class="stretch-head art-head ph">${img(n.coverImage, 1400, { ws:[640, 1000, 1400], sizes:'100vw', eager:true, pos:n.coverPos || '' })}<span class="stretch-fade"></span>${stamp(n)}</div>
     <article class="article-wrap art">
@@ -53,6 +54,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
       <div class="art-meta"><span>${icon('agenda', 15)} ${esc(fmtNewsDate(n.date))}</span><span>${icon('clock', 15)} ${mins(n)} min de lectura</span></div>
       <div class="article selectable">${richText(n.text)}</div>
       ${imgs.length ? `<h2 class="art-h2">Imágenes</h2><div class="art-gallery">${imgs.map((u, k) => `<button type="button" class="ag-ph ph" data-nph="${k}" aria-label="Imagen ${k + 1}">${img(u, 800)}</button>`).join('')}</div>` : ''}
+      ${evs.length ? `<h2 class="art-h2">En la agenda</h2><div class="art-more">${evs.map(e => `<button type="button" class="art-more-row" data-go="/agenda/${e.date}/${e.id}"><span class="ph">${e.image ? img(e.image, 300, { pos:e.imagePos || '' }) : `<span class="art-ev-ico">${icon('agenda', 24)}</span>`}</span><span><small>${esc(fmtLong(e.date))}</small><b>${esc(e.title)}</b></span></button>`).join('')}</div>` : ''}
       <div class="x-actions" style="padding:0"><button type="button" class="btn btn-filled btn-wide" data-share>${icon('share', 20)} Compartir noticia</button></div>
       ${more.length ? `<h2 class="art-h2">Seguir leyendo</h2><div class="art-more">${more.map(m => `<button type="button" class="art-more-row" data-go="/noticias/${m.id}"><span class="ph">${img(m.coverImage, 300, { pos:m.coverPos || '' })}</span><span><small>${esc(fmtNewsDate(m.date))}</small><b>${esc(m.title)}</b></span></button>`).join('')}</div>` : ''}
     </article>`;

@@ -872,6 +872,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .art-more-row{display:flex;align-items:center;gap:14px;padding:10px;border-radius:16px;text-align:left;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep);color:var(--label)}
 .art-more-row > .ph{flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden}
 .art-more-row img{width:100%;height:100%;object-fit:cover}
+.art-ev-ico{display:grid;place-items:center;width:100%;height:100%;color:var(--gold, #D4AF37);background:var(--fill, rgba(212,175,55,.08))}
 .art-more-row > span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
 .art-more-row small{font-size:var(--t-caption);color:var(--label-2)}
 .art-more-row b{font-family:var(--serif);font-size:calc(var(--t-body) * 1.1);font-weight:600;line-height:1.15;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

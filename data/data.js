@@ -9,6 +9,62 @@ const IMG_FERIA_SAB = "img/feria-sabado.webp";
 const IMG_FERIA_DOM = "img/feria-domingo.webp";
 const NOTICIAS = [
 {
+"id": 13,
+"date": "2026-12-06",
+"title": "Así reparte la Diputación sus ayudas entre las hermandades de la capital",
+"source": "Diputación de Ciudad Real · SS Ciudad Real",
+"text": "La Diputación de Ciudad Real ha publicado en su portal de transparencia el reparto completo de su línea de ayudas para la conservación del patrimonio cofrade. La Junta de Gobierno lo aprobó el 15 de septiembre: **2 millones de euros** para 138 entidades de toda la provincia, entre las 169 solicitudes presentadas.\n\n**Las hermandades de la capital**\n- **Virgen del Prado:** Bordado de las bambalinas del palio, 35.000,00 €.\n- **Santísimo Cristo de la Caridad:** Nuevo paso procesional, 35.000,00 €.\n- **Oración del Huerto:** Restauración del paso procesional, 32.195,68 €.\n- **Ecce Homo:** Restauración de escultura, 20.395,76 €.\n- **Santísimo Cristo de la Piedad:** Dorado del respiradero del paso, 13.692,32 €.\n- **Hermandad y Cofradía de Nazarenos (así figura en el acta):** Guardabrisas y faroles, 12.320,00 €.\n- **Nuestro Padre Jesús Nazareno:** Restauración del paso procesional, 12.000,00 €.\n- **Ntra. Sra. de los Dolores (así figura en el acta):** Restauración de orfebrería, 11.488,22 €.\n- **Nuestra Señora de los Ángeles:** Cartelas de orfebrería, 8.228,04 €.\n- **Flagelación:** Restauración del respiradero y candelabros, 7.359,97 €.\n- **Jesús de las Penas:** Restauración de imagen, 2.831,40 €.\n- **Las Palmas:** Restauración de escultura, 1.815,00 €.\n- **Soledad:** Restauración de imagen, 1.392,27 €.\n- **Angustias:** Restauración de imagen, 774,40 €.\n\nDos de ellas, la Caridad y el Nazareno, ya han contado en sus redes a qué destinan la ayuda: el nuevo paso de misterio de la Caridad, obra de José Ángel Banegas, y el dorado del respiradero trasero y dos esquinas del paso del Señor, que se podrá ver el Domingo de Pasión.\n\n**También las parroquias.** La de Santiago Apóstol recibe 32.573,20 € para su rehabilitación y la del Pilar 16.649,60 € para restaurar sus bancos.\n\n**Sin ayuda por falta de fondos.** El Prendimiento (faroles para el paso) y el Encuentro (talla para un nuevo paso) cumplían los requisitos, pero se quedaron fuera al agotarse la dotación, como otras 13 solicitudes de la provincia.",
+"coverImage": "img/gloria/virgen-del-prado/01.jpg",
+"coverPos": "50% 30%",
+"images": []
+},
+{
+"id": 12,
+"date": "2026-12-05",
+"title": "La Hermandad de las Angustias presenta su nuevo cuerpo de capataces",
+"source": "Hermandad de las Angustias",
+"text": "La Hermandad de Nuestra Señora de las Angustias, con sede en la Parroquia de Santa María del Prado (La Merced), ha dado a conocer mediante un comunicado oficial el nuevo cuerpo de capataces que dirigirá el paso de su titular.\n\n**El nuevo equipo**\n- Miguel Carretero Blanco\n- José Luis Blanco Carrizo\n- Luis Manuel González Expósito\n- José Luis Albalate Dondarza\n- Ángel Carretero Díaz\n\nLa hermandad cierra su comunicado con una petición: «¡Que Nuestra Señora de las Angustias nos guíe siempre!».",
+"coverImage": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjb5C4IoMpQz7uJI3QlQLWER47QNxpcKcgc0o7Mif2WRGTEsSTRr9zUY4goUTeDrVPrI6dfHtR6NA9QGJNbCc-sFYjQJaCCQeoJAhuyP-H6bp6jmaBxRdJhtdJOG5eR9DGZE9k-MZ4x4ayqL8Bj998ULiGeFLwJoohl-Kg1cmj2CtB5HcamXN5ZQNfAioI/s1600/1...jpg",
+"coverPos": "50% 30%",
+"images": []
+},
+{
+"id": 11,
+"date": "2026-11-30",
+"title": "Los proyectos de Martín Aguirre: sala de exposiciones en el Guardapasos y abono para las tribunas",
+"source": "Onda Cero Ciudad Real",
+"text": "Recién llegado a la presidencia de la Asociación de Cofradías, **Emilio Martín Aguirre** ha desgranado en Onda Cero los proyectos con los que quiere trabajar en este mandato.\n\n**Escuchar a las hermandades.** Su primer paso es una ronda de reuniones con las 24 hermandades de la ciudad.\n\n**El Guardapasos.** Quiere arreglar el edificio y abrir en él una sala de exposiciones permanente.\n\n**Exposiciones.** La Asociación recupera las muestras cofrades. La primera, en febrero, llevará por título «La Semana Santa perdida».\n\n**Horarios.** Se insistirá en que se cumplan, sobre todo en la carrera oficial, un asunto que se tratará en el pleno de diciembre.\n\n**Tribunas.** Para 2028 se plantea un abono de sillas en las tribunas.\n\n**Cartel y guía.** También para 2028, el cartel se presentaría en enero, a tiempo para FITUR, y la guía en Cuaresma.\n\n**Grupos jóvenes.** Se celebrará el primer encuentro conjunto de los grupos jóvenes de las hermandades.\n\n**Interés Turístico Internacional.** Sigue siendo el gran objetivo del mandato.\n\nEl Magno Pregón de 2027 será el 5 de marzo y lo pronunciará **Carlos Lillo Talavera**.",
+"coverImage": "https://www.miciudadreal.es/wp-content/uploads/2026/11/Emilio-Martin-Aguirre.webp",
+"images": []
+},
+{
+"id": 10,
+"date": "2026-11-29",
+"title": "La Flagelación arropa a la Virgen de la Medalla Milagrosa en su procesión",
+"source": "MiCiudadReal",
+"text": "La Cofradía de la Flagelación participó el viernes 27 de noviembre en la tercera procesión anual de la Virgen de la Medalla Milagrosa, que salió hacia las 10:00 h del Colegio de San José.\n\nAdemás de acompañar a la Virgen, la cofradía colaboró cediendo parte de su patrimonio para el cortejo:\n- La cruz de guía.\n- Los ciriales de cabeza.\n- Varios incensarios.\n- El llamador del paso de la Virgen.",
+"coverImage": "img/milagrosa-procesion-2026.jpg",
+"coverPos": "50% 30%",
+"images": [
+"https://res.cloudinary.com/dzonbpspb/image/upload/v1772405064/IMG_8937_hdtstx.jpg"
+]
+},
+{
+"id": 9,
+"date": "2026-11-27",
+"title": "Cartel, exposición y pregón: el calendario de la Asociación hacia la Semana Santa 2027",
+"source": "MiCiudadReal · SS Ciudad Real",
+"eventos": [
+132,
+133,
+134
+],
+"text": "La Asociación de Cofradías celebró el 26 de noviembre su pleno, en el que juró su cargo y tomó posesión **Emilio Martín Aguirre** como presidente junto a su Comisión Permanente. En él se repasaron las cuentas y se fijó el calendario de actividades hacia la Semana Santa de 2027.\n\n**Las tres grandes citas**\n- **20 de febrero:** presentación del cartel, la guía y el programa de mano.\n- **23 de febrero:** inauguración de la exposición de Semana Santa.\n- **5 de marzo:** Magno Pregón, a cargo de **Carlos Lillo Talavera**.\n\nLas tres ya están en la agenda de la web, desde donde se pueden añadir al calendario del móvil. Horas y lugares, por confirmar.\n\n**El resto del calendario**\n- 21 de diciembre: pleno de aprobación de horarios y recorridos.\n- 27 de diciembre: Patrón de la Juventud Cofrade.\n- 10 de febrero, Miércoles de Ceniza: rueda de prensa y presentación del programa de actividades.\n- 9 de marzo: pleno preparatorio de la Semana Santa.\n- 6 de mayo: pleno para analizar la Semana Santa.\n- 13 de mayo: pleno extraordinario para presentar los nuevos estatutos y reglamentos.\n\n**Nombramientos.** El presidente nombró como cargos de confianza a José Luis Serrano Herrera, capataz del paso del Resucitado; Esteban Ruiz Moral, capataz de la Virgen de la Alegría, y Pilar Cervantes Tera, camarera de la Virgen de la Alegría. También informó del acuerdo firmado con la Agrupación Musical Santo Tomás de Villanueva.",
+"coverImage": "img/pregon-2027.jpg",
+"coverPos": "50% 35%",
+"images": ["img/exposicion-2027.jpg", "img/cartel-2026.jpg"]
+},
+{
 "id": 8,
 "date": "2026-11-06",
 "title": "El obispo ratifica a Emilio Martín Aguirre como presidente de la Asociación de Cofradías",
@@ -53,6 +109,9 @@ const LEYENDA_CALENDARIO = [
 { type: 'procesion', color: 'bg-[#D4AF37]', label: 'Procesiones' }
 ];
 const EVENTOS = [
+{"id": 132, "typeOne": "Acto", "date": "2027-02-20", "title": "Presentación del cartel, la guía y el programa de mano", "sub": "Semana Santa 2027", "type": "concierto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "La Asociación de Cofradías presenta el cartel oficial, la guía y el programa de mano de la Semana Santa de Ciudad Real 2027.\n\nHora y lugar, por confirmar.", "image": "img/cartel-2026.jpg", "imagePos": "50% 30%", "credit": "Cartel de la Semana Santa 2026"},
+{"id": 133, "typeOne": "Acto", "date": "2027-02-23", "title": "Inauguración de la exposición de Semana Santa", "type": "concierto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "La Asociación de Cofradías inaugura la exposición de Semana Santa de 2027.\n\nHora y lugar, por confirmar.", "image": "img/exposicion-2027.jpg", "imagePos": "50% 45%"},
+{"id": 134, "typeOne": "Acto", "date": "2027-03-05", "title": "Magno Pregón de la Semana Santa 2027", "type": "concierto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "Magno Pregón de la Semana Santa de Ciudad Real 2027, a cargo de Carlos Lillo Talavera.\n\nHora y lugar, por confirmar.", "image": "img/pregon-2027.jpg", "imagePos": "50% 35%"},
 {"id": 112, "date": "2026-11-22", "title": "Besapiés al Santísimo Cristo de la Luz", "type": "besamanos", "timeTxt": "Hora por confirmar", "location": "Convento del Carmen (Carmelitas Descalzas)", "hermandad": "Hermandad del Carmen", "gloria": "carmen", "image": "img/portada-cristo-rey.jpg", "imagePos": "45% 38%", "desc": "Con motivo de la Solemnidad de Cristo Rey."},
 {"id": 110, "date": "2026-11-22", "title": "Solemnidad de Jesucristo, Rey del Universo", "type": "festividad", "quiet": true, "big": true, "celebran": [{"herm": "Palmas", "sub": "Nuestro Padre Jesús de la Humildad"}, {"gloria": "carmen", "sub": "Santísimo Cristo de la Luz"}], "icon": "cristoRey", "image": "img/portada-cristo-rey.jpg", "thumb": "img/cristo-rey-cara.jpg", "imagePos": "45% 40%"},
 {"id": 111, "date": "2026-11-27", "title": "Virgen de la Medalla Milagrosa", "type": "festividad", "quiet": true, "big": true, "icon": "medalla", "image": "img/portada-milagrosa.jpg", "thumb": "img/milagrosa-cara.jpg", "imagePos": "50% 24%"},
