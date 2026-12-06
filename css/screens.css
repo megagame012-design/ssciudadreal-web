@@ -1499,3 +1499,37 @@ svg.inline{display:inline-block;vertical-align:-3px}
 @media(hover:hover) and (pointer:fine){.cas-app:hover{background:var(--cell-3)}}
 .cas-note{margin:10px 0 0;font-size:var(--t-caption);color:var(--label-3);opacity:0;transition:opacity .4s}
 .cas.has-started .cas-note{opacity:1}
+
+/* ---------- Hoy · fondo vivo ----------
+   Debajo de la portada: la foto se funde con la página (sin corte) y unas luces muy suaves
+   se mueven despacio, con el color del tiempo litúrgico (amb-*). Solo transform: no cuesta. */
+.h-body{position:relative;isolation:isolate;overflow:clip;
+  --a1:#D4AF37;--a2:#B8652E;--ao:.3}
+.h-body::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:260px;pointer-events:none;
+  background:linear-gradient(180deg,#0A0908 0%,rgba(10,9,8,.82) 22%,rgba(10,9,8,.42) 52%,rgba(10,9,8,.12) 78%,rgba(10,9,8,0) 100%)}
+.h-amb{position:absolute;z-index:-2;inset:0;pointer-events:none;overflow:clip}
+.h-amb i{position:absolute;width:min(760px,150vw);aspect-ratio:1;border-radius:50%;opacity:var(--ao);
+  background:radial-gradient(closest-side,var(--c) 0%,color-mix(in srgb,var(--c) 45%,transparent) 38%,transparent 100%);
+  will-change:transform;animation:h-drift 34s ease-in-out infinite alternate}
+.h-amb i:nth-child(1){--c:var(--a1);top:-6%;left:-45%;animation-duration:31s}
+.h-amb i:nth-child(2){--c:var(--a2);top:24%;right:-55%;animation-duration:39s;animation-delay:-12s}
+.h-amb i:nth-child(3){--c:var(--a1);top:52%;left:-50%;animation-duration:43s;animation-delay:-20s}
+.h-amb i:nth-child(4){--c:var(--a2);top:78%;right:-45%;animation-duration:36s;animation-delay:-7s}
+@keyframes h-drift{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(12%,-6%,0) scale(1.12)}
+  100%{transform:translate3d(-8%,8%,0) scale(.94)}}
+/* Grano muy fino para que el fondo no sea plano */
+.h-amb::after{content:"";position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Tiempos litúrgicos */
+.amb-adviento{--a1:#7B4BB0;--a2:#D4AF37}
+.amb-navidad{--a1:#E3C66B;--a2:#F3D9A4}
+.amb-cuaresma{--a1:#6A3D9A;--a2:#9A6A3A}
+.amb-pasion{--a1:#9C2433;--a2:#D4AF37}
+.amb-pascua{--a1:#E3C66B;--a2:#F6E7B0}
+:root[data-theme="light"] .h-body{--ao:.42}
+:root[data-theme="light"] .h-amb::after{opacity:.07;mix-blend-mode:multiply}
+@media (min-width:1024px){.h-amb i{width:min(980px,70vw)}.h-amb i:nth-child(odd){left:-18%}.h-amb i:nth-child(even){right:-18%}}
+@media (prefers-reduced-motion:reduce){.h-amb i{animation:none}}
+html.reduce-motion .h-amb i{animation:none}

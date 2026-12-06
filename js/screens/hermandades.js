@@ -63,7 +63,7 @@ function firstJornada(){
 }
 
 register('/hermandades', 'hermandades', () => {
-  let cur = firstJornada(), q = '', tipo = store.get('sscr-herm-tipo') === 'gloria' ? 'gloria' : 'penitencia';
+  let cur = firstJornada(), q = '', tipo = 'penitencia';   // siempre se abre en Penitencia
   const content = `${searchBar('Buscar hermandad, titular o sede', 'herm')}
     <div class="seg-wrap herm-seg">${segmented([['penitencia', 'Penitencia'], ['gloria', 'Gloria']], tipo, { glass:true, label:'Tipo de hermandad' })}</div>
     <div class="jtabs-wrap"${tipo === 'gloria' ? ' hidden' : ''}>${jtabs(cur)}</div>
@@ -76,7 +76,7 @@ register('/hermandades', 'hermandades', () => {
     wireSearch(s.el, v => { q = v; show(false); });
     s.el.addEventListener('click', e => {
       const sg = e.target.closest('[data-seg]');
-      if (sg) { tipo = sg.dataset.seg; store.set('sscr-herm-tipo', tipo); moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
+      if (sg) { tipo = sg.dataset.seg; moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
       const t = e.target.closest('[data-jornada]'); if (!t) return;
       cur = t.dataset.jornada; $$('.jtab', s.el).forEach(b => b.setAttribute('aria-selected', b === t));
       t.scrollIntoView({ inline:'center', block:'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

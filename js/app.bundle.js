@@ -2678,6 +2678,9 @@ register('/hoy', 'hoy', () => {
   const xmas = md >= '12-01' || md <= '01-06';
   const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
   const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
+  // Fondo vivo de la portada: luces que se mueven despacio, con el color del tiempo litúrgico
+  const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46)), ramos = toISO(addDays(pas, -7)), pasc = toISO(pas), pente = toISO(addDays(pas, 49));
+  const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
   // Casete: la marcha del día (data/marchas.js)
   const marcha = marchaHoy();
   const content = `
@@ -2697,6 +2700,8 @@ register('/hoy', 'hoy', () => {
         </div>
       </div>
     </header>
+    <div class="h-body amb-${amb}">
+    <div class="h-amb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="h-page">
       ${memorial}
       <div class="h-cols">
@@ -2719,7 +2724,8 @@ register('/hoy', 'hoy', () => {
       <div class="tb-head"><div><p class="h-over">Hermandades</p><h2 class="h-title" id="jj-t">Jornada a jornada</h2></div><button type="button" class="h-link" data-go="/hermandades">Ver todas</button></div>
       <div class="cband cband-today" role="group" aria-label="Fotos de las hermandades. Toca una para abrir su ficha"></div>
     </section>
-    <p class="home-foot">Fiesta de Interés Turístico Nacional<br>Fotografías de hermandades: Laura Arroyo · Objetivo Cofrade</p>`;
+    <p class="home-foot">Fiesta de Interés Turístico Nacional<br>Fotografías de hermandades: Laura Arroyo · Objetivo Cofrade</p>
+    </div>`;
 
   const timers = [];
   return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {
@@ -3252,7 +3258,7 @@ function firstJornada(){
 }
 
 register('/hermandades', 'hermandades', () => {
-  let cur = firstJornada(), q = '', tipo = store.get('sscr-herm-tipo') === 'gloria' ? 'gloria' : 'penitencia';
+  let cur = firstJornada(), q = '', tipo = 'penitencia';   // siempre se abre en Penitencia
   const content = `${searchBar('Buscar hermandad, titular o sede', 'herm')}
     <div class="seg-wrap herm-seg">${segmented([['penitencia', 'Penitencia'], ['gloria', 'Gloria']], tipo, { glass:true, label:'Tipo de hermandad' })}</div>
     <div class="jtabs-wrap"${tipo === 'gloria' ? ' hidden' : ''}>${jtabs(cur)}</div>
@@ -3265,7 +3271,7 @@ register('/hermandades', 'hermandades', () => {
     wireSearch(s.el, v => { q = v; show(false); });
     s.el.addEventListener('click', e => {
       const sg = e.target.closest('[data-seg]');
-      if (sg) { tipo = sg.dataset.seg; store.set('sscr-herm-tipo', tipo); moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
+      if (sg) { tipo = sg.dataset.seg; moveSeg(sg.parentElement, tipo); show(); if (tipo === 'penitencia') requestAnimationFrame(() => { const a = $('.jtab[aria-selected=true]', s.el); if (a) a.scrollIntoView({ inline:'center', block:'nearest' }); }); return; }
       const t = e.target.closest('[data-jornada]'); if (!t) return;
       cur = t.dataset.jornada; $$('.jtab', s.el).forEach(b => b.setAttribute('aria-selected', b === t));
       t.scrollIntoView({ inline:'center', block:'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
