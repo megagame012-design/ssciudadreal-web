@@ -15,7 +15,7 @@ const DEFAULTS = {
   reduceMotion: false,
   hermandad: null,          // "jornada|indice"
   pinned: [],               // fotos fijadas (url)
-  reminders: { procesion:false, traslado:false, culto:false, besamanos:false, concierto:false, mia:false },
+  reminders: { procesion:false, traslado:false, culto:false, besamanos:false, concierto:false, acto:false, mia:false },
   offlinePhotos: false,
   collections: ['fijadas','hermandades','jornadas'],
   onboarded: false
@@ -2917,7 +2917,7 @@ function monthScreen(y, m, selISO, openId){
   const label = k => { const [yy, mm] = k.split('-').map(Number); return { name: cap(MONTHS[mm - 1]), y: yy }; };
   const shift = (k, n) => { const [yy, mm] = k.split('-').map(Number); const d = new Date(yy, mm - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const head = k => { const l = label(k), c = monthCount(k); return `<button type="button" class="ag-arrow" data-shift="-1" aria-label="Mes anterior">${icon('chevL', 22)}</button>
-    <div class="ag-mtitle" aria-live="polite"><h1 class="t-large">${l.name}</h1><span>${l.y}${c ? ` · ${plural(c, 'culto', 'cultos')}` : ''}</span></div>
+    <div class="ag-mtitle" aria-live="polite"><h1 class="t-large">${l.name}</h1><span>${l.y}${c ? ` · ${plural(c, 'cita', 'citas')}` : ''}</span></div>
     <button type="button" class="ag-arrow" data-shift="1" aria-label="Mes siguiente">${icon('chevR', 22)}</button>`; };
   const content = `<div class="ag-mhead">${head(key)}</div>
     <div class="wd-row" aria-hidden="true">${WD.map(d => `<span>${d}</span>`).join('')}</div>
@@ -3754,20 +3754,44 @@ register('/noticias', 'noticias', () => {
   const featured = rest.filter(n => n.destacada);
   const others = rest.filter(n => !n.destacada);
   const now = others.filter(n => ageDays(n) <= 21), old = others.filter(n => ageDays(n) > 21);
+  const secs = [...new Set(all.map(sec))];
   const content = `
     <div class="np">
       <header class="np-mast">
-        <span class="np-mast-rule"></span>
-        <p class="np-mast-line"><span>${esc(fmtLong(TODAY))}</span><span class="np-dot">◆</span><span>Ciudad Real</span><span class="np-dot">◆</span><span>${all.length} noticias</span></p>
-        <span class="np-mast-rule"></span>
+        <div class="np-mast-band">
+          <div class="np-mast-id"><b>Actualidad cofrade</b><span>Ciudad Real</span></div>
+          <span class="np-mast-date">${(d => d ? `<b class="tnum">${d.d}</b><i>${d.m} ${d.y}</i>` : '')(dparts(TODAY))}</span>
+        </div>
+        <label class="np-search">${icon('search', 18)}<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar noticias, hermandades, actos…" aria-label="Buscar noticias"><button type="button" class="np-search-x" hidden aria-label="Borrar búsqueda">${icon('x', 14)}</button></label>
+        <nav class="np-secs" aria-label="Secciones">${['Todas', ...secs].map((x, i) => `<button type="button" class="np-sec-chip${i ? '' : ' on'}" data-sec="${i ? esc(x) : ''}">${esc(x)}</button>`).join('')}</nav>
       </header>
+      <div class="np-results" hidden aria-live="polite"></div>
+      <div class="np-main">
       ${leadStory(first, true)}
       ${featured.map(n => leadStory(n, false)).join('')}
       ${now.length ? `<section class="np-sec"><h2 class="np-h"><span>Actualidad</span></h2><div class="np-cols">${now.map(item).join('')}</div></section>` : ''}
       ${old.length ? `<section class="np-sec"><h2 class="np-h"><span>Noticias anteriores</span></h2><div class="np-arch">${old.map(archRow).join('')}</div></section>` : ''}
+      </div>
       <p class="np-foot">Fuentes citadas en cada noticia · Redacción SS Ciudad Real</p>
     </div>`;
   return screen({ title:'Noticias', titleAside: profileBtn(), grouped:true, content, setup: s => {
+    // Buscador y secciones: filtran todas las noticias; sin filtro se ve la portada
+    const inp = $('.np-search input', s.el), x = $('.np-search-x', s.el), res = $('.np-results', s.el), main = $('.np-main', s.el);
+    let cur = '';
+    const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const run = () => {
+      const q = norm(inp.value.trim()); x.hidden = !inp.value;
+      if (!q && !cur) { res.hidden = true; main.hidden = false; return; }
+      const words = q.split(/\s+/).filter(Boolean);
+      const hits = all.filter(n => (!cur || sec(n) === cur) && words.every(w => norm(`${n.title} ${plain(n.text)} ${sec(n)} ${n.source || ''}`).includes(w)));
+      main.hidden = true; res.hidden = false;
+      res.innerHTML = `<h2 class="np-h"><span>${cur && !q ? esc(cur) : 'Resultados'}</span></h2><p class="np-res-n">${hits.length === 1 ? '1 noticia' : `${hits.length} noticias`}</p>`
+        + (hits.length ? `<div class="np-arch">${hits.map(archRow).join('')}</div>` : `<p class="np-res-empty">No hay noticias que coincidan con «${esc(inp.value.trim())}».</p>`);
+    };
+    inp.addEventListener('input', run);
+    x.addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+    s.el.addEventListener('click', e => { const c = e.target.closest('.np-sec-chip'); if (!c) return;
+      cur = c.dataset.sec; s.el.querySelectorAll('.np-sec-chip').forEach(b => b.classList.toggle('on', b === c)); run(); });
     longPress(s.el, '[data-news]', el => { const n = NOTICIAS.find(x => x.id === +el.dataset.news); return n ? [
       { label:'Leer', icon:'newspaper', run: () => navigate(`/noticias/${n.id}`) },
       { label:'Compartir', icon:'share', run: () => share(n.title, `${location.origin}/noticias/${n.id}`, toast) }] : []; });
@@ -3778,7 +3802,7 @@ register('/noticias', 'noticias', () => {
    · «**Título**» solo en un párrafo  → ladillo
    · «**Clave.** texto»               → punto clave (se agrupan los seguidos)
    · lista «- **Fecha:** texto»       → filas con la clave a la izquierda
-   · lista normal                     → lista con rombos
+   · lista normal                     → lista con puntos
    · «"cita"»                         → cita destacada                       */
 function body(ps){
   let out = '', pts = [];
@@ -3847,7 +3871,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
         </div>
       </header>
       <div class="ar-grid">
-        <div class="ar-body article selectable">${body(ps.slice(1))}<p class="ar-end" aria-hidden="true">◆</p></div>
+        <div class="ar-body article selectable">${body(ps.slice(1))}</div>
         ${evs.length ? `<aside class="ar-side np-rev"><h2 class="ar-side-h">En la agenda</h2><div class="ar-tks">${evs.map(ticket).join('')}</div><p class="ar-side-note">Toca un acto para verlo y añadirlo a tu calendario.</p></aside>` : ''}
       </div>
       ${imgs.length ? `<section class="ar-gal np-rev"><h2 class="ar-sec-h"><span>Imágenes</span></h2><div class="ar-gal-strip">${imgs.map((u, k) => `<button type="button" class="ar-gal-ph ph" data-nph="${k}" aria-label="Imagen ${k + 1}">${img(u, 900, { ws:[480, 900] , sizes:'(min-width:760px) 420px, 80vw' })}</button>`).join('')}</div></section>` : ''}

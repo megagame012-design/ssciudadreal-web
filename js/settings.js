@@ -10,7 +10,7 @@ const DEFAULTS = {
   reduceMotion: false,
   hermandad: null,          // "jornada|indice"
   pinned: [],               // fotos fijadas (url)
-  reminders: { procesion:false, traslado:false, culto:false, besamanos:false, concierto:false, mia:false },
+  reminders: { procesion:false, traslado:false, culto:false, besamanos:false, concierto:false, acto:false, mia:false },
   offlinePhotos: false,
   collections: ['fijadas','hermandades','jornadas'],
   onboarded: false

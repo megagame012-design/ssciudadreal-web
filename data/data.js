@@ -112,16 +112,17 @@ const NOTICIAS = [
 }
 ];
 const LEYENDA_CALENDARIO = [
-{ type: 'concierto', color: 'bg-yellow-500', label: 'Conciertos / Actos' },
-{ type: 'culto', color: 'bg-purple-600', label: 'Triduos / Cultos' },
+{ type: 'concierto', color: 'bg-yellow-500', label: 'Conciertos' },
+{ type: 'acto', color: 'bg-teal-500', label: 'Actos' },
+{ type: 'culto', color: 'bg-purple-600', label: 'Cultos' },
 { type: 'besamanos', color: 'bg-red-600', label: 'Besamanos / Besapiés' },
 { type: 'traslado', color: 'bg-blue-500', label: 'Traslados' },
 { type: 'procesion', color: 'bg-[#D4AF37]', label: 'Procesiones' }
 ];
 const EVENTOS = [
-{"id": 132, "typeOne": "Acto", "date": "2027-02-20", "title": "Presentación del cartel, la guía y el programa de mano", "sub": "Semana Santa 2027", "type": "concierto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "La Asociación de Cofradías presenta el cartel oficial, la guía y el programa de mano de la Semana Santa de Ciudad Real 2027.\n\nHora y lugar, por confirmar.", "image": "img/cartel-2026.jpg", "imagePos": "50% 30%", "credit": "Cartel de la Semana Santa 2026"},
-{"id": 133, "typeOne": "Acto", "date": "2027-02-23", "title": "Inauguración de la exposición de Semana Santa", "type": "concierto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "La Asociación de Cofradías inaugura la exposición de Semana Santa de 2027.\n\nHora y lugar, por confirmar.", "image": "img/exposicion-2027.jpg", "imagePos": "50% 45%"},
-{"id": 134, "typeOne": "Acto", "date": "2027-03-05", "title": "Magno Pregón de la Semana Santa 2027", "type": "concierto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "Magno Pregón de la Semana Santa de Ciudad Real 2027, a cargo de Carlos Lillo Talavera.\n\nHora y lugar, por confirmar.", "image": "img/pregon-2027.jpg", "imagePos": "50% 35%"},
+{"id": 132, "date": "2027-02-20", "title": "Presentación del cartel, la guía y el programa de mano", "sub": "Semana Santa 2027", "type": "acto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "La Asociación de Cofradías presenta el cartel oficial, la guía y el programa de mano de la Semana Santa de Ciudad Real 2027.\n\nHora y lugar, por confirmar.", "image": "img/cartel-2026.jpg", "imagePos": "50% 30%", "credit": "Cartel de la Semana Santa 2026"},
+{"id": 133, "date": "2027-02-23", "title": "Inauguración de la exposición de Semana Santa", "type": "acto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "La Asociación de Cofradías inaugura la exposición de Semana Santa de 2027.\n\nHora y lugar, por confirmar.", "image": "img/exposicion-2027.jpg", "imagePos": "50% 45%"},
+{"id": 134, "date": "2027-03-05", "title": "Magno Pregón de la Semana Santa 2027", "type": "acto", "timeTxt": "Hora por confirmar", "hermandad": "Asociación de Cofradías de Semana Santa de Ciudad Real", "desc": "Magno Pregón de la Semana Santa de Ciudad Real 2027, a cargo de Carlos Lillo Talavera.\n\nHora y lugar, por confirmar.", "image": "img/pregon-2027.jpg", "imagePos": "50% 35%"},
 {"id": 112, "date": "2026-11-22", "title": "Besapiés al Santísimo Cristo de la Luz", "type": "besamanos", "timeTxt": "Hora por confirmar", "location": "Convento del Carmen (Carmelitas Descalzas)", "hermandad": "Hermandad del Carmen", "gloria": "carmen", "image": "img/portada-cristo-rey.jpg", "imagePos": "45% 38%", "desc": "Con motivo de la Solemnidad de Cristo Rey."},
 {"id": 110, "date": "2026-11-22", "title": "Solemnidad de Jesucristo, Rey del Universo", "type": "festividad", "quiet": true, "big": true, "celebran": [{"herm": "Palmas", "sub": "Nuestro Padre Jesús de la Humildad"}, {"gloria": "carmen", "sub": "Santísimo Cristo de la Luz"}], "icon": "cristoRey", "image": "img/portada-cristo-rey.jpg", "thumb": "img/cristo-rey-cara.jpg", "imagePos": "45% 40%"},
 {"id": 111, "date": "2026-11-27", "title": "Virgen de la Medalla Milagrosa", "type": "festividad", "quiet": true, "big": true, "icon": "medalla", "image": "img/portada-milagrosa.jpg", "thumb": "img/milagrosa-cara.jpg", "imagePos": "50% 24%"},
@@ -224,9 +225,10 @@ const COMUNIDAD_COFRADE = [
 const TYPES = [
   { id:'procesion', label:'Procesiones', one:'Procesión', color:'var(--t-procesion)', shape:'cross' },
   { id:'traslado', label:'Traslados', one:'Traslado', color:'var(--t-traslado)', shape:'square' },
-  { id:'culto', label:'Triduos y cultos', one:'Culto', color:'var(--t-culto)', shape:'circle' },
+  { id:'culto', label:'Cultos', one:'Culto', color:'var(--t-culto)', shape:'circle' },
   { id:'besamanos', label:'Besamanos y besapiés', one:'Besamanos', color:'var(--t-besamanos)', shape:'diamond' },
-  { id:'concierto', label:'Conciertos y actos', one:'Concierto', color:'var(--t-concierto)', shape:'triangle' },
+  { id:'concierto', label:'Conciertos', one:'Concierto', color:'var(--t-concierto)', shape:'triangle' },
+  { id:'acto', label:'Actos', one:'Acto', color:'var(--t-acto)', shape:'ring' },
   { id:'festividad', label:'Festividades', one:'Festividad', color:'var(--t-festividad)', shape:'star', noRem:true }
 ];
 
