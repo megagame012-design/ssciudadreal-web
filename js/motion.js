@@ -13,7 +13,7 @@ import { prefs } from './settings.js';
 
 const root = document.documentElement;
 const reduce = () => prefs.motionOff;
-const REVEAL = '.h-card,.album-card,.news-card,.news-feature,.ag-card,.tcard,.h-feature,.hf-sec,.hf-tit,.ifc,.ev-about,.lib-card,.section';
+const REVEAL = '.h-card,.album-card,.news-card,.news-feature,.ag-card,.tcard,.h-feature,.hf-sec,.hf-tit,.ifc,.ev-about,.lib-card,.section,.np-rev';
 
 export function startMotion(){
   // 1 · Apertura: solo la primera vez en cada visita y solo si se abre en Hoy

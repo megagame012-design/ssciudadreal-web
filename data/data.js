@@ -10,6 +10,7 @@ const IMG_FERIA_DOM = "img/feria-domingo.webp";
 const NOTICIAS = [
 {
 "id": 13,
+"seccion": "Patrimonio",
 "date": "2026-12-06",
 "title": "Así reparte la Diputación sus ayudas entre las hermandades de la capital",
 "source": "Diputación de Ciudad Real · SS Ciudad Real",
@@ -20,6 +21,7 @@ const NOTICIAS = [
 },
 {
 "id": 12,
+"seccion": "Hermandades",
 "date": "2026-12-05",
 "title": "La Hermandad de las Angustias presenta su nuevo cuerpo de capataces",
 "source": "Hermandad de las Angustias",
@@ -30,6 +32,7 @@ const NOTICIAS = [
 },
 {
 "id": 11,
+"seccion": "Asociación de Cofradías",
 "date": "2026-11-30",
 "title": "Los proyectos de Martín Aguirre: sala de exposiciones en el Guardapasos y abono para las tribunas",
 "source": "Onda Cero Ciudad Real",
@@ -39,6 +42,7 @@ const NOTICIAS = [
 },
 {
 "id": 10,
+"seccion": "Hermandades",
 "date": "2026-11-29",
 "title": "La Flagelación arropa a la Virgen de la Medalla Milagrosa en su procesión",
 "source": "MiCiudadReal",
@@ -51,7 +55,9 @@ const NOTICIAS = [
 },
 {
 "id": 9,
+"seccion": "Asociación de Cofradías",
 "date": "2026-11-27",
+"destacada": true,
 "title": "Cartel, exposición y pregón: el calendario de la Asociación hacia la Semana Santa 2027",
 "source": "MiCiudadReal · SS Ciudad Real",
 "eventos": [
@@ -66,6 +72,7 @@ const NOTICIAS = [
 },
 {
 "id": 8,
+"seccion": "Asociación de Cofradías",
 "date": "2026-11-06",
 "title": "El obispo ratifica a Emilio Martín Aguirre como presidente de la Asociación de Cofradías",
 "source": "Lanza Digital · SS Ciudad Real",
@@ -75,6 +82,7 @@ const NOTICIAS = [
 },
 {
 "id": 1,
+"seccion": "Música",
 "date": "2026-10",
 "title": "El Santo Descendimiento llevará a la Banda Coronación de Espinas de Córdoba",
 "source": "Hermandad del Santo Descendimiento",
@@ -84,6 +92,7 @@ const NOTICIAS = [
 },
 {
 "id": 4,
+"seccion": "Patrimonio",
 "date": "2026-09-16",
 "title": "Dos millones de la Diputación para conservar el patrimonio de las hermandades",
 "source": "Lanza Digital",
@@ -93,6 +102,7 @@ const NOTICIAS = [
 },
 {
 "id": 5,
+"seccion": "Asociación de Cofradías",
 "date": "2026-08-08",
 "title": "La nueva Comisión Permanente aspira a la declaración de Interés Turístico Internacional",
 "source": "Lanza Digital",
