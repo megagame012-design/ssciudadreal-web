@@ -349,5 +349,18 @@ const ENSAYOS = [
       { t:'ensayo', n:2, f:'2027-03-05', h:'21:00', l:GUARDAPASOS },
       { t:'muda', f:'2027-03-13', h:'', hTxt:'Hora por determinar', l:'Catedral' },
       { t:'retranqueo', f:'2027-03-15', h:'21:00', l:'Catedral' },
-      { t:'desarma', f:'2027-03-30', h:'21:00', l:'Catedral' } ] }
+      { t:'desarma', f:'2027-03-30', h:'21:00', l:'Catedral' } ] },
+  { id:'caridad', paso:'Santísimo Cristo de la Caridad', herm:'Caridad', foto:'img/ensayos-caridad.jpg', foco:'60% 52%', zoom:2,   // foto de Laura Arroyo (la eligió el usuario)
+    notas:[],
+    citas:[
+      { t:'iguala', f:'2027-01-09', h:'19:00', l:'Casa Hermandad', dir:'C/ San Antonio, 8B', titulo:'Igualá y convivencia' },
+      { t:'ensayo', n:1, f:'2027-02-19', h:'21:00', l:GUARDAPASOS },
+      { t:'ensayo', n:2, f:'2027-03-13', h:'16:00', l:GUARDAPASOS },
+      { t:'retranqueo', f:'2027-03-17', h:'20:30', l:GUARDAPASOS } ] },
+  { id:'resucitado', paso:'Jesús Resucitado', herm:'Resucitado', foto:'img/ensayos-resucitado.jpg', foco:'48% 41%', zoom:2, calzado:'blanco',   // foto de Laura Arroyo (la eligió el usuario)
+    notas:['Calzado blanco de salida'],
+    citas:[
+      { t:'iguala', f:'2027-01-30', h:'16:00', l:GUARDAPASOS },
+      { t:'ensayo', f:'2027-02-20', h:'16:00', l:GUARDAPASOS },
+      { t:'muda', f:'2027-03-13', h:'16:00', l:GUARDAPASOS } ] }
 ];
