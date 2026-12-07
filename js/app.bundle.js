@@ -2699,6 +2699,14 @@ register('/hoy', 'hoy', () => {
   // Fondo vivo de la portada: luces que se mueven despacio, con el color del tiempo litúrgico
   const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46)), ramos = toISO(addDays(pas, -7)), pasc = toISO(pas), pente = toISO(addDays(pas, 49));
   const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
+  // Novedad: la sección Cambios (Fototeca), mientras dura la Navidad. Abanico de arcos con las imágenes ya publicadas
+  const camL = typeof CAMBIOS !== 'undefined' ? CAMBIOS.filter(c => c.tiempo === 'adviento-2026') : [];
+  const camF = camL.slice(0, 5), camMid = (camF.length - 1) / 2;
+  const nuevoCambios = xmas && camL.length ? `<button type="button" class="hh-new" data-go="/fototeca/cambios" aria-label="Novedad en la Fototeca: Cambios de Adviento, ${camL.length} imágenes">
+      <span class="hh-new-fan" aria-hidden="true" style="--n:${camF.length}">${camF.map((c, k) => `<span class="ph" style="--d:${Math.abs(k - camMid)};z-index:${10 - Math.round(Math.abs(k - camMid) * 2)}">${img(c.mosaico || c.fotos[0], 160, { pos:(c.mosaico && c.mosaicoPos) || c.encuadre || '50% 30%' })}</span>`).join('')}</span>
+      <span class="hh-new-tx"><small>Novedad</small><b>Cambios</b><span>Adviento · ${camL.length} ${camL.length === 1 ? 'imagen' : 'imágenes'}</span></span>
+      <span class="hh-new-go" aria-hidden="true">${icon('chevR', 16)}</span>
+    </button>` : '';
   // Casete: la marcha del día (data/marchas.js)
   const marcha = marchaHoy();
   const content = `
@@ -2715,6 +2723,7 @@ register('/hoy', 'hoy', () => {
         <p class="hh-quote">La idea no es grabar, es sentir.</p>
         ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
         ${xmas && toXmas > 0 ? `<p class="hh-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
+        ${nuevoCambios}
         </div>
       </div>
     </header>
