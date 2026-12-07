@@ -57,12 +57,12 @@ export function openViewer(items, index = 0, sourceEl = null){
     const al = it.album;
     im.alt = al ? `${al.titulo}, ${al.fecha}` : it.herm ? `Foto de ${it.herm.name}` : 'Foto';
     $('.vw-title b', layer).textContent = al ? al.titulo : it.herm ? it.herm.name : 'Foto';
-    $('.vw-title span', layer).textContent = al ? new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }) : it.herm ? titleCase(it.herm.j) : `${i + 1} de ${items.length}`;
+    $('.vw-title span', layer).textContent = al ? al.sub || new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }) : it.herm ? titleCase(it.herm.j) : `${i + 1} de ${items.length}`;
     $$('.vw-th', strip).forEach((t, n) => t.classList.toggle('on', n === i));
     const cur = $(`.vw-th[data-k="${i}"]`, strip); if (cur) cur.scrollIntoView({ inline:'center', block:'nearest', behavior: anim ? 'smooth' : 'auto' });
     $('[data-vw=pin]', layer).classList.toggle('is-on', prefs.pinned.includes(it.url));
     $('.vw-info-body', layer).innerHTML = al ? `<h2 class="t-title2">${esc(al.titulo)}</h2><p class="c2 t-subhead">${esc(al.herm ? al.herm.name : al.hermandad || '')}</p>
-      <dl class="vw-meta"><div><dt>Fecha</dt><dd>${esc(new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</dd></div><div><dt>Tipo</dt><dd>${esc(al.tipo ? al.tipo.charAt(0).toUpperCase() + al.tipo.slice(1) : 'Culto')}</dd></div>${al.lugar ? `<div><dt>Lugar</dt><dd>${esc(al.lugar)}</dd></div>` : ''}<div><dt>Fotografía</dt><dd>SS Ciudad Real</dd></div></dl>
+      <dl class="vw-meta"><div><dt>Fecha</dt><dd>${esc(new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</dd></div><div><dt>Tipo</dt><dd>${esc(al.tipo ? al.tipo.charAt(0).toUpperCase() + al.tipo.slice(1) : 'Culto')}</dd></div>${al.lugar ? `<div><dt>Lugar</dt><dd>${esc(al.lugar)}</dd></div>` : ''}${al.foto === '' ? '' : `<div><dt>Fotografía</dt><dd>${esc(al.foto || 'SS Ciudad Real')}</dd></div>`}</dl>
       ${al.herm ? `<button type="button" class="btn btn-tinted btn-wide" data-go="/hermandades/${al.herm.id}">${icon('hermandades', 20)} Ver la hermandad</button>` : ''}` : `<h2 class="t-title3">${esc(it.herm ? it.herm.name : 'Foto')}</h2>
       ${it.herm ? `<p class="c2 t-subhead">${esc(it.herm.h.titulares || '')}</p>` : ''}
       <dl class="vw-meta">${it.herm ? `<div><dt>Jornada</dt><dd>${esc(titleCase(it.herm.j))}</dd></div><div><dt>Sede</dt><dd>${esc(it.herm.h.sede || '—')}</dd></div>` : ''}
@@ -120,7 +120,7 @@ export function openViewer(items, index = 0, sourceEl = null){
     if (b.dataset.k !== undefined) { setPhoto(+b.dataset.k, { anim:true }); return; }
     const a = b.dataset.vw;
     if (a === 'close') close();
-    if (a === 'share') { const it = items[i]; share(it.album ? it.album.titulo : it.herm ? it.herm.name : 'Foto', it.album ? `${location.origin}/fototeca/album/${it.album.id}` : it.herm ? `${location.origin}/hermandades/${it.herm.id}` : it.url, toast); }
+    if (a === 'share') { const it = items[i]; share(it.album ? it.album.titulo : it.herm ? it.herm.name : 'Foto', it.album ? `${location.origin}${it.album.link || `/fototeca/album/${it.album.id}`}` : it.herm ? `${location.origin}/hermandades/${it.herm.id}` : it.url, toast); }
     if (a === 'pin') { const u = items[i].url, on = prefs.pinned.includes(u); setPref('pinned', on ? prefs.pinned.filter(x => x !== u) : [u, ...prefs.pinned]); b.classList.toggle('is-on', !on); toast(on ? 'Quitada de Fijadas' : 'Añadida a Fijadas', 'star'); }
   });
   layer.addEventListener('keydown', e => {

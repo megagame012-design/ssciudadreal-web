@@ -4,7 +4,7 @@
    ===================================================================== */
 import { swap } from '../motion.js';
 import { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, typeName, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } from '../util.js';
-import { screen, register, navigate, topScreen } from '../router.js';
+import { screen, register, navigate, topScreen, back } from '../router.js';
 import { prefs } from '../settings.js';
 import { openSheet, toast, longPress } from '../ui.js';
 import { switchCell, section, searchBar, wireSearch, norm, profileBtn } from './common.js';
@@ -167,6 +167,7 @@ function monthScreen(y, m, selISO, openId){
       // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
       swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
       history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
+      { const ts = topScreen('agenda'); if (ts && /^\/agenda\/\d{4}-\d{2}$/.test(ts.path)) ts.path = `/agenda/${key}`; }  // la pila sigue a la URL
     };
     const pick = iso => {
       if (iso === sel) iso = null; sel = iso;
@@ -200,7 +201,7 @@ function monthScreen(y, m, selISO, openId){
     // Pellizcar para volver al año
     const pts = new Map(); let pin = null;
     body.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; pin = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
-    body.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pin && pts.size === 2) { const [a, b] = [...pts.values()]; if (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin < 0.7) { pin = null; pts.clear(); history.back(); } } });
+    body.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pin && pts.size === 2) { const [a, b] = [...pts.values()]; if (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin < 0.7) { pin = null; pts.clear(); back(); } } });
     const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pin = null; };
     body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up);
     if (sel) setTimeout(() => { const iso = sel; sel = null; pick(iso); }, 250);

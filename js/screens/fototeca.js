@@ -13,6 +13,7 @@ import { toast, longPress, segmented, moveSeg } from '../ui.js';
 import { Spring } from '../spring.js';
 import { openViewer } from './visor.js';
 import { profileBtn, cell, section } from './common.js';
+import { cambiosWidget } from './cambios.js';
 
 const COLS = [3, 5, 7];
 let cols = 3;
@@ -72,7 +73,7 @@ function collectionsHTML(){
 register('/fototeca', 'fototeca', () => {
   let mode = 'cultos';
   // Selector Cultos / Todas en la cabecera de la fototeca (fijo al bajar), no flotando sobre los álbumes
-  const content = `<div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
+  const content = `<div class="cb-widget-wrap">${cambiosWidget()}</div><div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
   let off = null;
   return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
     const lib = $('[data-lib]', s.el);

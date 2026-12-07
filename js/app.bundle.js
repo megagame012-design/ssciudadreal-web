@@ -651,6 +651,13 @@ function match(path){
   return null;
 }
 const activeTab = () => state.tab;
+/* Espejo del historial: cada entrada guarda su índice para saber qué hay justo detrás.
+   «Atrás» solo usa history.back() si la entrada anterior es de verdad la pantalla de debajo;
+   si no (historial desfasado tras cambiar de pestaña, enlaces entre galerías…), vuelve sin
+   tocar el historial. Así nunca se salta pantallas ni acaba en Hoy. */
+let hIdx = 0; const hPaths = [];
+function hPush(tab, path){ hIdx++; hPaths.length = hIdx; hPaths[hIdx] = path; history.pushState({ tab, i:hIdx }, '', toURL(path)); }
+function hReplace(tab, path){ hPaths[hIdx] = path; history.replaceState({ tab, i:hIdx }, '', toURL(path)); }
 const topScreen = (tab = state.tab) => { const s = state.tabs[tab].stack; return s[s.length - 1]; };
 
 /* ---------- Construcción de una pantalla ---------- */
@@ -709,14 +716,14 @@ function navigate(path, { replace = false, from = null, instant = false } = {}){
   if (m.tab !== state.tab) { switchTab(m.tab, { path:m.path }); return; }
   const stack = state.tabs[m.tab].stack;
   const idx = stack.findIndex(x => x.path === m.path);
-  if (idx > -1 && idx < stack.length - 1) { popTo(idx); history.pushState({ tab:m.tab }, '', toURL(m.path)); return; }
+  if (idx > -1 && idx < stack.length - 1) { popTo(idx); hPush(m.tab, m.path); return; }
   if (idx === stack.length - 1) return;
   if (replace && stack.length > 1) {
     const old = stack.pop(); const s = build(m, stack[stack.length - 1].title); if (!s) return;
-    stack.push(s); mount(m.tab, s); destroy(old); history.replaceState({ tab:m.tab }, '', toURL(m.path)); s.onShow && s.onShow(s); return;
+    stack.push(s); mount(m.tab, s); destroy(old); hReplace(m.tab, m.path); s.onShow && s.onShow(s); return;
   }
   push(m, { from, instant });
-  history.pushState({ tab:m.tab }, '', toURL(m.path));
+  hPush(m.tab, m.path);
 }
 
 const W = () => state.tabs[state.tab].view.clientWidth;
@@ -765,11 +772,16 @@ function popTo(idx){
 let backPending = 0;
 function back(){
   if (backPending > performance.now()) return;
-  if (state.tabs[state.tab].stack.length > 1) { backPending = performance.now() + 700; history.back(); }
+  const stack = state.tabs[state.tab].stack; if (stack.length < 2) return;
+  const under = stack[stack.length - 2];
+  if (hIdx > 0 && hPaths[hIdx - 1] === under.path) { backPending = performance.now() + 700; history.back(); return; }
+  // El historial no coincide con la pila: se vuelve igual, y la URL pasa a la de la pantalla de debajo
+  backPending = performance.now() + 450; pop(true); hReplace(state.tab, under.path);
+  document.title = (under.title ? under.title + ' · ' : '') + 'SS Ciudad Real';
 }
 
 /* ---------- Pestañas ---------- */
-function switchTab(tab, { path } = {}){
+function switchTab(tab, { path, fromPop = false } = {}){
   closeAllSheets();
   const t = state.tabs[tab];
   if (!t.stack.length) { const r = build(match('/' + tab)); t.stack.push(r); mount(tab, r); }
@@ -789,7 +801,7 @@ function switchTab(tab, { path } = {}){
   $$('.tab', tabbar).forEach(b => { const on = b.dataset.tab === tab; on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   moveIndicator(VISIBLE.findIndex(t => t.id === tab));
   const top = topScreen(tab);
-  history.pushState({ tab }, '', toURL(top.path));
+  if (fromPop) hReplace(tab, top.path); else hPush(tab, top.path);
   document.title = (top.title ? top.title + ' · ' : '') + 'SS Ciudad Real';
   tabbar.classList.remove('is-compact');
   top.onShow && top.onShow(top);
@@ -822,7 +834,7 @@ function edgeSwipe(){
     if (!g) return; const d = g; g = null; if (!d.active) return;
     const st = state.tabs[state.tab].stack, top = st[st.length - 1], under = st[st.length - 2];
     const p = top.p ?? 1, proj = p - (d.v / W()) * 0.25;
-    if (proj < 0.5) { skipPop = true; pop(true, -d.v / W()); history.back(); }
+    if (proj < 0.5) { const u = st[st.length - 2]; pop(true, -d.v / W()); if (hIdx > 0 && hPaths[hIdx - 1] === u.path) { skipPop = true; history.back(); } else hReplace(state.tab, u.path); }
     else { const sp = new Spring({ value:p, response:0.38, damping:0.9, onUpdate: q => setPair(top, under, q), onRest: () => { under.el.style.visibility = 'hidden'; top.el.style.boxShadow = ''; } }); sp.to(1, -d.v / W()); top.p = 1; }
   };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
@@ -830,12 +842,14 @@ function edgeSwipe(){
 let skipPop = false;
 
 /* ---------- Atrás del sistema y enlaces ---------- */
-function onPop(){
+function onPop(e){
   backPending = 0;
+  if (e && e.state && typeof e.state.i === 'number') hIdx = e.state.i;
   if (skipPop) { skipPop = false; return; }
   const path = currentPath(), m = match(path); if (!m) return;
   if (document.querySelector('.sheet-layer')) { closeAllSheets(); }
-  if (m.tab !== state.tab) { switchTab(m.tab, { path:m.path }); return; }
+  if (m.tab !== state.tab) { switchTab(m.tab, { path:m.path, fromPop:true }); return; }
+  hPaths[hIdx] = m.path;
   const stack = state.tabs[m.tab].stack, idx = stack.findIndex(x => x.path === m.path);
   if (idx > -1 && idx < stack.length - 1) popTo(idx);
   else if (idx === -1) push(m);
@@ -851,7 +865,7 @@ function startRouter(){
     const tab = b.dataset.tab;
     if (tab === state.tab) { // tocar la pestaña activa: a la raíz o arriba del todo
       const st = state.tabs[tab].stack;
-      if (st.length > 1) { popTo(0); history.pushState({ tab }, '', toURL(st[0].path)); }
+      if (st.length > 1) { popTo(0); hPush(tab, st[0].path); }
       else st[0].scroller.scrollTo({ top:0, behavior: prefs.motionOff ? 'auto' : 'smooth' });
       return;
     }
@@ -877,7 +891,7 @@ function startRouter(){
   $$('.tabview', stage).forEach(v => v.classList.toggle('is-active', v.dataset.tab === m.tab));
   $$('.tab', tabbar).forEach(b => { if (b.dataset.tab === m.tab) b.setAttribute('aria-current', 'page'); });
   moveIndicator(VISIBLE.findIndex(t => t.id === m.tab));
-  history.replaceState({ tab:m.tab }, '', toURL(topScreen().path));
+  hReplace(m.tab, topScreen().path);
   window.addEventListener('resize', () => moveIndicator(VISIBLE.findIndex(t => t.id === state.tab)));
   topScreen().onShow && topScreen().onShow(topScreen());
 }
@@ -1506,12 +1520,12 @@ function openViewer(items, index = 0, sourceEl = null){
     const al = it.album;
     im.alt = al ? `${al.titulo}, ${al.fecha}` : it.herm ? `Foto de ${it.herm.name}` : 'Foto';
     $('.vw-title b', layer).textContent = al ? al.titulo : it.herm ? it.herm.name : 'Foto';
-    $('.vw-title span', layer).textContent = al ? new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }) : it.herm ? titleCase(it.herm.j) : `${i + 1} de ${items.length}`;
+    $('.vw-title span', layer).textContent = al ? al.sub || new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }) : it.herm ? titleCase(it.herm.j) : `${i + 1} de ${items.length}`;
     $$('.vw-th', strip).forEach((t, n) => t.classList.toggle('on', n === i));
     const cur = $(`.vw-th[data-k="${i}"]`, strip); if (cur) cur.scrollIntoView({ inline:'center', block:'nearest', behavior: anim ? 'smooth' : 'auto' });
     $('[data-vw=pin]', layer).classList.toggle('is-on', prefs.pinned.includes(it.url));
     $('.vw-info-body', layer).innerHTML = al ? `<h2 class="t-title2">${esc(al.titulo)}</h2><p class="c2 t-subhead">${esc(al.herm ? al.herm.name : al.hermandad || '')}</p>
-      <dl class="vw-meta"><div><dt>Fecha</dt><dd>${esc(new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</dd></div><div><dt>Tipo</dt><dd>${esc(al.tipo ? al.tipo.charAt(0).toUpperCase() + al.tipo.slice(1) : 'Culto')}</dd></div>${al.lugar ? `<div><dt>Lugar</dt><dd>${esc(al.lugar)}</dd></div>` : ''}<div><dt>Fotografía</dt><dd>SS Ciudad Real</dd></div></dl>
+      <dl class="vw-meta"><div><dt>Fecha</dt><dd>${esc(new Date(al.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</dd></div><div><dt>Tipo</dt><dd>${esc(al.tipo ? al.tipo.charAt(0).toUpperCase() + al.tipo.slice(1) : 'Culto')}</dd></div>${al.lugar ? `<div><dt>Lugar</dt><dd>${esc(al.lugar)}</dd></div>` : ''}${al.foto === '' ? '' : `<div><dt>Fotografía</dt><dd>${esc(al.foto || 'SS Ciudad Real')}</dd></div>`}</dl>
       ${al.herm ? `<button type="button" class="btn btn-tinted btn-wide" data-go="/hermandades/${al.herm.id}">${icon('hermandades', 20)} Ver la hermandad</button>` : ''}` : `<h2 class="t-title3">${esc(it.herm ? it.herm.name : 'Foto')}</h2>
       ${it.herm ? `<p class="c2 t-subhead">${esc(it.herm.h.titulares || '')}</p>` : ''}
       <dl class="vw-meta">${it.herm ? `<div><dt>Jornada</dt><dd>${esc(titleCase(it.herm.j))}</dd></div><div><dt>Sede</dt><dd>${esc(it.herm.h.sede || '—')}</dd></div>` : ''}
@@ -1569,7 +1583,7 @@ function openViewer(items, index = 0, sourceEl = null){
     if (b.dataset.k !== undefined) { setPhoto(+b.dataset.k, { anim:true }); return; }
     const a = b.dataset.vw;
     if (a === 'close') close();
-    if (a === 'share') { const it = items[i]; share(it.album ? it.album.titulo : it.herm ? it.herm.name : 'Foto', it.album ? `${location.origin}/fototeca/album/${it.album.id}` : it.herm ? `${location.origin}/hermandades/${it.herm.id}` : it.url, toast); }
+    if (a === 'share') { const it = items[i]; share(it.album ? it.album.titulo : it.herm ? it.herm.name : 'Foto', it.album ? `${location.origin}${it.album.link || `/fototeca/album/${it.album.id}`}` : it.herm ? `${location.origin}/hermandades/${it.herm.id}` : it.url, toast); }
     if (a === 'pin') { const u = items[i].url, on = prefs.pinned.includes(u); setPref('pinned', on ? prefs.pinned.filter(x => x !== u) : [u, ...prefs.pinned]); b.classList.toggle('is-on', !on); toast(on ? 'Quitada de Fijadas' : 'Añadida a Fijadas', 'star'); }
   });
   layer.addEventListener('keydown', e => {
@@ -2780,7 +2794,7 @@ __def("js/screens/agenda.js", function(__exports){
    ===================================================================== */
 const { swap } = __req("js/motion.js");
 const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, typeName, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
-const { screen, register, navigate, topScreen } = __req("js/router.js");
+const { screen, register, navigate, topScreen, back } = __req("js/router.js");
 const { prefs } = __req("js/settings.js");
 const { openSheet, toast, longPress } = __req("js/ui.js");
 const { switchCell, section, searchBar, wireSearch, norm, profileBtn } = __req("js/screens/common.js");
@@ -2943,6 +2957,7 @@ function monthScreen(y, m, selISO, openId){
       // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
       swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
       history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
+      { const ts = topScreen('agenda'); if (ts && /^\/agenda\/\d{4}-\d{2}$/.test(ts.path)) ts.path = `/agenda/${key}`; }  // la pila sigue a la URL
     };
     const pick = iso => {
       if (iso === sel) iso = null; sel = iso;
@@ -2976,7 +2991,7 @@ function monthScreen(y, m, selISO, openId){
     // Pellizcar para volver al año
     const pts = new Map(); let pin = null;
     body.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; pin = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
-    body.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pin && pts.size === 2) { const [a, b] = [...pts.values()]; if (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin < 0.7) { pin = null; pts.clear(); history.back(); } } });
+    body.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pin && pts.size === 2) { const [a, b] = [...pts.values()]; if (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin < 0.7) { pin = null; pts.clear(); back(); } } });
     const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pin = null; };
     body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up);
     if (sel) setTimeout(() => { const iso = sel; sel = null; pick(iso); }, 250);
@@ -3007,6 +3022,248 @@ function openSearch(){
 
 Object.assign(__exports, { evRow });
 });
+__def("js/screens/cambios.js", function(__exports){
+/* =====================================================================
+   Cambios
+   Cómo visten las imágenes marianas de vestir en cada tiempo litúrgico
+   (Adviento, Cuaresma, Semana Santa, Pascua, tiempo ordinario, sus cultos…).
+   Datos en data/data.js: CAMBIOS_TIEMPOS, CAMBIOS_IMAGENES y CAMBIOS.
+   · Fototeca: tarjeta de acceso encima de «Cultos / Todas» (como Ensayos en la Agenda).
+   · /fototeca/cambios: cabecera del apartado (CAMBIOS_PORTADA) y una tarjeta por tiempo,
+     con la portada de ese tiempo.
+   · /fototeca/cambios/<tiempo>: portada, carrusel de imágenes y mosaico fijo
+   · /fototeca/cambios/<tiempo>/<imagen>: galería de cada imagen, con su texto (CAMBIOS[].texto)
+     (siempre las mismas casillas, en el mismo orden; las que faltan, solo con el nombre).
+   · Ficha de cada hermandad: solo el cambio del tiempo actual.
+   ===================================================================== */
+const { esc, img, slug, icon, HERMS, TODAY, $ } = __req("js/util.js");
+const { screen, register } = __req("js/router.js");
+const { openViewer } = __req("js/screens/visor.js");
+
+const findHerm = name => { const n = slug(name || ''); return n ? HERMS.find(x => slug(x.h.nombre || '') === n || slug(x.name) === n) : null; };
+
+/* ---------- Datos ---------- */
+const TIEMPOS = (typeof CAMBIOS_TIEMPOS !== 'undefined' ? CAMBIOS_TIEMPOS : []).slice().sort((a, b) => a.desde.localeCompare(b.desde));
+const IMGS = () => typeof CAMBIOS_IMAGENES !== 'undefined' ? CAMBIOS_IMAGENES : [];
+const tiempoActual = () => TIEMPOS.filter(t => t.desde <= TODAY).pop() || TIEMPOS[0] || null;
+const tiempoById = id => TIEMPOS.find(t => t.id === id);
+
+let cache = null;
+function cambios(){
+  if (cache) return cache;
+  cache = (typeof CAMBIOS !== 'undefined' ? CAMBIOS : []).map(c => {
+    const t = tiempoById(c.tiempo) || { id:c.tiempo, periodo:'', anio:'', desde:'' };
+    const herm = findHerm(c.hermandad);
+    const album = { id:c.id, titulo:c.virgen, fecha:t.desde, herm, hermandad:c.hermandad, tipo:`Cambio de ${t.periodo}`, sub:`${t.periodo} ${t.anio}`,
+      lugar: herm ? herm.h.sede || '' : '', foto:c.foto || '', link:`/fototeca/cambios/${t.id}` };
+    return { ...c, t, herm, album, photos:(c.fotos || []).map((url, k) => ({ url, herm, album, k, credit:c.foto || '' })) };
+  }).filter(c => c.photos.length);
+  return cache;
+}
+const byId = id => cambios().find(c => c.id === id);
+const sameV = (a, b) => slug(a.virgen) === slug(b.virgen) && slug(a.hermandad) === slug(b.hermandad);
+const delTiempo = t => cambios().filter(c => c.tiempo === t.id);
+/* Mosaico: siempre las mismas casillas (CAMBIOS_IMAGENES), con su foto si ya está.
+   «encuadre» en cada cambio coloca la cara en la casilla cuadrada (object-position de la primera foto). */
+const mosaico = t => { const list = delTiempo(t); return IMGS().map(v => ({ v, c: list.find(c => sameV(c, v)) || null })); };
+const progreso = t => { const m = mosaico(t); return { done: m.filter(x => x.c).length, total: m.length }; };
+const SECCION = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
+const portada = t => t.portada || (delTiempo(t)[0] && delTiempo(t)[0].photos[0].url) || '';
+const isNow = t => tiempoActual() && tiempoActual().id === t.id;
+/* Galería de cada imagen: /fototeca/cambios/<tiempo>/<imagen> */
+const galSlug = c => c.id.startsWith(c.tiempo + '-') ? c.id.slice(c.tiempo.length + 1) : c.id;
+const galUrl = c => `/fototeca/cambios/${c.tiempo}/${galSlug(c)}`;
+/* Nombre corto (el del mosaico) y lo que va delante: «María Santísima del» + «Dulce Nombre» */
+const nombres = c => { const v = IMGS().find(v => sameV(c, v)); const n = v && v.nombre;
+  if (n && n !== c.virgen && c.virgen.endsWith(n)) return { pre: c.virgen.slice(0, -n.length).trim(), n };
+  return { pre: '', n: c.virgen }; };
+/* El tiempo en orden del mosaico */
+const ordenados = t => { const list = delTiempo(t); return IMGS().map(v => list.find(c => sameV(c, v))).filter(Boolean).concat(list.filter(c => !IMGS().some(v => sameV(c, v)))); };
+
+/* ---------- Ficha de hermandad: el cambio del tiempo actual ---------- */
+function cambiosHerm(x){
+  const t = tiempoActual(); if (!t) return '';
+  const own = delTiempo(t).filter(c => c.herm && slug(c.herm.name) === slug(x.name));
+  if (!own.length) return '';
+  return `<section class="hf-sec cb-herm"><h2 class="ev-h2">Cambios</h2>
+    ${own.map(c => `<div class="cb-v">
+      <p class="cb-v-head"><b>${esc(c.virgen)}</b><span>Vestida para ${esc(t.periodo)} · ${t.anio}</span></p>
+      <div class="cb-strip hscroll" role="group" aria-label="Fotos de ${esc(c.virgen)} en ${esc(t.periodo)}">
+        ${c.photos.map((p, k) => `<button type="button" class="cb-ph ph" data-cb="${c.id}" data-k="${k}" aria-label="Foto ${k + 1} de ${c.photos.length} de ${esc(c.virgen)}">${img(p.url, 640, { pos:'50% 20%' })}</button>`).join('')}
+      </div></div>`).join('')}
+    <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Ver todos los cambios de ${esc(t.periodo)}</button></div>
+  </section>`;
+}
+
+/* ---------- Fototeca: tarjeta de acceso (foto de cabecera del apartado) ---------- */
+function cambiosWidget(){
+  const t = tiempoActual(); if (!t) return '';
+  const { done, total } = progreso(t), pic = SECCION ? (SECCION.widget || SECCION.url) : portada(t), wpos = SECCION ? (SECCION.widgetPos || SECCION.pos) : '50% 16%';
+  return `<button type="button" class="cb-widget" data-go="/fototeca/cambios">
+    <span class="cb-widget-ph ph">${pic ? img(pic, 240, { pos:wpos }) : ''}</span>
+    <span class="cb-widget-t"><small>Cambios · ${esc(t.periodo)} ${t.anio}</small><b>Así visten este ${esc(t.periodo)}</b><em>${done} de ${total} imágenes</em></span>
+    ${icon('chevR', 18, 'cell-chev')}</button>`;
+}
+
+/* Fondo de página vivo: colores fundidos del tiempo (Adviento: azules claros, rosas y blancos) */
+const fondo = t => { const [a = '#9CC8F0', b = '#F3BCD2', c = '#FFFFFF'] = (t && t.fondo) || []; return { '--f1':a, '--f2':b, '--f3':c }; };
+/* Cabecera con foto: parallax y barra de navegación sobre la foto */
+function heroScreen(s, t){
+  s.el.classList.add('has-stretch', 'hf-screen', 'cb-screen');
+  Object.entries(fondo(t)).forEach(([k, v]) => s.el.style.setProperty(k, v));
+  wireCambios(s.el);
+  const head = $('.hf-hero', s.el), ph = $('.hf-media img', s.el), nav = s.navbar;
+  s.scroller.addEventListener('scroll', () => {
+    const y = s.scroller.scrollTop, hH = head.offsetHeight;
+    if (ph) ph.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
+    const solid = y > hH - 100; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
+  }, { passive:true });
+  nav.classList.add('over-photo');
+}
+const bar = (done, total) => `<span class="cb-prog-bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></span>`;
+
+/* ---------- /fototeca/cambios: cabecera del apartado y una tarjeta por tiempo ---------- */
+const stage = (t, big) => { const { done, total } = progreso(t), pic = portada(t);
+  return `<button type="button" class="cb-stage${big ? ' is-big' : ''}" data-go="/fototeca/cambios/${t.id}">
+    <span class="cb-stage-ph ph">${pic ? img(pic, big ? 1200 : 700, { pos:t.portadaPos || '50% 18%', alt:esc(t.portadaVirgen || '') }) : ''}</span>
+    <span class="cb-stage-t"><small>${isNow(t) ? 'Tiempo actual' : 'Tiempo anterior'} · ${t.anio}</small><b>${isNow(t) ? 'Este ' : ''}${esc(t.periodo)}</b>
+      ${big && t.portadaVirgen ? `<span class="cb-stage-v">${esc(t.portadaVirgen)}</span>` : ''}
+      <span class="cb-stage-meta">${bar(done, total)}<em class="tnum">${done} de ${total}</em></span></span>
+    <span class="cb-stage-go" aria-hidden="true">${icon('chevR', 20)}</span>
+  </button>`; };
+
+register('/fototeca/cambios', 'fototeca', () => {
+  const list = TIEMPOS.filter(t => t.desde <= TODAY || isNow(t)).reverse();
+  const [now, ...prev] = list;
+  const content = `
+    <header class="hf-hero cb-hero${SECCION ? '' : ' no-pic'}">
+      <div class="hf-media ph">${SECCION ? img(SECCION.url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:SECCION.pos, alt:esc(SECCION.virgen || '') }) : ''}</div>
+      <span class="hf-shade"></span>
+      <div class="hf-text">
+        <p class="hf-over">Fototeca</p>
+        <h1 class="hf-name">Cambios</h1>
+        <p class="hf-full">Cómo visten las imágenes marianas de Ciudad Real en cada tiempo del año.</p>
+      </div>
+    </header>
+    <section class="hf-sec cb-sec">
+      ${now ? stage(now, true) : `<div class="empty"><h3>Cambios en preparación</h3><p>Muy pronto, los primeros cambios.</p></div>`}
+      ${prev.length ? `<h2 class="ev-h2">Tiempos anteriores</h2><div class="cb-stages">${prev.map(t => stage(t, false)).join('')}</div>` : ''}
+    </section>`;
+  return screen({ title:'Cambios', navTitle:'Cambios', large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, now) });
+});
+
+/* ---------- /fototeca/cambios/<tiempo>: cabecera, fotos de cada Virgen y mosaico ---------- */
+const card = c => `<button type="button" class="cb-card" data-go="${galUrl(c)}">
+  <span class="cb-card-ph ph">${img(c.photos[0].url, 800, { pos:'50% 16%' })}</span>
+  <b>${esc(c.virgen)}</b>
+</button>`;
+const cell = x => x.c
+  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.mosaico || x.c.photos[0].url, 300, { pos:(x.c.mosaico && x.c.mosaicoPos) || x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
+  : `<div class="cb-cell is-off"><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></div>`;
+
+register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
+  const t = tiempoById(id); if (!t) return null;
+  const list = delTiempo(t), cells = mosaico(t), { done, total } = progreso(t), pic = portada(t);
+  const content = `
+    <header class="hf-hero cb-hero${pic ? '' : ' no-pic'}">
+      <div class="hf-media ph">${pic ? img(pic, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:t.portadaPos || '50% 22%', alt:esc(t.portadaVirgen || `Cambio de ${t.periodo}`) }) : ''}</div>
+      <span class="hf-shade"></span>
+      <div class="hf-text">
+        <p class="hf-over">Cambios${t.portadaVirgen ? ` · En portada, ${esc(t.portadaVirgen)}` : ''}</p>
+        <h1 class="hf-name">${esc(t.periodo)} <span class="cb-year-n">${t.anio}</span></h1>
+        <div class="cb-prog">${bar(done, total)}<span class="tnum">${done} de ${total} imágenes</span></div>
+      </div>
+    </header>
+
+    <section class="hf-sec cb-rail-sec"><h2 class="ev-h2">${isNow(t) ? 'Así visten este ' : 'Así vistieron en '}${esc(t.periodo)}</h2>
+      ${list.length ? `<div class="cb-rail hscroll" role="group" aria-label="Imágenes vestidas para ${esc(t.periodo)}">${list.map(card).join('')}</div>`
+        : `<p class="hf-foot">Muy pronto, los primeros cambios de ${esc(t.periodo)}.</p>`}
+    </section>
+
+    <section class="hf-sec cb-mosaic-sec"><h2 class="ev-h2">Mosaico ${esc(t.periodo)} ${t.anio}</h2>
+      <div class="cb-mosaic">${cells.map(cell).join('')}</div>
+    </section>`;
+  return screen({ title:`${t.periodo} ${t.anio}`, navTitle:`${t.periodo} ${t.anio}`, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
+});
+
+/* ---------- /fototeca/cambios/<tiempo>/<imagen>: galería de un cambio ----------
+   Orden: la foto de portada entera (sin texto encima, para no tapar la cara), el nombre debajo,
+   las fotos enseguida y, después, el cambio contado (cita y primer párrafo; el resto, al pulsar «Seguir leyendo»). */
+const dd = k => String(k).padStart(2, '0');
+const galGrid = c => { const n = c.photos.length, g = c.grande > 0 && c.grande < n ? c.grande : 0;
+  /* «grande» abre la galería a todo el ancho; luego el resto de dos en dos (la última, sola, también a lo ancho) */
+  const orden = [c.photos[g], ...c.photos.filter((_, k) => k !== g)];
+  return `<div class="cb-gal">${orden.map((p, i) => {
+    const wide = i === 0 || (i === n - 1 && (n - 1) % 2 === 1);
+    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${p.k}" aria-label="Ver la foto ${i + 1} de ${n} a pantalla completa">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}<span class="cb-gal-n tnum" aria-hidden="true">${dd(i + 1)}</span></button>`;
+  }).join('')}</div>`; };
+const parrafos = txt => String(txt || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+
+register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
+  const t = tiempoById(tid); if (!t) return null;
+  const list = ordenados(t), i = list.findIndex(c => galSlug(c) === gid), c = list[i]; if (!c) return null;
+  const { pre, n } = nombres(c), prev = list[i - 1], next = list[i + 1], txt = parrafos(c.texto);
+  const sede = c.herm && c.herm.h.sede, N = c.photos.length;
+  const nav = (x, dir) => x ? `<button type="button" class="cb-nx is-${dir}" data-go="${galUrl(x)}">
+      <span class="cb-nx-ph ph">${img(x.photos[0].url, 500, { pos:x.encuadre || '50% 30%' })}</span>
+      <span class="cb-nx-t"><small>${dir === 'prev' ? `${icon('chevL', 14)} Anterior` : `Siguiente ${icon('chevR', 14)}`}</small><b>${esc(nombres(x).n)}</b><em>${esc(x.hermandad)}</em></span></button>` : '';
+  const story = c.cita || txt.length ? `
+    <section class="cb-g-story${txt.length > 1 ? ' is-long' : ''}">
+      <h2 class="cb-g-h"><span>El cambio</span></h2>
+      ${c.cita ? `<blockquote class="cb-g-cita"><span aria-hidden="true">“</span>${esc(c.cita)}</blockquote>` : ''}
+      ${txt.length ? `<div class="cb-g-txt"><p class="is-first">${esc(txt[0])}</p>${txt.length > 1 ? `<div class="cb-g-more">${txt.slice(1).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+        <button type="button" class="cb-g-read" aria-expanded="false"><span>Seguir leyendo</span>${icon('chevD', 16)}</button>` : ''}</div>` : ''}
+    </section>` : '';
+  const content = `
+    <header class="hf-hero cb-hero cb-g-hero">
+      <div class="hf-media ph">${img(c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:c.portadaPos || '50% 20%', alt:esc(c.virgen) })}</div>
+      <span class="hf-shade"></span>
+    </header>
+
+    <section class="cb-g-head">
+      <p class="cb-g-over">Cambios <i aria-hidden="true"></i> ${esc(t.periodo)} ${t.anio}</p>
+      ${pre ? `<p class="cb-g-pre">${esc(pre)}</p>` : ''}
+      <h1 class="cb-g-name">${esc(n)}</h1>
+      <p class="cb-g-herm">${esc(c.hermandad)}</p>
+      <div class="cb-g-chips">
+        ${sede ? `<span>${icon('church', 15)}${esc(sede)}</span>` : ''}
+        <span>${icon('fototeca', 15)}<b class="tnum">${N}</b> ${N === 1 ? 'fotografía' : 'fotografías'}</span>
+      </div>
+    </section>
+
+    <section class="cb-g-photos">
+      <h2 class="cb-g-h"><span>Fotografías</span><small>Toca una para verla en grande</small></h2>
+      ${galGrid(c)}
+      ${c.foto ? `<p class="cb-g-credit">Fotografías: ${esc(c.foto)}</p>` : ''}
+    </section>
+    ${story}
+    <section class="cb-g-end">
+      ${c.herm ? `<button type="button" class="cb-g-herm-b" data-go="/hermandades/${c.herm.id}">
+        <span class="cb-g-herm-i">${icon('hermandades', 22)}</span>
+        <span class="cb-g-herm-t"><small>Su hermandad</small><b>${esc(c.hermandad)}</b>${sede ? `<em>${esc(sede)}</em>` : ''}</span>
+        ${icon('chevR', 18)}</button>` : ''}
+      ${prev || next ? `<h2 class="cb-g-h"><span>Más de ${esc(t.periodo)}</span></h2><div class="cb-nx-row${prev && next ? '' : ' is-one'}">${nav(prev, 'prev')}${nav(next, 'next')}</div>` : ''}
+      <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Todo ${esc(t.periodo)} ${t.anio}</button></div>
+    </section>`;
+  return screen({ title:n, navTitle:n, large:false, grouped:true, clearNav:true, content, setup: s => {
+    heroScreen(s, t); s.el.classList.add('cb-g-screen');
+    const rb = $('.cb-g-read', s.el);
+    if (rb) rb.addEventListener('click', () => { const st = rb.closest('.cb-g-story'), on = !st.classList.contains('is-open');
+      st.classList.toggle('is-open', on); rb.setAttribute('aria-expanded', on); rb.querySelector('span').textContent = on ? 'Leer menos' : 'Seguir leyendo'; });
+  } });
+});
+
+/* Toque en una foto, tarjeta o casilla: visor con las fotos de esa imagen en ese tiempo */
+function wireCambios(root){
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-cb]'); if (!b) return;
+    const c = byId(b.dataset.cb); if (!c) return;
+    openViewer(c.photos, +b.dataset.k || 0, b);
+  });
+}
+
+Object.assign(__exports, { tiempoActual, cambiosHerm, cambiosWidget, wireCambios });
+});
 __def("js/screens/fototeca.js", function(__exports){
 /* =====================================================================
    Fototeca propia de SS Ciudad Real (como Fotos de Apple)
@@ -3023,6 +3280,7 @@ const { toast, longPress, segmented, moveSeg } = __req("js/ui.js");
 const { Spring } = __req("js/spring.js");
 const { openViewer } = __req("js/screens/visor.js");
 const { profileBtn, cell, section } = __req("js/screens/common.js");
+const { cambiosWidget } = __req("js/screens/cambios.js");
 
 const COLS = [3, 5, 7];
 let cols = 3;
@@ -3082,7 +3340,7 @@ function collectionsHTML(){
 register('/fototeca', 'fototeca', () => {
   let mode = 'cultos';
   // Selector Cultos / Todas en la cabecera de la fototeca (fijo al bajar), no flotando sobre los álbumes
-  const content = `<div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
+  const content = `<div class="cb-widget-wrap">${cambiosWidget()}</div><div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
   let off = null;
   return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
     const lib = $('[data-lib]', s.el);
@@ -3210,6 +3468,7 @@ const { curvedBand } = __req("js/mapa.js");
 const { swap } = __req("js/motion.js");
 const { CITAS, PASOS: PASOS_ENS, ensIcon } = __req("js/screens/ensayos.js");
 const { openEvent } = __req("js/screens/evento.js");
+const { cambiosHerm, wireCambios } = __req("js/screens/cambios.js");
 
 /* Una entrada por hermandad (las que salen dos jornadas aparecen en cada una en «Por jornada») */
 const ALL = (() => { const seen = new Set(); return HERMS.filter(x => { const k = slug(x.name); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.name.localeCompare(b.name, 'es')); })();
@@ -3382,6 +3641,8 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
       <p class="hf-tit-v selectable">${esc(hh.titulares)}</p>
     </section>` : ''}
 
+    ${cambiosHerm(x)}
+
     ${hh.isViaCrucis ? [['Celebración', hh.celebracion], ['Imagen que preside', hh.imagenPreside], ['Dinámica', hh.dinamica], ['Recorrido y estaciones', hh.recorridoEstaciones]].filter(([, v]) => ok(v)).map(([k, v]) =>
       `<section class="ev-about"><h2 class="ev-h2">${k}</h2><div class="ev-desc selectable"><p>${esc(v).replace(/\n/g, '<br>')}</p></div></section>`).join('') + (hh.nota ? `<p class="hf-note">${icon('info', 16)} ${esc(hh.nota)}</p>` : '') : ''}
 
@@ -3412,6 +3673,7 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
 
   return screen({ title: x.name, navTitle: short(x.name), large:false, grouped:true, clearNav:true, content, setup: s => {
     s.el.classList.add('has-stretch', 'hf-screen');
+    wireCambios(s.el);
     const head = $('.hf-hero', s.el), pic = $('.hf-media img', s.el), nav = s.navbar;
     s.scroller.addEventListener('scroll', () => {
       const y = s.scroller.scrollTop, hH = head.offsetHeight;

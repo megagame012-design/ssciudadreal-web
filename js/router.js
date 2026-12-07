@@ -34,6 +34,13 @@ function match(path){
   return null;
 }
 export const activeTab = () => state.tab;
+/* Espejo del historial: cada entrada guarda su índice para saber qué hay justo detrás.
+   «Atrás» solo usa history.back() si la entrada anterior es de verdad la pantalla de debajo;
+   si no (historial desfasado tras cambiar de pestaña, enlaces entre galerías…), vuelve sin
+   tocar el historial. Así nunca se salta pantallas ni acaba en Hoy. */
+let hIdx = 0; const hPaths = [];
+function hPush(tab, path){ hIdx++; hPaths.length = hIdx; hPaths[hIdx] = path; history.pushState({ tab, i:hIdx }, '', toURL(path)); }
+function hReplace(tab, path){ hPaths[hIdx] = path; history.replaceState({ tab, i:hIdx }, '', toURL(path)); }
 export const topScreen = (tab = state.tab) => { const s = state.tabs[tab].stack; return s[s.length - 1]; };
 
 /* ---------- Construcción de una pantalla ---------- */
@@ -92,14 +99,14 @@ export function navigate(path, { replace = false, from = null, instant = false }
   if (m.tab !== state.tab) { switchTab(m.tab, { path:m.path }); return; }
   const stack = state.tabs[m.tab].stack;
   const idx = stack.findIndex(x => x.path === m.path);
-  if (idx > -1 && idx < stack.length - 1) { popTo(idx); history.pushState({ tab:m.tab }, '', toURL(m.path)); return; }
+  if (idx > -1 && idx < stack.length - 1) { popTo(idx); hPush(m.tab, m.path); return; }
   if (idx === stack.length - 1) return;
   if (replace && stack.length > 1) {
     const old = stack.pop(); const s = build(m, stack[stack.length - 1].title); if (!s) return;
-    stack.push(s); mount(m.tab, s); destroy(old); history.replaceState({ tab:m.tab }, '', toURL(m.path)); s.onShow && s.onShow(s); return;
+    stack.push(s); mount(m.tab, s); destroy(old); hReplace(m.tab, m.path); s.onShow && s.onShow(s); return;
   }
   push(m, { from, instant });
-  history.pushState({ tab:m.tab }, '', toURL(m.path));
+  hPush(m.tab, m.path);
 }
 
 const W = () => state.tabs[state.tab].view.clientWidth;
@@ -148,11 +155,16 @@ function popTo(idx){
 let backPending = 0;
 export function back(){
   if (backPending > performance.now()) return;
-  if (state.tabs[state.tab].stack.length > 1) { backPending = performance.now() + 700; history.back(); }
+  const stack = state.tabs[state.tab].stack; if (stack.length < 2) return;
+  const under = stack[stack.length - 2];
+  if (hIdx > 0 && hPaths[hIdx - 1] === under.path) { backPending = performance.now() + 700; history.back(); return; }
+  // El historial no coincide con la pila: se vuelve igual, y la URL pasa a la de la pantalla de debajo
+  backPending = performance.now() + 450; pop(true); hReplace(state.tab, under.path);
+  document.title = (under.title ? under.title + ' · ' : '') + 'SS Ciudad Real';
 }
 
 /* ---------- Pestañas ---------- */
-export function switchTab(tab, { path } = {}){
+export function switchTab(tab, { path, fromPop = false } = {}){
   closeAllSheets();
   const t = state.tabs[tab];
   if (!t.stack.length) { const r = build(match('/' + tab)); t.stack.push(r); mount(tab, r); }
@@ -172,7 +184,7 @@ export function switchTab(tab, { path } = {}){
   $$('.tab', tabbar).forEach(b => { const on = b.dataset.tab === tab; on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   moveIndicator(VISIBLE.findIndex(t => t.id === tab));
   const top = topScreen(tab);
-  history.pushState({ tab }, '', toURL(top.path));
+  if (fromPop) hReplace(tab, top.path); else hPush(tab, top.path);
   document.title = (top.title ? top.title + ' · ' : '') + 'SS Ciudad Real';
   tabbar.classList.remove('is-compact');
   top.onShow && top.onShow(top);
@@ -205,7 +217,7 @@ function edgeSwipe(){
     if (!g) return; const d = g; g = null; if (!d.active) return;
     const st = state.tabs[state.tab].stack, top = st[st.length - 1], under = st[st.length - 2];
     const p = top.p ?? 1, proj = p - (d.v / W()) * 0.25;
-    if (proj < 0.5) { skipPop = true; pop(true, -d.v / W()); history.back(); }
+    if (proj < 0.5) { const u = st[st.length - 2]; pop(true, -d.v / W()); if (hIdx > 0 && hPaths[hIdx - 1] === u.path) { skipPop = true; history.back(); } else hReplace(state.tab, u.path); }
     else { const sp = new Spring({ value:p, response:0.38, damping:0.9, onUpdate: q => setPair(top, under, q), onRest: () => { under.el.style.visibility = 'hidden'; top.el.style.boxShadow = ''; } }); sp.to(1, -d.v / W()); top.p = 1; }
   };
   stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
@@ -213,12 +225,14 @@ function edgeSwipe(){
 let skipPop = false;
 
 /* ---------- Atrás del sistema y enlaces ---------- */
-function onPop(){
+function onPop(e){
   backPending = 0;
+  if (e && e.state && typeof e.state.i === 'number') hIdx = e.state.i;
   if (skipPop) { skipPop = false; return; }
   const path = currentPath(), m = match(path); if (!m) return;
   if (document.querySelector('.sheet-layer')) { closeAllSheets(); }
-  if (m.tab !== state.tab) { switchTab(m.tab, { path:m.path }); return; }
+  if (m.tab !== state.tab) { switchTab(m.tab, { path:m.path, fromPop:true }); return; }
+  hPaths[hIdx] = m.path;
   const stack = state.tabs[m.tab].stack, idx = stack.findIndex(x => x.path === m.path);
   if (idx > -1 && idx < stack.length - 1) popTo(idx);
   else if (idx === -1) push(m);
@@ -234,7 +248,7 @@ export function startRouter(){
     const tab = b.dataset.tab;
     if (tab === state.tab) { // tocar la pestaña activa: a la raíz o arriba del todo
       const st = state.tabs[tab].stack;
-      if (st.length > 1) { popTo(0); history.pushState({ tab }, '', toURL(st[0].path)); }
+      if (st.length > 1) { popTo(0); hPush(tab, st[0].path); }
       else st[0].scroller.scrollTo({ top:0, behavior: prefs.motionOff ? 'auto' : 'smooth' });
       return;
     }
@@ -260,7 +274,7 @@ export function startRouter(){
   $$('.tabview', stage).forEach(v => v.classList.toggle('is-active', v.dataset.tab === m.tab));
   $$('.tab', tabbar).forEach(b => { if (b.dataset.tab === m.tab) b.setAttribute('aria-current', 'page'); });
   moveIndicator(VISIBLE.findIndex(t => t.id === m.tab));
-  history.replaceState({ tab:m.tab }, '', toURL(topScreen().path));
+  hReplace(m.tab, topScreen().path);
   window.addEventListener('resize', () => moveIndicator(VISIBLE.findIndex(t => t.id === state.tab)));
   topScreen().onShow && topScreen().onShow(topScreen());
 }
