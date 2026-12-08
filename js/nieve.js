@@ -23,6 +23,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export function startSnow(){
   const md = TODAY.slice(5);
   if (!(md >= '12-01' || md <= '01-06')) return;
+  if (md === '12-08' || md === '12-09') return; // Inmaculada: sin nieve (vuelve el 10)
 
   const cv = document.createElement('canvas');
   cv.className = 'snow'; cv.setAttribute('aria-hidden', 'true');

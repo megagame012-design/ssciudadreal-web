@@ -1109,6 +1109,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 function startSnow(){
   const md = TODAY.slice(5);
   if (!(md >= '12-01' || md <= '01-06')) return;
+  if (md === '12-08' || md === '12-09') return; // Inmaculada: sin nieve (vuelve el 10)
 
   const cv = document.createElement('canvas');
   cv.className = 'snow'; cv.setAttribute('aria-hidden', 'true');
@@ -2685,7 +2686,6 @@ register('/hoy', 'hoy', () => {
   const PORTADAS = [
     { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true, cap:'Solemnidad de Cristo Rey' },
     { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true, cap:'Virgen de la Medalla Milagrosa' },
-    { desde:'2026-12-08', hasta:'2026-12-08', f:'img/portada-inmaculada', alt:'La Inmaculada Concepción, de Murillo', pos:'44% 0%', listo:true, cap:'Inmaculada Concepción' },
     { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true, cap:'Nuestra Señora de la Esperanza' }
   ];
   const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería', cap:'Nuestra Señora de la Soledad' };
@@ -2695,11 +2695,12 @@ register('/hoy', 'hoy', () => {
   // Navidad (1 dic – 6 ene): una línea de tiempo litúrgico y cuántos días faltan
   const md = TODAY.slice(5), navY = md <= '01-06' ? +TODAY.slice(0, 4) - 1 : +TODAY.slice(0, 4);
   const xmas = md >= '12-01' || md <= '01-06';
+  const inma = md === '12-08' || md === '12-09';
   const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
   const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
   // Fondo vivo de la portada: luces que se mueven despacio, con el color del tiempo litúrgico
   const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46)), ramos = toISO(addDays(pas, -7)), pasc = toISO(pas), pente = toISO(addDays(pas, 49));
-  const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
+  const amb = inma ? 'inmaculada' : xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
   // Novedad: la sección Cambios (Fototeca), mientras dura la Navidad. Abanico de arcos con las imágenes ya publicadas
   const camL = typeof CAMBIOS !== 'undefined' ? CAMBIOS.filter(c => c.tiempo === 'adviento-2026') : [];
   const camF = camL.slice(0, 5), camMid = (camF.length - 1) / 2;
@@ -2711,7 +2712,7 @@ register('/hoy', 'hoy', () => {
   // Casete: la marcha del día (data/marchas.js)
   const marcha = marchaHoy();
   const content = `
-    <header class="home-hero">
+    ${inma ? inmaHero(toXmas) : `<header class="home-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
       <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
       <div class="hh-text">
@@ -2727,18 +2728,19 @@ register('/hoy', 'hoy', () => {
         ${nuevoCambios}
         </div>
       </div>
-    </header>
+    </header>`}
     <div class="h-body amb-${amb}">
     <div class="h-amb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="h-page">
       ${memorial}
+      ${inma ? `${inmaPrayer()}${nuevoCambios ? `<section class="h-sec h-a-inew">${nuevoCambios}</section>` : ''}` : ''}
       <div class="h-cols">
         <div class="h-col">
           <section class="h-sec h-a-count">${countdownCard()}</section>
           ${big ? `<section class="h-sec h-a-next${bigs.length > 1 ? ' two' : ''}">${shead('Lo próximo', big.d === TODAY ? 'Hoy' : esc(inDays(big.d)))}${bigs.map(b => featuredEvent(b.e, b.d)).join('')}</section>` : ''}
         </div>
         <div class="h-col">
-          ${prayer}
+          ${inma ? '' : prayer}
           ${newAlbum}
           ${rest.length ? `<section class="h-sec h-a-days">${shead('Agenda', 'Próximos días', '<button type="button" class="h-link" data-go="/agenda">Ver agenda</button>')}${dayRows(rest)}</section>` : ''}
           <section class="h-sec h-a-ens">${ensayosRow()}</section>
@@ -2761,7 +2763,7 @@ register('/hoy', 'hoy', () => {
     const hero = $('.home-hero', s.el), nav = s.navbar;
     s.scroller.addEventListener('scroll', () => {
       const yy = s.scroller.scrollTop;
-      hero.querySelector('img').style.transform = yy < 0 ? `scale(${1 + -yy / 600})` : `translateY(${yy * 0.3}px)`;
+      hero.querySelector('.in-stage, img').style.transform = yy < 0 ? `scale(${1 + -yy / 600})` : `translateY(${yy * 0.3}px)`;
       // El logo (Ajustes) va arriba a la derecha y se va con la página al bajar; sin barra ni fundido
       nav.style.transform = yy > 0 ? `translateY(${-yy}px)` : '';
     }, { passive:true });
@@ -2794,6 +2796,44 @@ register('/hoy', 'hoy', () => {
     }, 1000));
   }, onDestroy: () => { timers.forEach(clearInterval); timers.stopCas && timers.stopCas(); } });
 });
+
+
+/* ---------- 8 y 9 de diciembre · Inmaculada Concepción ----------
+   Esos dos días toda la web toma un fondo vivo de azules claros, rosas y blancos (html.dia-inma), no nieva y la
+   portada de Hoy es el cuadro de Murillo: el cielo de fondo y la Virgen, recortada, que entra subiendo rápido y
+   frenando hasta su sitio exacto en el cuadro; el título va entre el cielo y la Virgen. Debajo, la continuación
+   del cielo con la oración. El 10 todo vuelve solo a lo normal. */
+const IN_DAY = ['12-08', '12-09'].includes(TODAY.slice(5));
+if (IN_DAY) document.documentElement.classList.add('dia-inma');
+const IN_STAR = 'M0-10L2.35-3.24L9.51-3.09L3.8 1.24L5.88 8.09L0 4L-5.88 8.09L-3.8 1.24L-9.51-3.09L-2.35-3.24Z';
+function inmaHero(toXmas){
+  return `<header class="home-hero is-inma">
+      <span class="in-fill" aria-hidden="true"></span>
+      <div class="in-stage">
+        <img class="in-cielo" src="img/inmaculada/cielo.png" alt="" width="1045" height="1505" decoding="async" fetchpriority="high">
+        <h1 class="in-title" aria-label="Inmaculada Concepción"><span>Inmaculada</span></h1>
+        <img class="in-virgen" src="img/inmaculada/virgen.webp" alt="La Inmaculada Concepción, de Bartolomé Esteban Murillo" width="989" height="1591" decoding="async" fetchpriority="high">
+            <p class="in-title2" aria-hidden="true">Concepción</p>
+      </div>
+      <div class="in-bot">
+        <p class="in-over">${dateOverline()} · Solemnidad</p>
+        <p class="in-lat">Tota pulchra es, Maria</p>
+        <p class="in-es">Toda hermosa eres, María, y no hay en ti mancha alguna</p>
+        ${toXmas > 0 ? `<p class="in-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
+      </div>
+    </header>`;
+}
+function inmaPrayer(){
+  const v = [['Bendita sea tu pureza', 'y eternamente lo sea,', 'pues todo un Dios se recrea', 'en tan graciosa belleza.'],
+             ['A ti, celestial Princesa,', 'Virgen sagrada María,', 'yo te ofrezco en este día', 'alma, vida y corazón.'],
+             ['Mírame con compasión,', 'no me dejes, Madre mía.']];
+  return `<section class="h-sec h-a-inprayer"><div class="in-prayer selectable">
+      <svg class="in-pr-star" viewBox="-12 -12 24 24" aria-hidden="true"><path d="${IN_STAR}"/></svg>
+      <p class="in-pr-over">Oración a la Inmaculada</p>
+      ${v.map((st, k) => `<p class="in-pr-st${k ? '' : ' is-first'}">${st.map(l => `<span>${l}</span>`).join('')}</p>`).join('')}
+      <p class="in-pr-amen">Amén.</p>
+    </div></section>`;
+}
 
 
 });
