@@ -2839,7 +2839,7 @@ function inmaPrayer(){
     const a = (-162 + k * (144 / 11)) * Math.PI / 180, r = 112;
     return `<path style="--k:${k}" transform="translate(${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}) scale(.62)" d="${IN_STAR}"/>`;
   }).join('');
-  const sep = `<span class="in-pr-sep rv" aria-hidden="true"><i></i><svg viewBox="-12 -12 24 24"><path d="${IN_STAR}"/></svg><i></i></span>`;
+  const sep = `<span class="in-pr-sep rv" aria-hidden="true"><i></i><b></b><i></i></span>`;
   const st = [['y eternamente lo sea,', 'pues todo un Dios se recrea', 'en tan graciosa belleza.'],
               ['A ti, celestial Princesa,', 'Virgen sagrada María,', 'yo te ofrezco en este día', 'alma, vida y corazón.'],
               ['Mírame con compasión,', 'no me dejes, Madre mía.']];
@@ -2847,12 +2847,10 @@ function inmaPrayer(){
   return `<section class="in-pr" aria-labelledby="in-pr-t">
       <div class="in-pr-bg" aria-hidden="true"><span class="in-pr-blur"></span><span class="in-pr-col"><i></i><i></i><i></i></span><span class="in-pr-vig"></span></div>
       <div class="in-prayer selectable">
-        <svg class="in-pr-crown" viewBox="-130 -128 260 74" aria-hidden="true"><defs><linearGradient id="inGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1B8"/><stop offset=".55" stop-color="#E2B850"/><stop offset="1" stop-color="#B8862C"/></linearGradient></defs><g fill="url(#inGold)">${crown}</g></svg>
         <p class="in-pr-over rv" style="--i:0">Oración a la Inmaculada</p>
         <h2 class="in-pr-title rv" id="in-pr-t" style="--i:1">Bendita sea tu pureza</h2>
         ${st.map((v, k) => `${k ? sep.replace('rv"', `rv" style="--i:${n++}"`) : ''}<p class="in-pr-st">${v.map(l => `<span class="rv" style="--i:${n++}">${l}</span>`).join('')}</p>`).join('')}
         <p class="in-pr-amen rv" style="--i:${n++}">Amén.</p>
-        <svg class="in-pr-moon rv" style="--i:${n++}" viewBox="-40 -14 80 34" aria-hidden="true"><path fill="url(#inGold)" d="M-34-8A36 36 0 0 0 34-8A40 26 0 0 1-34-8Z"/></svg>
       </div>
     </section>`;
 }
