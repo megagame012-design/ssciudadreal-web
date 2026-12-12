@@ -2300,8 +2300,8 @@ register('/hoy', 'hoy', () => {
   const xmasD = parseISO(navY + '-12-25'), advStart = addDays(xmasD, -((xmasD.getDay() || 7) + 21));
   const prog = (from, to) => Math.min(100, Math.max(2, Math.round((day0() - from) / (to - from) * 100)));
   const prevPascua = easter(P.y - 1);
-  const facts = [xmas && toXmas > 0 ? { over:'Navidad', n:toXmas, when:`${cap(WEEKDAYS[xmasD.getDay()])}, 25 de diciembre`, p:prog(advStart, xmasD) } : null,
-    P.live ? null : { over:'Domingo de Pasión', n:P.d, when:`${P.meta.getDate()} de ${MONTHS[P.meta.getMonth()]} de ${P.y}`, p:prog(prevPascua, P.meta) }].filter(Boolean);
+  const facts = [xmas && toXmas > 0 ? { over:'Navidad', pre:'para la', n:toXmas, when:`${WEEKDAYS[xmasD.getDay()].slice(0, 3)} · 25 dic`, p:prog(advStart, xmasD) } : null,
+    P.live ? null : { over:'Domingo de Pasión', pre:'para el', n:P.d, when:`${WEEKDAYS[P.meta.getDay()].slice(0, 3)} · ${P.meta.getDate()} ${MONTHS[P.meta.getMonth()].slice(0, 3)} ${P.y}`, p:prog(prevPascua, P.meta) }].filter(Boolean);
   const ora = ORACIONES[md];
   const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'cuaresma' : 'ordinario';
   const news = NOTICIAS.slice(0, 3);
@@ -2319,7 +2319,7 @@ register('/hoy', 'hoy', () => {
         </div>
         <div class="hh-bot">
           <p class="hh-quote">La idea no es grabar, es sentir.</p>
-          ${facts.length ? `<div class="hx-cd">${facts.map(f => `<div class="hx-cd-i"><small>${f.over}</small><span class="hx-cd-n"><b class="tnum">${f.n}</b><i>${f.n === 1 ? 'día' : 'días'}</i></span><em>${f.when}</em><span class="hx-cd-bar" aria-hidden="true"><i style="width:${f.p}%"></i></span></div>`).join('')}</div>` : ''}
+          ${facts.length ? `<div class="hx-cd2"><span class="hx-cd2-k">Faltan</span><div class="hx-cd2-row">${facts.map(f => `<div class="hx-cd2-i"><b class="tnum">${f.n}</b><span class="hx-cd2-t">${f.n === 1 ? 'día' : 'días'} ${f.pre}</span><strong>${f.over}</strong><em>${f.when}</em><span class="hx-cd2-arc" style="--p:${f.p}" aria-hidden="true"></span></div>`).join('')}</div></div>` : ''}
         </div>
       </div>
     </header>`}
@@ -3137,7 +3137,7 @@ const hcard = x => {
   const h = x.h, sal = salida(h), sede = sedeCorta(h.sede);
   const mine = prefs.hermandad && slug(hermById(prefs.hermandad)?.name || '') === slug(x.name);
   return `<button type="button" class="h-card hc" data-go="/hermandades/${x.id}" data-herm="${x.id}" role="listitem">
-    <span class="hc-media ph">${img(h.image, 640, { ws:[400, 640, 900], sizes:'(min-width:1200px) 260px, (min-width:700px) 30vw, 46vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
+    <span class="hc-media ph">${img(h.image, 640, { ws:[400, 640, 900], sizes:'(min-width:1200px) 260px, (min-width:700px) 30vw, 46vw', pos:h.imagePos || '50% 22%', alt:esc(h.titulares || x.name) })}</span>
     <span class="hc-shade"></span>
     ${sal ? `<span class="hc-time tnum">${sal}<small>h</small></span>` : ''}${mine ? `<span class="hc-mine">${icon('star', 14)}</span>` : ''}
     <span class="hc-body">
@@ -3277,7 +3277,7 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
 
   const content = `
     <header class="hf-hero">
-      <div class="hf-media ph">${img(hh.image, 1400, { alt:esc(hh.titulares || x.name), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:'50% 22%' })}</div>
+      <div class="hf-media ph"${hh.heroK ? ` style="--hk:${hh.heroK}"` : ''}>${img(hh.image, 1400, { alt:esc(hh.titulares || x.name), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:hh.imagePos || '50% 22%' })}</div>
       <span class="hf-shade"></span>
       <div class="hf-text">
         <p class="hf-over">${esc(hh.diaSalida || titleCase(x.j))}${proc ? ` · ${esc(fmtShort(proc.iso))}` : ''}</p>
@@ -3385,7 +3385,7 @@ function gloriaScreen(id){
   const row = (ic, k, v) => v ? `<div class="ifc-row">${icon(ic, 20)}<span><small>${k}</small><span class="selectable">${esc(v)}</span></span></div>` : '';
   const content = `
     <header class="hf-hero${g.image ? '' : ' no-pic'}">
-      <div class="hf-media ph">${g.image ? img(g.image, 1400, { alt:esc(g.titulares || g.nombre), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos: g.imagePos || '50% 22%' }) : `<span class="g-nopic">${icon('church', 64)}</span>`}</div>
+      <div class="hf-media ph"${g.heroK ? ` style="--hk:${g.heroK}"` : ''}>${g.image ? img(g.image, 1400, { alt:esc(g.titulares || g.nombre), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos: g.imagePos || '50% 22%' }) : `<span class="g-nopic">${icon('church', 64)}</span>`}</div>
       <span class="hf-shade"></span>
       <div class="hf-text">
         <p class="hf-over">Hermandad de gloria</p>

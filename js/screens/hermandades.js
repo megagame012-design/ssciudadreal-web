@@ -25,7 +25,7 @@ const hcard = x => {
   const h = x.h, sal = salida(h), sede = sedeCorta(h.sede);
   const mine = prefs.hermandad && slug(hermById(prefs.hermandad)?.name || '') === slug(x.name);
   return `<button type="button" class="h-card hc" data-go="/hermandades/${x.id}" data-herm="${x.id}" role="listitem">
-    <span class="hc-media ph">${img(h.image, 640, { ws:[400, 640, 900], sizes:'(min-width:1200px) 260px, (min-width:700px) 30vw, 46vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
+    <span class="hc-media ph">${img(h.image, 640, { ws:[400, 640, 900], sizes:'(min-width:1200px) 260px, (min-width:700px) 30vw, 46vw', pos:h.imagePos || '50% 22%', alt:esc(h.titulares || x.name) })}</span>
     <span class="hc-shade"></span>
     ${sal ? `<span class="hc-time tnum">${sal}<small>h</small></span>` : ''}${mine ? `<span class="hc-mine">${icon('star', 14)}</span>` : ''}
     <span class="hc-body">
@@ -165,7 +165,7 @@ register('/hermandades/([^/]+)/([^/]+)', 'hermandades', (js, hs) => {
 
   const content = `
     <header class="hf-hero">
-      <div class="hf-media ph">${img(hh.image, 1400, { alt:esc(hh.titulares || x.name), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:'50% 22%' })}</div>
+      <div class="hf-media ph"${hh.heroK ? ` style="--hk:${hh.heroK}"` : ''}>${img(hh.image, 1400, { alt:esc(hh.titulares || x.name), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:hh.imagePos || '50% 22%' })}</div>
       <span class="hf-shade"></span>
       <div class="hf-text">
         <p class="hf-over">${esc(hh.diaSalida || titleCase(x.j))}${proc ? ` · ${esc(fmtShort(proc.iso))}` : ''}</p>
@@ -273,7 +273,7 @@ function gloriaScreen(id){
   const row = (ic, k, v) => v ? `<div class="ifc-row">${icon(ic, 20)}<span><small>${k}</small><span class="selectable">${esc(v)}</span></span></div>` : '';
   const content = `
     <header class="hf-hero${g.image ? '' : ' no-pic'}">
-      <div class="hf-media ph">${g.image ? img(g.image, 1400, { alt:esc(g.titulares || g.nombre), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos: g.imagePos || '50% 22%' }) : `<span class="g-nopic">${icon('church', 64)}</span>`}</div>
+      <div class="hf-media ph"${g.heroK ? ` style="--hk:${g.heroK}"` : ''}>${g.image ? img(g.image, 1400, { alt:esc(g.titulares || g.nombre), eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos: g.imagePos || '50% 22%' }) : `<span class="g-nopic">${icon('church', 64)}</span>`}</div>
       <span class="hf-shade"></span>
       <div class="hf-text">
         <p class="hf-over">Hermandad de gloria</p>

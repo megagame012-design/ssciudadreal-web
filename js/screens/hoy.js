@@ -95,8 +95,8 @@ register('/hoy', 'hoy', () => {
   const xmasD = parseISO(navY + '-12-25'), advStart = addDays(xmasD, -((xmasD.getDay() || 7) + 21));
   const prog = (from, to) => Math.min(100, Math.max(2, Math.round((day0() - from) / (to - from) * 100)));
   const prevPascua = easter(P.y - 1);
-  const facts = [xmas && toXmas > 0 ? { over:'Navidad', n:toXmas, when:`${cap(WEEKDAYS[xmasD.getDay()])}, 25 de diciembre`, p:prog(advStart, xmasD) } : null,
-    P.live ? null : { over:'Domingo de Pasión', n:P.d, when:`${P.meta.getDate()} de ${MONTHS[P.meta.getMonth()]} de ${P.y}`, p:prog(prevPascua, P.meta) }].filter(Boolean);
+  const facts = [xmas && toXmas > 0 ? { over:'Navidad', pre:'para la', n:toXmas, when:`${WEEKDAYS[xmasD.getDay()].slice(0, 3)} · 25 dic`, p:prog(advStart, xmasD) } : null,
+    P.live ? null : { over:'Domingo de Pasión', pre:'para el', n:P.d, when:`${WEEKDAYS[P.meta.getDay()].slice(0, 3)} · ${P.meta.getDate()} ${MONTHS[P.meta.getMonth()].slice(0, 3)} ${P.y}`, p:prog(prevPascua, P.meta) }].filter(Boolean);
   const ora = ORACIONES[md];
   const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'cuaresma' : 'ordinario';
   const news = NOTICIAS.slice(0, 3);
@@ -114,7 +114,7 @@ register('/hoy', 'hoy', () => {
         </div>
         <div class="hh-bot">
           <p class="hh-quote">La idea no es grabar, es sentir.</p>
-          ${facts.length ? `<div class="hx-cd">${facts.map(f => `<div class="hx-cd-i"><small>${f.over}</small><span class="hx-cd-n"><b class="tnum">${f.n}</b><i>${f.n === 1 ? 'día' : 'días'}</i></span><em>${f.when}</em><span class="hx-cd-bar" aria-hidden="true"><i style="width:${f.p}%"></i></span></div>`).join('')}</div>` : ''}
+          ${facts.length ? `<div class="hx-cd2"><span class="hx-cd2-k">Faltan</span><div class="hx-cd2-row">${facts.map(f => `<div class="hx-cd2-i"><b class="tnum">${f.n}</b><span class="hx-cd2-t">${f.n === 1 ? 'día' : 'días'} ${f.pre}</span><strong>${f.over}</strong><em>${f.when}</em><span class="hx-cd2-arc" style="--p:${f.p}" aria-hidden="true"></span></div>`).join('')}</div></div>` : ''}
         </div>
       </div>
     </header>`}
