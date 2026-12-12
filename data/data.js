@@ -378,6 +378,25 @@ const ENSAYOS = [
     citas:[
       { t:'iguala', f:'2026-12-13', h:'10:00', l:'Salones parroquiales', nota:'Calzado blanco de salida. La convocatoria no indica el año' },
       { t:'convivencia', f:'2026-12-13', h:'', hTxt:'Después de la igualá', l:'Casa Hermandad', titulo:'Comida y convivencia', nota:'Costaleros, aspirantes y familias' } ] },
+  { id:'coronado', paso:'Santísimo Cristo Ultrajado y Coronado de Espinas', herm:'Ultrajado', foto:'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjoFfraV4JS4Jnsx-0oeddR_64alpLM-BFF8MTEgD6BX8BgAj8PDI7sK44xBCF38BsMOKAHnfoBmSMTurwJ6SmPgPd6gQsVR709-PjiLIKRoYi-xNcTE6RWbavSwN0J41RvnJMAkEp9EcGeWbeDBiNBH_uLdRMT2xeAqNdSKOFtt5j1QzJKbQGg-SgCFqs/s1600/F-5889...jpg', foco:'52% 40%', zoom:2.2,   // 1.ª foto de la galería de la hermandad (la eligió el usuario)
+    notas:[],
+    citas:[
+      { t:'iguala', f:'2027-01-24', h:'12:00', l:GUARDAPASOS },
+      { t:'ensayo', n:1, f:'2027-01-31', h:'10:30', l:GUARDAPASOS },
+      { t:'ensayo', n:2, f:'2027-02-21', h:'10:30', l:GUARDAPASOS },
+      { t:'ensayo', n:3, f:'2027-03-07', h:'10:30', l:GUARDAPASOS },
+      { t:'muda', f:'2027-03-12', h:'', hTxt:'Hora por confirmar', l:GUARDAPASOS },
+      { t:'retranqueo', f:'2027-03-15', h:'', hTxt:'Hora por confirmar', l:GUARDAPASOS } ] },
+  { id:'perdon', paso:'Santa María del Perdón', herm:'Ultrajado', foto:'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEilsuUSR6hDkvyrWQYdGNDFCkdoxrZCqaaKWpdaGrydGMmeZOxG4AwpEDhJphSdvP8YuEdbddGCHJfwyww7wtyUJjQ_R1WaAl1pTn_u91-kbL8vW1FpmPQpjFnnudhbErYwIF_RE8MsJYTVfXf10MxRqsmOY1UvZZW10iSEEgHJJ8_xKU_FQb42KqCduVk/s1600/F-5903...jpg', foco:'50% 40%', zoom:2.2,   // 3.ª foto de la galería de la hermandad (la eligió el usuario)
+    notas:[],
+    citas:[
+      { t:'iguala', f:'2027-01-10', h:'12:00', l:'Salones Parroquiales (Merced)' },
+      { t:'ensayo', n:1, f:'2027-01-17', h:'10:30', l:GUARDAPASOS },
+      { t:'ensayo', n:2, f:'2027-01-24', h:'10:30', l:GUARDAPASOS },
+      { t:'ensayo', n:3, f:'2027-01-31', h:'10:30', l:GUARDAPASOS },
+      { t:'ensayo', n:4, f:'2027-02-21', h:'10:30', l:GUARDAPASOS },
+      { t:'muda', f:'2027-03-12', h:'21:00', l:GUARDAPASOS },
+      { t:'retranqueo', f:'2027-03-15', h:'21:00', l:GUARDAPASOS } ] },
   { id:'bondad', paso:'Nuestro Padre Jesús de la Bondad', herm:'Flagelación', calzado:'blanco',
     notas:['Calzado blanco'],
     citas:[
@@ -476,5 +495,11 @@ const ENSAYOS = [
     citas:[
       { t:'iguala', f:'2027-01-30', h:'16:00', l:GUARDAPASOS },
       { t:'ensayo', f:'2027-02-20', h:'16:00', l:GUARDAPASOS },
-      { t:'muda', f:'2027-03-13', h:'16:00', l:GUARDAPASOS } ] }
+      { t:'muda', f:'2027-03-13', h:'16:00', l:GUARDAPASOS } ] },
+  { id:'alegria', paso:'Santísima Virgen de la Alegría', herm:'Resucitado', foto:'img/ensayos-alegria.jpg', foco:'47% 31%', zoom:4.5, calzado:'blanco',   // foto elegida por el usuario
+    notas:['Calzado blanco', 'Para formar parte de la cuadrilla hay que tener cumplidos los 15 años', 'Para entrar en la cuadrilla: 646 96 08 90 (WhatsApp)'],
+    citas:[
+      { t:'iguala', f:'2027-01-15', h:'21:00', l:GUARDAPASOS, titulo:'Igualá y ensayo' },
+      { t:'ensayo', n:2, f:'2027-02-26', h:'21:00', l:GUARDAPASOS },
+      { t:'ensayo', n:3, f:'2027-03-14', h:'10:30', l:GUARDAPASOS } ] }
 ];
