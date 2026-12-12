@@ -91,9 +91,14 @@ register('/hoy', 'hoy', () => {
   const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46));
   const season = xmas ? (toXmas > 0 ? 'Tiempo de Adviento' : 'Tiempo de Navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'Tiempo de Cuaresma' : '';
   const P = pasion();
-  const facts = [xmas && toXmas > 0 ? [toXmas, toXmas === 1 ? 'día para Navidad' : 'días para Navidad'] : null,
-    P.live ? null : [P.d, `${P.d === 1 ? 'día' : 'días'} para el Domingo de Pasión`]].filter(Boolean);
+  // Cuentas atrás: Navidad (en Adviento) y Domingo de Pasión, con lo que ya va recorrido de cada espera
+  const xmasD = parseISO(navY + '-12-25'), advStart = addDays(xmasD, -((xmasD.getDay() || 7) + 21));
+  const prog = (from, to) => Math.min(100, Math.max(2, Math.round((day0() - from) / (to - from) * 100)));
+  const prevPascua = easter(P.y - 1);
+  const facts = [xmas && toXmas > 0 ? { over:'Navidad', n:toXmas, when:`${cap(WEEKDAYS[xmasD.getDay()])}, 25 de diciembre`, p:prog(advStart, xmasD) } : null,
+    P.live ? null : { over:'Domingo de Pasión', n:P.d, when:`${P.meta.getDate()} de ${MONTHS[P.meta.getMonth()]} de ${P.y}`, p:prog(prevPascua, P.meta) }].filter(Boolean);
   const ora = ORACIONES[md];
+  const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'cuaresma' : 'ordinario';
   const news = NOTICIAS.slice(0, 3);
   let agMode = 'cofrade';
 
@@ -109,7 +114,7 @@ register('/hoy', 'hoy', () => {
         </div>
         <div class="hh-bot">
           <p class="hh-quote">La idea no es grabar, es sentir.</p>
-          ${facts.length ? `<dl class="hh-facts">${facts.map(([n, t]) => `<div><dd class="tnum">${n}</dd><dt>${t}</dt></div>`).join('')}</dl>` : ''}
+          ${facts.length ? `<div class="hx-cd">${facts.map(f => `<div class="hx-cd-i"><small>${f.over}</small><span class="hx-cd-n"><b class="tnum">${f.n}</b><i>${f.n === 1 ? 'día' : 'días'}</i></span><em>${f.when}</em><span class="hx-cd-bar" aria-hidden="true"><i style="width:${f.p}%"></i></span></div>`).join('')}</div>` : ''}
         </div>
       </div>
     </header>`}
@@ -140,6 +145,8 @@ register('/hoy', 'hoy', () => {
 
   return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {
     s.el.classList.add('has-stretch', 'home'); s.navbar.classList.remove('show-title');
+    // Fondo vivo: luces grandes y difuminadas que se mueven muy despacio, con el color del tiempo litúrgico
+    s.el.insertAdjacentHTML('afterbegin', `<div class="hx-amb amb-${amb}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`);
     const hero = $('.home-hero', s.el), nav = s.navbar, pic = hero.querySelector('.in-stage, .hh-photo img');
     s.scroller.addEventListener('scroll', () => {
       const yy = s.scroller.scrollTop;

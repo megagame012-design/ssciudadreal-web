@@ -2034,7 +2034,7 @@ function cambiosFeature(){
   const { done, total } = progreso(t), list = ordenados(t).slice(0, 5);
   if (!list.length) return cambiosWidget();
   return `<button type="button" class="cbf" data-go="/fototeca/cambios/${t.id}" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}: ${done} de ${total} imágenes">
-    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.mosaico || c.photos[0].url, 420, { pos:(c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
+    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.cara ? c.photos[0].url : (c.mosaico || c.photos[0].url), 420, { pos: c.cara || (c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
     <span class="cbf-tx">
       <small>${esc(t.periodo)} ${t.anio} · ${done} de ${total} imágenes</small>
       <b>Así visten este ${esc(t.periodo)}</b>
@@ -2296,9 +2296,14 @@ register('/hoy', 'hoy', () => {
   const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46));
   const season = xmas ? (toXmas > 0 ? 'Tiempo de Adviento' : 'Tiempo de Navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'Tiempo de Cuaresma' : '';
   const P = pasion();
-  const facts = [xmas && toXmas > 0 ? [toXmas, toXmas === 1 ? 'día para Navidad' : 'días para Navidad'] : null,
-    P.live ? null : [P.d, `${P.d === 1 ? 'día' : 'días'} para el Domingo de Pasión`]].filter(Boolean);
+  // Cuentas atrás: Navidad (en Adviento) y Domingo de Pasión, con lo que ya va recorrido de cada espera
+  const xmasD = parseISO(navY + '-12-25'), advStart = addDays(xmasD, -((xmasD.getDay() || 7) + 21));
+  const prog = (from, to) => Math.min(100, Math.max(2, Math.round((day0() - from) / (to - from) * 100)));
+  const prevPascua = easter(P.y - 1);
+  const facts = [xmas && toXmas > 0 ? { over:'Navidad', n:toXmas, when:`${cap(WEEKDAYS[xmasD.getDay()])}, 25 de diciembre`, p:prog(advStart, xmasD) } : null,
+    P.live ? null : { over:'Domingo de Pasión', n:P.d, when:`${P.meta.getDate()} de ${MONTHS[P.meta.getMonth()]} de ${P.y}`, p:prog(prevPascua, P.meta) }].filter(Boolean);
   const ora = ORACIONES[md];
+  const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'cuaresma' : 'ordinario';
   const news = NOTICIAS.slice(0, 3);
   let agMode = 'cofrade';
 
@@ -2314,7 +2319,7 @@ register('/hoy', 'hoy', () => {
         </div>
         <div class="hh-bot">
           <p class="hh-quote">La idea no es grabar, es sentir.</p>
-          ${facts.length ? `<dl class="hh-facts">${facts.map(([n, t]) => `<div><dd class="tnum">${n}</dd><dt>${t}</dt></div>`).join('')}</dl>` : ''}
+          ${facts.length ? `<div class="hx-cd">${facts.map(f => `<div class="hx-cd-i"><small>${f.over}</small><span class="hx-cd-n"><b class="tnum">${f.n}</b><i>${f.n === 1 ? 'día' : 'días'}</i></span><em>${f.when}</em><span class="hx-cd-bar" aria-hidden="true"><i style="width:${f.p}%"></i></span></div>`).join('')}</div>` : ''}
         </div>
       </div>
     </header>`}
@@ -2345,6 +2350,8 @@ register('/hoy', 'hoy', () => {
 
   return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {
     s.el.classList.add('has-stretch', 'home'); s.navbar.classList.remove('show-title');
+    // Fondo vivo: luces grandes y difuminadas que se mueven muy despacio, con el color del tiempo litúrgico
+    s.el.insertAdjacentHTML('afterbegin', `<div class="hx-amb amb-${amb}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`);
     const hero = $('.home-hero', s.el), nav = s.navbar, pic = hero.querySelector('.in-stage, .hh-photo img');
     s.scroller.addEventListener('scroll', () => {
       const yy = s.scroller.scrollTop;
@@ -3122,44 +3129,52 @@ const { cambiosHerm, wireCambios } = __req("js/screens/cambios.js");
 const ALL = (() => { const seen = new Set(); return HERMS.filter(x => { const k = slug(x.name); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.name.localeCompare(b.name, 'es')); })();
 const short = n => n.replace(/^(Real |Pontificia |Ilustre )*(Hermandad|Archicofradía|Cofradía) (y Cofradía )?(de |del )?/i, '');
 
-/* ---------- Lista por jornadas: pestañas con contador y tarjetas con foto (como la web anterior) ---------- */
+/* ---------- Lista por jornadas: fichas a foto completa, dos por fila, con la hora de salida encima ---------- */
+const WDS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const MON3 = i => MONTHS[i].slice(0, 3);
+const sedeCorta = t => (t || '').replace(/^(Parroquia|Iglesia|Convento|Capilla|Ermita|Santuario|Basílica|Catedral) (de |del |de la |de los |de las )?/i, '').replace(/^Nuestra Señora/, 'Ntra. Sra.');
 const hcard = x => {
-  const h = x.h, sal = salida(h), sede = (h.sede || '').replace(/^Parroquia (de )?/, '');
+  const h = x.h, sal = salida(h), sede = sedeCorta(h.sede);
   const mine = prefs.hermandad && slug(hermById(prefs.hermandad)?.name || '') === slug(x.name);
-  return `<button type="button" class="h-card" data-go="/hermandades/${x.id}" data-herm="${x.id}">
-    <span class="h-media ph">${img(h.image, 800, { ws:[480, 800, 1200], sizes:'(min-width:1200px) 300px, (min-width:600px) 45vw, 92vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
-    <span class="h-body">
-      <span class="h-name">${esc(h.nombreCorto || short(x.name))}${mine ? ` ${icon('star', 16, 'mine')}` : ''}</span>
-      ${h.titulares ? `<span class="h-tit">${esc(h.titulares)}</span>` : ''}
-      <span class="h-meta">${h.diaSalida ? `<span>${icon('agenda', 14)} ${esc(h.diaSalida)}</span>` : ''}${sede ? `<span>${icon('church', 14)} ${esc(sede)}</span>` : ''}${sal ? `<span>${icon('clock', 14)} ${sal} h</span>` : ''}</span>
+  return `<button type="button" class="h-card hc" data-go="/hermandades/${x.id}" data-herm="${x.id}" role="listitem">
+    <span class="hc-media ph">${img(h.image, 640, { ws:[400, 640, 900], sizes:'(min-width:1200px) 260px, (min-width:700px) 30vw, 46vw', pos:'50% 22%', alt:esc(h.titulares || x.name) })}</span>
+    <span class="hc-shade"></span>
+    ${sal ? `<span class="hc-time tnum">${sal}<small>h</small></span>` : ''}${mine ? `<span class="hc-mine">${icon('star', 14)}</span>` : ''}
+    <span class="hc-body">
+      <span class="hc-name">${esc(h.nombreCorto || short(x.name))}</span>
+      ${sede ? `<span class="hc-sede">${esc(sede)}</span>` : ''}
     </span></button>`;
 };
-const jtabs = cur => `<div class="jtabs" role="tablist" aria-label="Jornadas">${HERMANDADES_DATA.map(j => `<button type="button" role="tab" class="jtab" data-jornada="${esc(j.jornada)}" aria-selected="${j.jornada === cur}">${titleCase(j.jornada)}<span class="count">${j.items.length}</span></button>`).join('')}</div>`;
+const jdate = jn => { const f = JF[jn]; if (!f) return ''; const ds = (f.isos || [f.iso]).map(parseISO); const d = ds[0];
+  return ds.length > 1 && ds[ds.length - 1].getMonth() === d.getMonth() ? `${d.getDate()}–${ds[ds.length - 1].getDate()} ${MON3(d.getMonth())}` : `${WDS[d.getDay()]} ${d.getDate()} ${MON3(d.getMonth())}`; };
+const jtabs = cur => `<div class="jtabs" role="tablist" aria-label="Jornadas">${HERMANDADES_DATA.map(j => `<button type="button" role="tab" class="jtab" data-jornada="${esc(j.jornada)}" aria-selected="${j.jornada === cur}"><small>${jdate(j.jornada)}</small>${titleCase(j.jornada)}</button>`).join('')}</div>`;
 function jornadaView(jn){
   const j = HERMANDADES_DATA.find(x => x.jornada === jn), f = JF[jn];
-  return `<div class="jinfo"><div><h2 class="jinfo-title">${titleCase(jn)}</h2><p class="jinfo-sub">${f ? esc(f.txt) + ' · ' : ''}${j.items.length} ${j.items.length === 1 ? 'hermandad' : 'hermandades'}</p></div>
-</div>
-    <div class="hgrid" role="list" aria-label="Hermandades de ${titleCase(jn)}">${HERMS.filter(x => x.j === jn).map(hcard).join('')}</div>
-`;
+  const list = HERMS.filter(x => x.j === jn), first = list.map(x => salida(x.h)).filter(Boolean).sort()[0];
+  return `<div class="jinfo jhead"><p class="jhead-over">${f ? esc(f.txt) : ''}</p><h2 class="jinfo-title">${titleCase(jn)}</h2>
+    <p class="jhead-stats"><span><b class="tnum">${j.items.length}</b> ${j.items.length === 1 ? 'hermandad' : 'hermandades'}</span>${first ? `<span>Primera salida <b class="tnum">${first} h</b></span>` : ''}</p></div>
+    <div class="hgrid hc-grid" role="list" aria-label="Hermandades de ${titleCase(jn)}">${list.map(hcard).join('')}</div>`;
 }
 /* ---------- Hermandades de gloria ---------- */
 const GL = typeof GLORIA !== 'undefined' ? GLORIA : [];
 const gloriaById = id => GL.find(g => g.id === id);
 const gPic = (g, w, pos) => g.image ? img(g.image, w, { pos: pos || g.imagePos || '50% 22%', alt:esc(g.titulares || g.nombre) }) : `<span class="g-nopic">${icon('church', 44)}</span>`;
-const gcard = g => `<button type="button" class="h-card" data-go="/hermandades/gloria/${g.id}">
-    <span class="h-media ph">${gPic(g, 800)}</span>
-    <span class="h-body">
-      <span class="h-name">${esc(g.nombre)}</span>
-      ${g.titulares ? `<span class="h-tit">${esc(g.titulares)}</span>` : ''}
-      <span class="h-meta">${g.titulos && g.titulos[0] && g.titulos[0].fecha ? `<span>${icon('agenda', 14)} ${esc(g.titulos[0].fecha.split(',')[0])}</span>` : ''}${g.sede ? `<span>${icon('church', 14)} ${esc(g.sede.replace(/^Parroquia (de )?/, ''))}</span>` : ''}</span>
-    </span></button>`;
-const gloriaView = () => `<div class="jinfo"><div><h2 class="jinfo-title">Hermandades de gloria</h2><p class="jinfo-sub">${GL.length} hermandades · Sus fiestas y procesiones durante el año</p></div></div>
-    <div class="hgrid" role="list" aria-label="Hermandades de gloria">${GL.map(gcard).join('')}</div>`;
+const gcard = g => { const fe = g.titulos && g.titulos[0] && g.titulos[0].fecha ? g.titulos[0].fecha.split(',')[0] : '';
+  return `<button type="button" class="h-card hc" data-go="/hermandades/gloria/${g.id}" role="listitem">
+    <span class="hc-media ph">${gPic(g, 640)}</span>
+    <span class="hc-shade"></span>
+    ${fe ? `<span class="hc-time hc-date">${esc(fe)}</span>` : ''}
+    <span class="hc-body">
+      <span class="hc-name">${esc(g.nombre)}</span>
+      ${g.sede ? `<span class="hc-sede">${esc(sedeCorta(g.sede))}</span>` : ''}
+    </span></button>`; };
+const gloriaView = () => `<div class="jinfo jhead"><p class="jhead-over">Durante todo el año</p><h2 class="jinfo-title">Hermandades de gloria</h2><p class="jhead-stats"><span><b class="tnum">${GL.length}</b> hermandades</span><span>Fiestas y procesiones</span></p></div>
+    <div class="hgrid hc-grid" role="list" aria-label="Hermandades de gloria">${GL.map(gcard).join('')}</div>`;
 
 function searchView(q){
   const r = ALL.filter(x => norm(`${x.name} ${x.h.titulares || ''} ${x.h.sede || ''} ${x.j}`).includes(q));
   const g = GL.filter(x => norm(`${x.nombre} ${x.completo || ''} ${x.titulares || ''} ${x.sede || ''}`).includes(q)), n = r.length + g.length;
-  return n ? `<p class="jinfo-sub hsearch-count">${n} ${n === 1 ? 'resultado' : 'resultados'}</p><div class="hgrid">${r.map(hcard).join('')}${g.map(gcard).join('')}</div>` : `<p class="empty-note">No hay ninguna hermandad que coincida.</p>`;
+  return n ? `<p class="jinfo-sub hsearch-count">${n} ${n === 1 ? 'resultado' : 'resultados'}</p><div class="hgrid hc-grid">${r.map(hcard).join('')}${g.map(gcard).join('')}</div>` : `<p class="empty-note">No hay ninguna hermandad que coincida.</p>`;
 }
 /* La jornada que viene (o la primera si ya pasó la Semana Santa) */
 function firstJornada(){
@@ -3175,6 +3190,7 @@ register('/hermandades', 'hermandades', () => {
     <div class="jtabs-wrap"${tipo === 'gloria' ? ' hidden' : ''}>${jtabs(cur)}</div>
     <div class="herm-view">${tipo === 'gloria' ? gloriaView() : jornadaView(cur)}</div>`;
   return screen({ title:'Hermandades', titleAside: profileBtn(), content, setup: s => {
+    s.el.classList.add('herm-list');
     const view = $('.herm-view', s.el), tabs = $('.jtabs-wrap', s.el);
     const segW = $('.herm-seg', s.el);
     const paint = () => { view.innerHTML = q ? searchView(q) : tipo === 'gloria' ? gloriaView() : jornadaView(cur); tabs.hidden = !!q || tipo === 'gloria'; segW.hidden = !!q; };

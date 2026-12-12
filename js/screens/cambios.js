@@ -87,7 +87,7 @@ export function cambiosFeature(){
   const { done, total } = progreso(t), list = ordenados(t).slice(0, 5);
   if (!list.length) return cambiosWidget();
   return `<button type="button" class="cbf" data-go="/fototeca/cambios/${t.id}" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}: ${done} de ${total} imágenes">
-    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.mosaico || c.photos[0].url, 420, { pos:(c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
+    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.cara ? c.photos[0].url : (c.mosaico || c.photos[0].url), 420, { pos: c.cara || (c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
     <span class="cbf-tx">
       <small>${esc(t.periodo)} ${t.anio} · ${done} de ${total} imágenes</small>
       <b>Así visten este ${esc(t.periodo)}</b>
