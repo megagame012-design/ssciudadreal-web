@@ -1,5 +1,6 @@
 /* Piezas comunes de las pantallas: celdas de lista agrupada y secciones */
-import { icon, esc } from '../util.js';
+import { icon, esc, TODAY, ALL_DATES } from '../util.js';
+import { navigate } from '../router.js';
 
 /* Celda de lista. o: { go, href, external, action, data, icon:[nombre,color], thumb, title, sub, value, check, chev, accent, danger, right, tall, label } */
 export function cell(o){
@@ -41,3 +42,13 @@ export const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(
 
 /* Botón de perfil (abre Ajustes), como la foto de cuenta del App Store */
 export const profileBtn = () => `<button type="button" class="avatar" data-go="/ajustes" aria-label="Ajustes"><img src="/icons/icon-192.png" alt="" width="36" height="36"></button>`;
+
+/* Agenda: dos agendas a la par, elegidas arriba (Agenda cofrade / Ensayos e igualás) */
+export const agendaTabs = on => `<div class="ag-tabs" role="tablist" aria-label="Agenda">
+  <button type="button" role="tab" data-agtab="cofrade" aria-selected="${on === 'cofrade'}">Agenda cofrade</button>
+  <button type="button" role="tab" data-agtab="ensayos" aria-selected="${on === 'ensayos'}">Ensayos e igualás</button></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-agtab]'); if (!b || b.getAttribute('aria-selected') === 'true') return;
+  const month = (ALL_DATES.find(d => d >= TODAY) || TODAY).slice(0, 7);
+  navigate(b.dataset.agtab === 'ensayos' ? '/agenda/ensayos' : `/agenda/${month}`, { replace:true });
+});

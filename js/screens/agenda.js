@@ -7,7 +7,7 @@ import { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, t
 import { screen, register, navigate, topScreen, back } from '../router.js';
 import { prefs } from '../settings.js';
 import { openSheet, toast, longPress } from '../ui.js';
-import { switchCell, section, searchBar, wireSearch, norm, profileBtn } from './common.js';
+import { switchCell, section, searchBar, wireSearch, norm, profileBtn, agendaTabs } from './common.js';
 import { openEvent, tdot } from './evento.js';
 import { ensIcon } from './ensayos.js';
 import { downloadICS, share, evById } from '../util.js';
@@ -134,8 +134,6 @@ export function evRow(e, iso){
 }
 /* Un mes cada vez: flechas para pasar de mes en el mismo sitio; debajo, los cultos del mes */
 const monthCount = key => new Set(ALL_DATES.filter(d => d.startsWith(key)).flatMap(d => evs(d).map(e => e.id))).size;
-const ensayosBtn = () => `<button type="button" class="ag-ens" data-go="/agenda/ensayos">
-  <span class="ag-ens-ic">${ensIcon(36)}</span><span class="ag-ens-t"><b>Ensayos e igualás</b><small>Calendario de las cuadrillas de costaleros</small></span>${icon('chevR', 18, 'cell-chev')}</button>`;
 function monthScreen(y, m, selISO, openId){
   let key = `${y}-${pad(m + 1)}`, sel = selISO || null;
   const label = k => { const [yy, mm] = k.split('-').map(Number); return { name: cap(MONTHS[mm - 1]), y: yy }; };
@@ -143,12 +141,11 @@ function monthScreen(y, m, selISO, openId){
   const head = k => { const l = label(k), c = monthCount(k); return `<button type="button" class="ag-arrow" data-shift="-1" aria-label="Mes anterior">${icon('chevL', 22)}</button>
     <div class="ag-mtitle" aria-live="polite"><h1 class="t-large">${l.name}</h1><span>${l.y}${c ? ` · ${plural(c, 'cita', 'citas')}` : ''}</span></div>
     <button type="button" class="ag-arrow" data-shift="1" aria-label="Mes siguiente">${icon('chevR', 22)}</button>`; };
-  const content = `<div class="ag-mhead">${head(key)}</div>
+  const content = `${agendaTabs('cofrade')}<div class="ag-mhead">${head(key)}</div>
     <div class="wd-row" aria-hidden="true">${WD.map(d => `<span>${d}</span>`).join('')}</div>
     <div class="ag-mbody">
       <div class="month-grid" role="grid">${monthGrid(y, m, sel)}</div>
       <div class="ag-day" hidden aria-live="polite"></div>
-      <div class="ag-extra">${ensayosBtn()}</div>
       <div class="ag-month-list">${monthCards(key)}</div>
     </div>
     <div class="day-head ag-legend-row"><span class="t-footnote c2">Toca un día para ir a sus cultos</span><button type="button" class="info-btn" data-ag="legend" aria-label="Leyenda de tipos de acto">${icon('info', 22)}</button></div>`;

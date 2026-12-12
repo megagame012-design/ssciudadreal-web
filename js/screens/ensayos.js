@@ -7,7 +7,7 @@ import { icon, esc, $, $$, img, MONTHS, WEEKDAYS, pad, parseISO, cap, TODAY, nex
 import { screen, register, navigate } from '../router.js';
 import { openSheet, toast } from '../ui.js';
 import { prefs } from '../settings.js';
-import { cell, section } from './common.js';
+import { cell, section, agendaTabs } from './common.js';
 
 const PHOTO = 'img/ensayos.webp';
 const ICON = 'img/ico-ensayos.png';   // costaleros bajo el paso, a línea (dibujo del usuario)
@@ -172,7 +172,7 @@ function openCita(c){
 }
 
 /* ---------- Pantalla ---------- */
-function ensayosScreen(){
+function ensayosScreen({ tabs = false } = {}){
   // Tu cuadrilla: la elegida aquí o, si no, la de «Mi hermandad» en Ajustes
   let mine = store.get(MINE); if (mine === null) { const m = PASOS.find(p => p.herm && p.herm.id === prefs.hermandad); mine = m ? m.id : ''; }
   if (!PASOS.some(p => p.id === mine)) mine = '';
@@ -180,6 +180,7 @@ function ensayosScreen(){
   const list = () => sel === 'all' ? CITAS : CITAS.filter(c => c.p.id === sel);
   const nEns = CITAS.filter(c => c.t === 'ensayo').length;
   const content = `
+    ${tabs ? `<div class="ag-tabs-over">${agendaTabs('ensayos')}</div>` : ''}
     <header class="ens-hero">
       <div class="eh-media ph">${img(PHOTO, 1400, { eager:true, pos:'50% 40%', ws:[640, 1000, 1400], sizes:'100vw' })}</div>
       <div class="eh-text">
@@ -232,5 +233,5 @@ function ensayosScreen(){
     });
   } });
 }
-register('/ensayos', 'hoy', ensayosScreen);
-register('/agenda/ensayos', 'agenda', ensayosScreen);   // también desde la Agenda
+register('/ensayos', 'hoy', () => ensayosScreen());
+register('/agenda/ensayos', 'agenda', () => ensayosScreen({ tabs:true }));   // la Agenda: pestaña «Ensayos e igualás»

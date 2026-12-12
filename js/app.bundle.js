@@ -1382,85 +1382,6 @@ function contarVisita(){
 
 Object.assign(__exports, { contarVisita });
 });
-__def("js/expand.js", function(__exports){
-/* =====================================================================
-   Tarjeta que se expande a pantalla completa (pestaña Hoy del App Store)
-   La tarjeta crece desde su sitio; se cierra con × o deslizando hacia abajo
-   y vuelve a su posición.
-   ===================================================================== */
-const { icon, h, $, markLoaded } = __req("js/util.js");
-const { Spring, clamp } = __req("js/spring.js");
-const { prefs } = __req("js/settings.js");
-
-let open = null;
-function expandCard(card, { hero, body, label = 'Detalle', wire }){
-  if (open) return;
-  const r0 = card.getBoundingClientRect();
-  const layer = h(`<div class="xcard-layer" role="dialog" aria-modal="true" aria-label="${label}">
-    <div class="xcard-scrim"></div>
-    <article class="xcard"><div class="xcard-scroll">${hero}<div class="xcard-body">${body}</div></div>
-      <button type="button" class="gbtn glass liquid xcard-close" aria-label="Cerrar">${icon('x', 18)}</button></article></div>`);
-  document.body.appendChild(layer);
-  document.documentElement.classList.add('xcard-open');
-  const el = $('.xcard', layer), sc = $('.xcard-scroll', layer), scrim = $('.xcard-scrim', layer);
-  wire && wire(el); markLoaded(el);
-  // Copia de la tarjeta encima: se funde al abrir y reaparece al cerrar, así el paso es continuo
-  const ghost = card.cloneNode(true);
-  ghost.removeAttribute('data-card'); ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
-  ghost.classList.add('xcard-ghost', 'in');
-  Object.assign(ghost.style, { left:`${r0.left}px`, top:`${r0.top}px`, width:`${r0.width}px`, height:`${r0.height}px` });
-  layer.appendChild(ghost);
-  card.style.visibility = 'hidden';
-  const opener = document.activeElement;
-  const W = innerWidth, H = innerHeight, s0 = r0.width / W, h0 = r0.height / s0;
-  const lerp = (a, b, t) => a + (b - a) * t, ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-  let drag = 1, off = 0;
-  // p = 0: la tarjeta en su sitio; p = 1: pantalla completa. El contenido se escala (no se recorta de lado)
-  const render = p => {
-    const q = Math.max(0, p), sc1 = lerp(s0, 1, q) * drag;
-    const tx = lerp(r0.left, 0, q) + (1 - drag) * W / 2, ty = lerp(r0.top, 0, q) + (1 - drag) * H / 2;
-    const hv = Math.min(H, lerp(h0, H, Math.min(1, q)));
-    el.style.transform = `translate(${tx}px,${ty}px) scale(${sc1})`;
-    el.style.clipPath = `inset(0 0 ${Math.max(0, H - hv)}px 0 round ${Math.max(0, (22 / sc1) * (1 - Math.min(1, q)) + (1 - drag) * 160)}px)`;
-    sc.style.transform = off ? `translateY(${-off * Math.min(1, q)}px)` : '';
-    scrim.style.opacity = String(Math.min(1, q));
-    ghost.style.opacity = String(1 - ease(q / 0.32));
-  };
-  const sp = new Spring({ value:0, response:0.5, damping:0.86, onUpdate: render });
-  if (prefs.motionOff) { sp.set(1); } else { render(0); requestAnimationFrame(() => sp.to(1)); }
-  setTimeout(() => $('.xcard-close', layer).focus({ preventScroll:true }), 60);
-
-  function close(){
-    if (!open) return; open = null;
-    const fin = () => { layer.remove(); card.style.visibility = ''; document.documentElement.classList.remove('xcard-open'); if (opener && document.contains(opener)) opener.focus({ preventScroll:true }); };
-    // Vuelve arriba sin salto: el desplazamiento se convierte en un movimiento que se anima con el cierre
-    off = sc.scrollTop; sc.style.overflowY = 'hidden'; sc.scrollTop = 0; render(sp.x);
-    if (prefs.motionOff) return fin();
-    const from = sp.x; sp.stop();
-    const sp2 = new Spring({ value:from, response:0.42, damping:1, onUpdate: render, onRest: fin });
-    sp2.v = sp.v; sp2.to(0);
-  }
-  open = { close };
-  layer.addEventListener('click', e => { if (e.target.closest('.xcard-close') || e.target === scrim) close(); });
-  layer.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-
-  // Deslizar hacia abajo (desde arriba del contenido) para cerrar: la tarjeta se encoge
-  let g = null;
-  el.addEventListener('pointerdown', e => { if (sc.scrollTop > 0 || e.pointerType === 'mouse' || e.target.closest('.hscroll,.map-frame')) return; g = { y0:e.clientY, t:performance.now(), active:false, id:e.pointerId }; });
-  el.addEventListener('pointermove', e => {
-    if (!g || e.pointerId !== g.id) return; const dy = e.clientY - g.y0;
-    if (!g.active) { if (dy < 6) { if (dy < -6) g = null; return; } g.active = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
-    drag = clamp(1 - dy / 900, 0.8, 1); render(1);
-    if (drag <= 0.84) { g = null; close(); new Spring({ value:drag, response:0.4, damping:1, onUpdate: v => { drag = v; } }).to(1); }
-  });
-  const end = () => { if (!g) return; g = null; const from = drag; const s2 = new Spring({ value:from, response:0.35, damping:0.8, onUpdate: v => { drag = v; render(1); } }); s2.to(1); };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-  return open;
-}
-const closeExpanded = () => open && open.close();
-
-Object.assign(__exports, { expandCard, closeExpanded });
-});
 __def("js/screens/visor.js", function(__exports){
 /* =====================================================================
    Visor de fotos (como Fotos de Apple)
@@ -1723,6 +1644,1197 @@ function openEvent(id, iso){
 }
 
 Object.assign(__exports, { eventView, openEvent, tdot });
+});
+__def("js/screens/common.js", function(__exports){
+/* Piezas comunes de las pantallas: celdas de lista agrupada y secciones */
+const { icon, esc, TODAY, ALL_DATES } = __req("js/util.js");
+const { navigate } = __req("js/router.js");
+
+/* Celda de lista. o: { go, href, external, action, data, icon:[nombre,color], thumb, title, sub, value, check, chev, accent, danger, right, tall, label } */
+function cell(o){
+  const tag = o.href ? 'a' : 'button';
+  const attrs = [
+    o.href ? `href="${esc(o.href)}"` : 'type="button"',
+    o.external ? 'target="_blank" rel="noopener noreferrer"' : '',
+    o.go ? `data-go="${esc(o.go)}"` : '',
+    o.action ? `data-action="${esc(o.action)}"` : '',
+    o.data || '',
+    o.label ? `aria-label="${esc(o.label)}"` : ''
+  ].join(' ');
+  const lead = o.icon ? `<span class="sicon ${o.icon[1]}">${icon(o.icon[0], 19)}</span>` : o.thumb ? o.thumb : '';
+  const trail = (o.value != null ? `<span class="cell-value">${o.value}</span>` : '') + (o.right || '') +
+    (o.check ? icon('check', 20, 'cell-check') : '') + (o.external ? icon('external', 17, 'cell-chev') : (o.chev !== false && (o.go || o.chev) ? icon('chevR', 18, 'cell-chev') : ''));
+  const cls = ['cell', o.tall ? 'tall' : '', o.accent ? 'cell-accent' : '', o.danger ? 'cell-danger' : ''].join(' ');
+  return `<${tag} class="${cls}" ${attrs}>${lead}<span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title${o.bold ? ' semibold' : ''}">${o.title}</span>${o.sub ? `<span class="cell-sub" style="display:block">${o.sub}</span>` : ''}</span>${trail}</span></span></${tag}>`;
+}
+/* Celda con interruptor (no es un botón: la fila entera es la etiqueta) */
+function switchCell({ icon: ic, title, name, on, sub }){
+  return `<label class="cell">${ic ? `<span class="sicon ${ic[1]}">${icon(ic[0], 19)}</span>` : ''}<span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${title}</span>${sub ? `<span class="cell-sub" style="display:block">${sub}</span>` : ''}</span><input type="checkbox" switch class="switch" data-switch="${esc(name)}" ${on ? 'checked' : ''}></span></span></label>`;
+}
+const section = (cells, { head = '', foot = '', big = false, extra = '' } = {}) =>
+  `<section class="section">${head ? `<h2 class="section-head${big ? ' big' : ''}">${head}</h2>` : ''}${extra}<div class="group">${cells.join('')}</div>${foot ? `<p class="section-foot">${foot}</p>` : ''}</section>`;
+const searchBar = (placeholder, id) =>
+  `<div class="search" data-search="${id}"><label class="search-field">${icon('search', 17)}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"><button type="button" class="search-clear" hidden aria-label="Borrar">${icon('x', 14)}</button></label><button type="button" class="search-cancel">Cancelar</button></div>`;
+/* Conecta un buscador: llama a onInput(texto) */
+function wireSearch(root, onInput){
+  const s = root.querySelector('.search'); if (!s) return;
+  const inp = s.querySelector('input'), clr = s.querySelector('.search-clear');
+  const fire = () => { clr.hidden = !inp.value; onInput(inp.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')); };
+  inp.addEventListener('focus', () => s.classList.add('is-focus'));
+  inp.addEventListener('blur', () => { if (!inp.value) s.classList.remove('is-focus'); });
+  inp.addEventListener('input', fire);
+  clr.addEventListener('click', () => { inp.value = ''; fire(); inp.focus(); });
+  s.querySelector('.search-cancel').addEventListener('click', () => { inp.value = ''; fire(); inp.blur(); s.classList.remove('is-focus'); });
+}
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/* Botón de perfil (abre Ajustes), como la foto de cuenta del App Store */
+const profileBtn = () => `<button type="button" class="avatar" data-go="/ajustes" aria-label="Ajustes"><img src="icons/icon-192.png" alt="" width="36" height="36"></button>`;
+
+/* Agenda: dos agendas a la par, elegidas arriba (Agenda cofrade / Ensayos e igualás) */
+const agendaTabs = on => `<div class="ag-tabs" role="tablist" aria-label="Agenda">
+  <button type="button" role="tab" data-agtab="cofrade" aria-selected="${on === 'cofrade'}">Agenda cofrade</button>
+  <button type="button" role="tab" data-agtab="ensayos" aria-selected="${on === 'ensayos'}">Ensayos e igualás</button></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-agtab]'); if (!b || b.getAttribute('aria-selected') === 'true') return;
+  const month = (ALL_DATES.find(d => d >= TODAY) || TODAY).slice(0, 7);
+  navigate(b.dataset.agtab === 'ensayos' ? '/agenda/ensayos' : `/agenda/${month}`, { replace:true });
+});
+
+Object.assign(__exports, { cell, switchCell, section, searchBar, wireSearch, norm, profileBtn, agendaTabs });
+});
+__def("js/screens/ensayos.js", function(__exports){
+/* =====================================================================
+   Ensayos e igualás: el calendario de las cuadrillas (data/data.js · ENSAYOS)
+   Portada con foto, próxima cita con cuenta atrás, la temporada en una línea,
+   filtro por cuadrilla, agenda por meses y fichas de cada paso.
+   ===================================================================== */
+const { icon, esc, $, $$, img, MONTHS, WEEKDAYS, pad, parseISO, cap, TODAY, nextSS, addDays, toISO, plural, HERMS, store, downloadICS, directionsURL, share } = __req("js/util.js");
+const { screen, register, navigate } = __req("js/router.js");
+const { openSheet, toast } = __req("js/ui.js");
+const { prefs } = __req("js/settings.js");
+const { cell, section, agendaTabs } = __req("js/screens/common.js");
+
+const PHOTO = 'img/ensayos.webp';
+const ICON = 'img/ico-ensayos.png';   // costaleros bajo el paso, a línea (dibujo del usuario)
+/* Icono de los ensayos: el dibujo como máscara, toma el color del texto */
+const ensIcon = (size = 22) => `<span class="ens-ico" aria-hidden="true" style="width:${size}px;height:${size}px;-webkit-mask-image:url(${ICON});mask-image:url(${ICON})"></span>`;   // costaleros bajo el paso (la que eligió el usuario) · foto: JM Cornejo
+const TIPOS = {
+  reunion:    { l:'Reunión de costaleros', s:'Reunión',    c:'#5AA9FF', ic:'users' },
+  comida:     { l:'Comida de hermandad',   s:'Comida',     c:'#FF9F43', ic:'heart' },
+  convivencia:{ l:'Convivencia',           s:'Convivencia',c:'#FF6FA0', ic:'users' },
+  iguala:     { l:'Igualá',                s:'Igualá',     c:'#E3C66B', ic:'users' },
+  ensayo:     { l:'Ensayo',                s:'Ensayo',     c:'#B67CFF', ic:'paso' },
+  traslado:   { l:'Traslado',              s:'Traslado',   c:'#4FD1C5', ic:'route' },
+  retranqueo: { l:'Retranqueo',            s:'Retranqueo', c:'#E88D67', ic:'route' },   // color propio: se distingue del traslado
+  muda:       { l:'Mudá',                  s:'Mudá',       c:'#7BD88F', ic:'paso' },
+  desarma:    { l:'Desarmá',               s:'Desarmá',    c:'#A0A0A8', ic:'paso' }
+};
+const ORD = ['', '1.er', '2.º', '3.er', '4.º', '5.º', '6.º', '7.º', '8.º'];
+const KEY = 'sscr-ensayos-filtro', MINE = 'sscr-ensayos-mia';
+
+/* Datos listos: cada paso con su hermandad y todas las citas en orden */
+const PASOS = (typeof ENSAYOS !== 'undefined' ? ENSAYOS : []).map(p => {
+  const herm = HERMS.find(x => x.h.nombre.includes(p.herm) || x.name.includes(p.herm));
+  return { ...p, herm, photo: p.foto || (herm && herm.h.image), hname: p.sub || (herm ? (herm.h.nombreCorto || herm.name) : '') };
+});
+const CITAS = PASOS.flatMap(p => p.citas.map((c, k) => ({ ...c, p, k, iso:c.f,
+  title: c.titulo || (c.t === 'ensayo' ? (c.n ? `${ORD[c.n]} ensayo` : 'Ensayo') : TIPOS[c.t].l) })))
+  .sort((a, b) => a.iso.localeCompare(b.iso) || (a.h || '99').localeCompare(b.h || '99'));
+CITAS.forEach((c, i) => c.i = i);
+
+const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const daysTo = iso => Math.round((parseISO(iso) - day0()) / 864e5);
+const wd = iso => WEEKDAYS[parseISO(iso).getDay()];
+const longDate = iso => { const d = parseISO(iso); return `${cap(wd(iso))}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
+const hourTxt = c => c.h ? `${c.h} h` : (c.hTxt || 'Hora por confirmar');
+const placeTxt = c => [c.l, c.dir].filter(Boolean).join(' · ');
+const when = n => n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
+const nextCitas = (n = 3) => CITAS.filter(c => c.iso >= TODAY).slice(0, n);
+// En los círculos pequeños se acerca a la cara cuando la foto es del paso entero (zoom y foco en ENSAYOS)
+const avatar = (p, size = 44) => p.photo ? `<span class="ens-av" style="--s:${size}px">${img(p.photo, size * 3 * (p.zoom || 1), { pos: p.foco || '50% 22%', style: p.zoom ? `transform:scale(${p.zoom});transform-origin:${p.foco}` : '' })}</span>` : `<span class="ens-av ens-av-x" style="--s:${size}px">${icon('paso', size * .5)}</span>`;
+const tico = (t, size) => t === 'ensayo' ? ensIcon(size + 3) : icon(TIPOS[t].ic, size);
+const tpill = c => `<span class="ens-tp" style="--tc:${TIPOS[c.t].c}">${tico(c.t, 13)}${TIPOS[c.t].s}</span>`;
+
+/* ---------- Piezas ---------- */
+function nextCard(c){
+  if (!c) return `<div class="ens-next ens-done">${icon('check', 28)}<b>Temporada cumplida</b><span>Todas las citas de esta Cuaresma han pasado. ¡Buena salida, costaleros!</span></div>`;
+  const n = daysTo(c.iso), T = TIPOS[c.t];
+  return `<button type="button" class="ens-next" data-cita="${c.i}" style="--tc:${T.c}">
+    <span class="en-glow"></span>
+    <span class="en-top"><span class="en-over">PRÓXIMA CITA</span>${tpill(c)}</span>
+    <span class="en-mid">
+      <span class="en-count"><b class="tnum">${Math.max(0, n)}</b><i>${n === 1 ? 'día' : 'días'}</i></span>
+      <span class="en-what"><span class="en-title">${esc(c.title)}</span><span class="en-paso">${avatar(c.p, 26)}${esc(c.p.paso)}</span></span>
+    </span>
+    <span class="en-meta"><span>${icon('agenda', 16)} ${longDate(c.iso)}</span><span>${icon('clock', 16)} ${hourTxt(c)}</span>${c.l ? `<span>${icon('pin', 16)} ${esc(placeTxt(c))}</span>` : ''}</span>
+  </button>`;
+}
+/* La temporada en una línea: de noviembre a Pascua, con un punto por cita */
+function seasonLine(list){
+  const { pascua } = nextSS(), pasion = addDays(pascua, -14);
+  const first = parseISO(CITAS[0] ? CITAS[0].iso : TODAY); const a = new Date(first.getFullYear(), first.getMonth(), 1), b = addDays(pascua, 3);
+  const x = d => Math.max(0, Math.min(100, (d - a) / (b - a) * 100));
+  const months = []; for (let d = new Date(a); d <= b; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(`<span style="left:${x(d)}%">${MONTHS[d.getMonth()].slice(0, 3)}</span>`);
+  const stack = {};
+  const dots = list.map(c => { const s = stack[c.iso] = (stack[c.iso] || 0) + 1; return `<i class="${c.iso < TODAY ? 'past' : ''}" style="left:${x(parseISO(c.iso))}%;--tc:${TIPOS[c.t].c};--k:${s - 1}" title="${esc(c.title)} · ${esc(c.p.paso)}"></i>`; }).join('');
+  const mark = (d, t, cls = '') => `<span class="ens-mk ${cls}" style="left:${x(d)}%"><em>${t}</em></span>`;
+  return `<div class="ens-season" aria-hidden="true"><div class="ens-track"><span class="ens-fill" style="width:${x(day0())}%"></span>${dots}
+    ${mark(day0(), 'Hoy', 'today')}${mark(pasion, 'Domingo de Pasión', 'end')}</div><div class="ens-months">${months.join('')}</div></div>`;
+}
+function chips(sel, mine){
+  return `<div class="ens-chips hscroll" role="tablist" aria-label="Filtrar por cuadrilla">
+    <button type="button" role="tab" class="ens-chip${sel === 'all' ? ' on' : ''}" data-f="all" aria-selected="${sel === 'all'}"><span class="ens-chip-all">${icon('grid', 16)}</span>Todas</button>
+    ${PASOS.map(p => `<button type="button" role="tab" class="ens-chip${sel === p.id ? ' on' : ''}" data-f="${p.id}" aria-selected="${sel === p.id}">${avatar(p, 26)}${esc(shortPaso(p))}${p.id === mine ? `<span class="ens-star" aria-label="Tu cuadrilla">${icon('star', 13)}</span>` : ''}</button>`).join('')}</div>`;
+}
+const shortPaso = p => p.paso.replace(/^(Nuestro Padre|Nuestro Señor|María Santísima de la|Santo|El|Paso de Misterio de) /, '').replace(/ de los Olivos$/, '');
+function agenda(list){
+  if (!list.length) return `<div class="empty compact">${icon('paso', 40)}<h3>Sin citas</h3><p>Esta cuadrilla no tiene citas publicadas.</p></div>`;
+  const byMonth = {};
+  list.forEach(c => (byMonth[c.iso.slice(0, 7)] = byMonth[c.iso.slice(0, 7)] || []).push(c));
+  return Object.entries(byMonth).map(([m, cs]) => {
+    const [y, mo] = m.split('-').map(Number), byDay = {};
+    cs.forEach(c => (byDay[c.iso] = byDay[c.iso] || []).push(c));
+    return `<section class="ens-month"><h3 class="ens-mh"><span>${cap(MONTHS[mo - 1])}</span><small>${y} · ${plural(cs.length, 'cita', 'citas')}</small></h3>
+      ${Object.entries(byDay).map(([iso, ds]) => `<div class="ens-day${iso < TODAY ? ' past' : ''}${iso === TODAY ? ' is-today' : ''}">
+        <div class="ens-date"><i>${wd(iso).slice(0, 3)}</i><b class="tnum">${parseISO(iso).getDate()}</b></div>
+        <div class="ens-items">${ds.map(c => `<button type="button" class="ens-item" data-cita="${c.i}" style="--tc:${TIPOS[c.t].c}">
+          <span class="ens-bar"></span>
+          <span class="ens-body"><span class="ens-row1">${tpill(c)}${c.h ? `<span class="ens-hour tnum">${c.h}</span>` : `<span class="ens-hour ens-hour-txt">${esc(c.hTxt || 'Hora por confirmar')}</span>`}</span>
+            <span class="ens-t">${esc(c.title)}</span>
+            <span class="ens-p">${esc(c.p.paso)}${c.p.cuadrilla ? ` · ${esc(c.p.cuadrilla)}` : ''}</span>
+            ${c.l ? `<span class="ens-l">${icon('pin', 13)} ${esc(placeTxt(c))}</span>` : ''}
+            ${c.nota ? `<span class="ens-nota">${icon('info', 13)} ${esc(c.nota)}</span>` : ''}</span>
+          ${avatar(c.p, 46)}${iso < TODAY ? `<span class="ens-ok">${icon('check', 14)}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
+    </section>`;
+  }).join('');
+}
+function pasoCards(){
+  return `<div class="ens-pasos hscroll">${PASOS.map(p => {
+    const cs = CITAS.filter(c => c.p === p), done = cs.filter(c => c.iso < TODAY).length, nx = cs.find(c => c.iso >= TODAY);
+    const ens = cs.filter(c => c.t === 'ensayo').length, ig = cs.find(c => c.t === 'iguala');
+    return `<button type="button" class="ens-paso" data-f="${p.id}" data-scroll>
+      <span class="ep-media ph">${p.photo ? img(p.photo, 700 * (p.zoomCard || 1), { pos:p.foco || '50% 25%', style: p.zoomCard ? `transform:scale(${p.zoomCard});transform-origin:${p.origenCard || p.foco}` : '' }) : ''}<span class="ep-fade"></span></span>
+      <span class="ep-text"><span class="ep-h">${esc(p.hname)}${p.cuadrilla ? ` · ${esc(p.cuadrilla)}` : ''}</span><span class="ep-t">${esc(p.paso)}</span></span>
+      <span class="ep-foot">
+        <span class="ep-stats"><span><b class="tnum">${ens}</b> ${ens === 1 ? 'ensayo' : 'ensayos'}</span>${ig ? `<span>Igualá <b>${parseISO(ig.iso).getDate()} ${MONTHS[parseISO(ig.iso).getMonth()].slice(0, 3)}</b></span>` : ''}</span>
+        <span class="ep-prog"><span><i style="width:${cs.length ? done / cs.length * 100 : 0}%"></i></span><em class="tnum">${done}/${cs.length}</em></span>
+        ${nx ? `<span class="ep-next">Próxima: <b>${esc(nx.title)}</b> · ${parseISO(nx.iso).getDate()} ${MONTHS[parseISO(nx.iso).getMonth()].slice(0, 3)}</span>` : ''}
+        ${p.notas.length || p.calzado ? `<span class="ep-notes">${p.calzado ? `<span class="ep-shoe ${p.calzado}">${icon('paso', 12)} Calzado ${p.calzado}</span>` : ''}${p.notas.filter(n => !/calzado/i.test(n)).map(n => `<span>${esc(n)}</span>`).join('')}</span>` : ''}
+        ${p.lema ? `<span class="ep-lema">«${esc(p.lema)}»</span>` : ''}
+      </span></button>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- Tu cuadrilla: se elige una vez y la pantalla se abre con sus citas ---------- */
+function mineCard(id){
+  const p = PASOS.find(x => x.id === id);
+  if (!p) return `<button type="button" class="ens-mine empty-pick" data-mine><span class="em-ic">${icon('star', 22)}</span>
+    <span class="em-t"><small>Tu cuadrilla</small><b>¿Con quién sales?</b><span>Elígela y verás solo sus citas.</span></span><span class="em-go">Elegir</span></button>`;
+  const cs = CITAS.filter(c => c.p === p), nx = cs.find(c => c.iso >= TODAY);
+  return `<button type="button" class="ens-mine" data-mine>${avatar(p, 44)}
+    <span class="em-t"><small>Tu cuadrilla</small><b>${esc(p.paso)}</b><span>${nx ? `${esc(nx.title)} · ${when(daysTo(nx.iso)).toLowerCase()}` : plural(cs.length, 'cita', 'citas')}</span></span><span class="em-go">Cambiar</span></button>`;
+}
+function pickMine(cur, done){
+  const html = `<div class="ens-pick"><p class="ens-pick-h">Elige la cuadrilla con la que sales. La pantalla de ensayos se abrirá siempre con sus citas.</p>
+    ${PASOS.map(p => `<button type="button" data-pick="${p.id}" class="${p.id === cur ? 'on' : ''}">${avatar(p, 44)}<span class="ep-n"><b>${esc(p.paso)}</b><small>${esc(p.hname)}${p.cuadrilla ? ` · ${esc(p.cuadrilla)}` : ''}</small></span>${p.id === cur ? `<span class="ep-chk">${icon('check', 20)}</span>` : ''}</button>`).join('')}
+    ${cur ? `<button type="button" data-pick="" class="ep-clear">No elegir ninguna</button>` : ''}</div>`;
+  const sh = openSheet({ content:html, title:'Tu cuadrilla', label:'Elegir tu cuadrilla', detent:'large', onMount: m => m.body.addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    sh.close && sh.close(); done(b.dataset.pick || null);
+  }) });
+}
+
+/* ---------- Ficha de una cita ---------- */
+function openCita(c){
+  const T = TIPOS[c.t], n = daysTo(c.iso);
+  const html = `<div class="ens-sheet" style="--tc:${T.c}">
+    <header class="es-head${c.p.photo ? '' : ' no-photo'}">
+      <span class="es-media">${c.p.photo ? img(c.p.photo, 1000 * (c.p.zoomCard || 1), { pos: c.p.foco || '50% 22%', eager:true, style: c.p.zoomCard ? `transform:scale(${c.p.zoomCard});transform-origin:${c.p.origenCard || c.p.foco}` : '' }) : ''}<span class="es-shade"></span>${tpill(c)}<span class="es-when">${c.iso < TODAY ? 'Ya celebrada' : when(n)}</span></span>
+      <span class="es-text"><h2>${esc(c.title)}</h2><p>${esc(c.p.paso)}${c.p.hname ? ` · ${esc(c.p.hname)}` : ''}${c.p.cuadrilla ? ` · ${esc(c.p.cuadrilla)}` : ''}</p></span></header>
+    ${section([
+      cell({ icon:['agenda','red'], title:longDate(c.iso), sub:String(parseISO(c.iso).getFullYear()), chev:false }),
+      cell({ icon:['clock','blue'], title:hourTxt(c), chev:false }),
+      c.nota ? cell({ icon:['info','orange'], title:esc(c.nota), chev:false }) : '',
+      c.l ? cell({ icon:['pin','green'], title:esc(c.l), sub:c.dir ? esc(c.dir) : 'Ciudad Real', href:directionsURL([c.l, c.dir].filter(Boolean).join(', ')), external:true }) : ''
+    ].filter(Boolean))}
+    ${c.p.notas.length || c.p.lema ? section([
+      ...c.p.notas.map(t => cell({ icon:['info','orange'], title:esc(t), chev:false })),
+      c.p.lema ? `<div class="cell text-cell"><p class="es-lema">«${esc(c.p.lema)}»</p></div>` : ''
+    ].filter(Boolean), { head:'A tener en cuenta' }) : ''}
+    <div class="x-actions es-actions">
+      <button type="button" class="btn btn-filled btn-wide" data-es="ics">${icon('calPlus', 20)} Añadir al calendario</button>
+      ${c.p.herm ? `<button type="button" class="btn btn-gray btn-wide" data-es="herm">${icon('hermandades', 20)} Ver la hermandad</button>` : ''}
+      <button type="button" class="btn btn-gray btn-wide" data-es="share">${icon('share', 20)} Compartir</button>
+    </div></div>`;
+  const sh = openSheet({ content:html, label:`${c.title} · ${c.p.paso}`, detent:'large', onMount: m => m.body.addEventListener('click', e => {
+    const a = e.target.closest('[data-es]'); if (!a) return;
+    const ev = { id:`ens-${c.p.id}-${c.k}`, title:`${c.title} · ${c.p.paso}`, time:c.h ? `${c.h} h` : '', location:placeTxt(c), desc:[c.nota, ...c.p.notas, c.p.lema ? `«${c.p.lema}»` : ''].filter(Boolean).join('. ') };
+    if (a.dataset.es === 'ics') { downloadICS(ev, c.iso); toast('Añadido al calendario', 'calPlus'); }
+    if (a.dataset.es === 'herm') { sh.close && sh.close(); navigate(`/hermandades/${c.p.herm.id}`); }
+    if (a.dataset.es === 'share') share(`${c.title} · ${c.p.paso} · ${longDate(c.iso)}, ${hourTxt(c)}`, `${location.origin}/ensayos`, toast);
+  }) });
+  return sh;
+}
+
+/* ---------- Pantalla ---------- */
+function ensayosScreen({ tabs = false } = {}){
+  // Tu cuadrilla: la elegida aquí o, si no, la de «Mi hermandad» en Ajustes
+  let mine = store.get(MINE); if (mine === null) { const m = PASOS.find(p => p.herm && p.herm.id === prefs.hermandad); mine = m ? m.id : ''; }
+  if (!PASOS.some(p => p.id === mine)) mine = '';
+  let sel = store.get(KEY) || mine || 'all'; if (sel !== 'all' && !PASOS.some(p => p.id === sel)) sel = 'all';
+  const list = () => sel === 'all' ? CITAS : CITAS.filter(c => c.p.id === sel);
+  const nEns = CITAS.filter(c => c.t === 'ensayo').length;
+  const content = `
+    ${tabs ? `<div class="ag-tabs-over">${agendaTabs('ensayos')}</div>` : ''}
+    <header class="ens-hero">
+      <div class="eh-media ph">${img(PHOTO, 1400, { eager:true, pos:'50% 40%', ws:[640, 1000, 1400], sizes:'100vw' })}</div>
+      <div class="eh-text">
+        <p class="eh-over">${ensIcon(26)}COSTALEROS Y PORTADORES · CUARESMA ${nextSS().y}</p>
+        <h1 class="eh-title">Ensayos <span>e igualás</span></h1>
+        <dl class="eh-stats"><div><dd class="tnum">${PASOS.length}</dd><dt>cuadrillas</dt></div><div><dd class="tnum">${nEns}</dd><dt>ensayos</dt></div><div><dd class="tnum">${CITAS.length}</dd><dt>citas</dt></div></dl>
+      </div>
+    </header>
+    <div class="ens-wrap">
+      <div data-mine-wrap>${mineCard(mine)}</div>
+      <div data-next>${nextCard(list().find(c => c.iso >= TODAY))}</div>
+      <div data-season>${seasonLine(list())}</div>
+      <div class="ens-legend">${['iguala', 'ensayo', 'reunion', 'convivencia', 'comida', 'traslado', 'muda'].map(t => `<span style="--tc:${TIPOS[t].c}"><i></i>${TIPOS[t].s}</span>`).join('')}</div>
+      <h2 class="ens-h2" id="ens-cal">Calendario</h2>
+      <div data-chips>${chips(sel, mine)}</div>
+      <div class="ens-agenda" data-agenda>${agenda(list())}</div>
+      <h2 class="ens-h2">Las cuadrillas</h2>
+      ${pasoCards()}
+      ${section([cell({ icon:['ig','pink'], title:'¿Eres capataz o llevas una cuadrilla?', sub:'Mándanos tus fechas por Instagram y las añadimos.', href:SITE.instagram, external:true, tall:true })])}
+      <p class="home-foot">Fechas facilitadas por las hermandades · pueden cambiar<br>Foto de portada: JM Cornejo</p>
+    </div>`;
+  return screen({ title:'Ensayos e igualás', navTitle:'Ensayos', large:false, grouped:true, clearNav:true, content, setup: s => {
+    s.el.classList.add('has-stretch', 'ens-screen');
+    const head = $('.ens-hero', s.el), pic = $('.eh-media img', s.el), nav = s.navbar; nav.classList.add('over-photo'); nav.classList.remove('show-title');
+    s.scroller.addEventListener('scroll', () => {
+      const y = s.scroller.scrollTop, hH = head.offsetHeight;
+      pic.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
+      const solid = y > hH - 110; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
+    }, { passive:true });
+    const render = () => {
+      $('[data-next]', s.el).innerHTML = nextCard(list().find(c => c.iso >= TODAY));
+      $('[data-season]', s.el).innerHTML = seasonLine(list());
+      const ag = $('[data-agenda]', s.el); ag.innerHTML = agenda(list());
+      if (!document.documentElement.classList.contains('reduce-motion') && ag.animate) ag.animate([{ opacity:0, transform:'translateY(10px)' }, { opacity:1, transform:'none' }], { duration:360, easing:'cubic-bezier(.23,1,.32,1)' });
+      $$('.ens-chip', s.el).forEach(b => { const on = b.dataset.f === sel; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' }); });
+    };
+    s.el.addEventListener('click', e => {
+      if (e.target.closest('[data-mine]')) {
+        pickMine(mine, id => {
+          mine = id || ''; store.set(MINE, mine); sel = mine || 'all'; store.set(KEY, sel);
+          $('[data-mine-wrap]', s.el).innerHTML = mineCard(mine); $('[data-chips]', s.el).innerHTML = chips(sel, mine); render();
+          toast(mine ? 'Tu cuadrilla, guardada' : 'Ya no tienes cuadrilla elegida', mine ? 'star' : 'check');
+        });
+        return;
+      }
+      const ct = e.target.closest('[data-cita]'); if (ct) { openCita(CITAS[+ct.dataset.cita]); return; }
+      const f = e.target.closest('[data-f]'); if (!f) return;
+      sel = f.dataset.scroll && sel === f.dataset.f ? 'all' : f.dataset.f; store.set(KEY, sel); render();
+      if (f.dataset.scroll) s.scroller.scrollTo({ top: $('#ens-cal', s.el).offsetTop - 70, behavior:'smooth' });
+    });
+  } });
+}
+register('/ensayos', 'hoy', () => ensayosScreen());
+register('/agenda/ensayos', 'agenda', () => ensayosScreen({ tabs:true }));   // la Agenda: pestaña «Ensayos e igualás»
+
+Object.assign(__exports, { ensIcon, TIPOS, PASOS, CITAS, nextCitas });
+});
+__def("js/screens/cambios.js", function(__exports){
+/* =====================================================================
+   Cambios
+   Cómo visten las imágenes marianas de vestir en cada tiempo litúrgico
+   (Adviento, Cuaresma, Semana Santa, Pascua, tiempo ordinario, sus cultos…).
+   Datos en data/data.js: CAMBIOS_TIEMPOS, CAMBIOS_IMAGENES y CAMBIOS.
+   · Fototeca: tarjeta de acceso encima de «Cultos / Todas» (como Ensayos en la Agenda).
+   · /fototeca/cambios: cabecera del apartado (CAMBIOS_PORTADA) y una tarjeta por tiempo,
+     con la portada de ese tiempo.
+   · /fototeca/cambios/<tiempo>: portada, carrusel de imágenes y mosaico fijo
+   · /fototeca/cambios/<tiempo>/<imagen>: galería de cada imagen, con su texto (CAMBIOS[].texto)
+     (siempre las mismas casillas, en el mismo orden; las que faltan, solo con el nombre).
+   · Ficha de cada hermandad: solo el cambio del tiempo actual.
+   ===================================================================== */
+const { esc, img, slug, icon, HERMS, TODAY, $ } = __req("js/util.js");
+const { screen, register } = __req("js/router.js");
+const { openViewer } = __req("js/screens/visor.js");
+
+const findHerm = name => { const n = slug(name || ''); return n ? HERMS.find(x => slug(x.h.nombre || '') === n || slug(x.name) === n) : null; };
+
+/* ---------- Datos ---------- */
+const TIEMPOS = (typeof CAMBIOS_TIEMPOS !== 'undefined' ? CAMBIOS_TIEMPOS : []).slice().sort((a, b) => a.desde.localeCompare(b.desde));
+const IMGS = () => typeof CAMBIOS_IMAGENES !== 'undefined' ? CAMBIOS_IMAGENES : [];
+const tiempoActual = () => TIEMPOS.filter(t => t.desde <= TODAY).pop() || TIEMPOS[0] || null;
+const tiempoById = id => TIEMPOS.find(t => t.id === id);
+
+let cache = null;
+function cambios(){
+  if (cache) return cache;
+  cache = (typeof CAMBIOS !== 'undefined' ? CAMBIOS : []).map(c => {
+    const t = tiempoById(c.tiempo) || { id:c.tiempo, periodo:'', anio:'', desde:'' };
+    const herm = findHerm(c.hermandad);
+    const album = { id:c.id, titulo:c.virgen, fecha:t.desde, herm, hermandad:c.hermandad, tipo:`Cambio de ${t.periodo}`, sub:`${t.periodo} ${t.anio}`,
+      lugar: herm ? herm.h.sede || '' : '', foto:c.foto || '', link:`/fototeca/cambios/${t.id}` };
+    return { ...c, t, herm, album, photos:(c.fotos || []).map((url, k) => ({ url, herm, album, k, credit:c.foto || '' })) };
+  }).filter(c => c.photos.length);
+  return cache;
+}
+const byId = id => cambios().find(c => c.id === id);
+const sameV = (a, b) => slug(a.virgen) === slug(b.virgen) && slug(a.hermandad) === slug(b.hermandad);
+const delTiempo = t => cambios().filter(c => c.tiempo === t.id);
+/* Mosaico: siempre las mismas casillas (CAMBIOS_IMAGENES), con su foto si ya está.
+   «encuadre» en cada cambio coloca la cara en la casilla cuadrada (object-position de la primera foto). */
+const mosaico = t => { const list = delTiempo(t); return IMGS().map(v => ({ v, c: list.find(c => sameV(c, v)) || null })); };
+const progreso = t => { const m = mosaico(t); return { done: m.filter(x => x.c).length, total: m.length }; };
+const SECCION = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
+const portada = t => t.portada || (delTiempo(t)[0] && delTiempo(t)[0].photos[0].url) || '';
+const isNow = t => tiempoActual() && tiempoActual().id === t.id;
+/* Galería de cada imagen: /fototeca/cambios/<tiempo>/<imagen> */
+const galSlug = c => c.id.startsWith(c.tiempo + '-') ? c.id.slice(c.tiempo.length + 1) : c.id;
+const galUrl = c => `/fototeca/cambios/${c.tiempo}/${galSlug(c)}`;
+/* Nombre corto (el del mosaico) y lo que va delante: «María Santísima del» + «Dulce Nombre» */
+const nombres = c => { const v = IMGS().find(v => sameV(c, v)); const n = v && v.nombre;
+  if (n && n !== c.virgen && c.virgen.endsWith(n)) return { pre: c.virgen.slice(0, -n.length).trim(), n };
+  return { pre: '', n: c.virgen }; };
+/* El tiempo en orden del mosaico */
+const ordenados = t => { const list = delTiempo(t); return IMGS().map(v => list.find(c => sameV(c, v))).filter(Boolean).concat(list.filter(c => !IMGS().some(v => sameV(c, v)))); };
+
+/* ---------- Ficha de hermandad: el cambio del tiempo actual ---------- */
+function cambiosHerm(x){
+  const t = tiempoActual(); if (!t) return '';
+  const own = delTiempo(t).filter(c => c.herm && slug(c.herm.name) === slug(x.name));
+  if (!own.length) return '';
+  return `<section class="hf-sec cb-herm"><h2 class="ev-h2">Cambios</h2>
+    ${own.map(c => `<div class="cb-v">
+      <p class="cb-v-head"><b>${esc(c.virgen)}</b><span>Vestida para ${esc(t.periodo)} · ${t.anio}</span></p>
+      <div class="cb-strip hscroll" role="group" aria-label="Fotos de ${esc(c.virgen)} en ${esc(t.periodo)}">
+        ${c.photos.map((p, k) => `<button type="button" class="cb-ph ph" data-cb="${c.id}" data-k="${k}" aria-label="Foto ${k + 1} de ${c.photos.length} de ${esc(c.virgen)}">${img(p.url, 640, { pos:'50% 20%' })}</button>`).join('')}
+      </div></div>`).join('')}
+    <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Ver todos los cambios de ${esc(t.periodo)}</button></div>
+  </section>`;
+}
+
+/* ---------- Fototeca: tarjeta de acceso (foto de cabecera del apartado) ---------- */
+function cambiosWidget(){
+  const t = tiempoActual(); if (!t) return '';
+  const { done, total } = progreso(t), pic = SECCION ? (SECCION.widget || SECCION.url) : portada(t), wpos = SECCION ? (SECCION.widgetPos || SECCION.pos) : '50% 16%';
+  return `<button type="button" class="cb-widget" data-go="/fototeca/cambios">
+    <span class="cb-widget-ph ph">${pic ? img(pic, 240, { pos:wpos }) : ''}</span>
+    <span class="cb-widget-t"><small>Cambios · ${esc(t.periodo)} ${t.anio}</small><b>Así visten este ${esc(t.periodo)}</b><em>${done} de ${total} imágenes</em></span>
+    ${icon('chevR', 18, 'cell-chev')}</button>`;
+}
+
+/* Tarjeta grande de Cambios (portada de Hoy y Fototeca): las caras de las imágenes ya publicadas, una junto a otra,
+   y debajo el título, cuántas hay y el botón. Toda la tarjeta lleva a /fototeca/cambios/<tiempo actual>. */
+function cambiosFeature(){
+  const t = tiempoActual(); if (!t) return '';
+  const { done, total } = progreso(t), list = ordenados(t).slice(0, 5);
+  if (!list.length) return cambiosWidget();
+  return `<button type="button" class="cbf" data-go="/fototeca/cambios/${t.id}" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}: ${done} de ${total} imágenes">
+    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.mosaico || c.photos[0].url, 420, { pos:(c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
+    <span class="cbf-tx">
+      <small>${esc(t.periodo)} ${t.anio} · ${done} de ${total} imágenes</small>
+      <b>Así visten este ${esc(t.periodo)}</b>
+      <em>Las imágenes marianas de Ciudad Real con su cambio de ${esc(t.periodo)}, una a una.</em>
+      <span class="cbf-cta">Ver los cambios${icon('chevR', 15)}</span>
+    </span></button>`;
+}
+
+/* Fondo de página vivo: colores fundidos del tiempo (Adviento: azules claros, rosas y blancos) */
+const fondo = t => { const [a = '#9CC8F0', b = '#F3BCD2', c = '#FFFFFF'] = (t && t.fondo) || []; return { '--f1':a, '--f2':b, '--f3':c }; };
+/* Cabecera con foto: parallax y barra de navegación sobre la foto */
+function heroScreen(s, t){
+  s.el.classList.add('has-stretch', 'hf-screen', 'cb-screen');
+  Object.entries(fondo(t)).forEach(([k, v]) => s.el.style.setProperty(k, v));
+  wireCambios(s.el);
+  const head = $('.hf-hero', s.el), ph = $('.hf-media img', s.el), nav = s.navbar;
+  s.scroller.addEventListener('scroll', () => {
+    const y = s.scroller.scrollTop, hH = head.offsetHeight;
+    if (ph) ph.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
+    const solid = y > hH - 100; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
+  }, { passive:true });
+  nav.classList.add('over-photo');
+}
+const bar = (done, total) => `<span class="cb-prog-bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></span>`;
+
+/* ---------- /fototeca/cambios: cabecera del apartado y una tarjeta por tiempo ---------- */
+const stage = (t, big) => { const { done, total } = progreso(t), pic = portada(t);
+  return `<button type="button" class="cb-stage${big ? ' is-big' : ''}" data-go="/fototeca/cambios/${t.id}">
+    <span class="cb-stage-ph ph">${pic ? img(pic, big ? 1200 : 700, { pos:t.portadaPos || '50% 18%', alt:esc(t.portadaVirgen || '') }) : ''}</span>
+    <span class="cb-stage-t"><small>${isNow(t) ? 'Tiempo actual' : 'Tiempo anterior'} · ${t.anio}</small><b>${isNow(t) ? 'Este ' : ''}${esc(t.periodo)}</b>
+      ${big && t.portadaVirgen ? `<span class="cb-stage-v">${esc(t.portadaVirgen)}</span>` : ''}
+      <span class="cb-stage-meta">${bar(done, total)}<em class="tnum">${done} de ${total}</em></span></span>
+    <span class="cb-stage-go" aria-hidden="true">${icon('chevR', 20)}</span>
+  </button>`; };
+
+register('/fototeca/cambios', 'fototeca', () => {
+  const list = TIEMPOS.filter(t => t.desde <= TODAY || isNow(t)).reverse();
+  const [now, ...prev] = list;
+  const content = `
+    <header class="hf-hero cb-hero${SECCION ? '' : ' no-pic'}">
+      <div class="hf-media ph">${SECCION ? img(SECCION.url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:SECCION.pos, alt:esc(SECCION.virgen || '') }) : ''}</div>
+      <span class="hf-shade"></span>
+      <div class="hf-text">
+        <p class="hf-over">Fototeca</p>
+        <h1 class="hf-name">Cambios</h1>
+        <p class="hf-full">Cómo visten las imágenes marianas de Ciudad Real en cada tiempo del año.</p>
+      </div>
+    </header>
+    <section class="hf-sec cb-sec">
+      ${now ? stage(now, true) : `<div class="empty"><h3>Cambios en preparación</h3><p>Muy pronto, los primeros cambios.</p></div>`}
+      ${prev.length ? `<h2 class="ev-h2">Tiempos anteriores</h2><div class="cb-stages">${prev.map(t => stage(t, false)).join('')}</div>` : ''}
+    </section>`;
+  return screen({ title:'Cambios', navTitle:'Cambios', large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, now) });
+});
+
+/* ---------- /fototeca/cambios/<tiempo>: cabecera, fotos de cada Virgen y mosaico ---------- */
+const card = c => `<button type="button" class="cb-card" data-go="${galUrl(c)}">
+  <span class="cb-card-ph ph">${img(c.photos[0].url, 800, { pos:'50% 16%' })}</span>
+  <b>${esc(c.virgen)}</b>
+</button>`;
+const cell = x => x.c
+  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.mosaico || x.c.photos[0].url, 300, { pos:(x.c.mosaico && x.c.mosaicoPos) || x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
+  : `<div class="cb-cell is-off"><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></div>`;
+
+register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
+  const t = tiempoById(id); if (!t) return null;
+  const list = delTiempo(t), cells = mosaico(t), { done, total } = progreso(t), pic = portada(t);
+  const content = `
+    <header class="hf-hero cb-hero${pic ? '' : ' no-pic'}">
+      <div class="hf-media ph">${pic ? img(pic, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:t.portadaPos || '50% 22%', alt:esc(t.portadaVirgen || `Cambio de ${t.periodo}`) }) : ''}</div>
+      <span class="hf-shade"></span>
+      <div class="hf-text">
+        <p class="hf-over">Cambios${t.portadaVirgen ? ` · En portada, ${esc(t.portadaVirgen)}` : ''}</p>
+        <h1 class="hf-name">${esc(t.periodo)} <span class="cb-year-n">${t.anio}</span></h1>
+        <div class="cb-prog">${bar(done, total)}<span class="tnum">${done} de ${total} imágenes</span></div>
+      </div>
+    </header>
+
+    <section class="hf-sec cb-rail-sec"><h2 class="ev-h2">${isNow(t) ? 'Así visten este ' : 'Así vistieron en '}${esc(t.periodo)}</h2>
+      ${list.length ? `<div class="cb-rail hscroll" role="group" aria-label="Imágenes vestidas para ${esc(t.periodo)}">${list.map(card).join('')}</div>`
+        : `<p class="hf-foot">Muy pronto, los primeros cambios de ${esc(t.periodo)}.</p>`}
+    </section>
+
+    <section class="hf-sec cb-mosaic-sec"><h2 class="ev-h2">Mosaico ${esc(t.periodo)} ${t.anio}</h2>
+      <div class="cb-mosaic">${cells.map(cell).join('')}</div>
+    </section>`;
+  return screen({ title:`${t.periodo} ${t.anio}`, navTitle:`${t.periodo} ${t.anio}`, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
+});
+
+/* ---------- /fototeca/cambios/<tiempo>/<imagen>: galería de un cambio ----------
+   Orden: la foto de portada entera (sin texto encima, para no tapar la cara), el nombre debajo,
+   las fotos enseguida y, después, el cambio contado (cita y primer párrafo; el resto, al pulsar «Seguir leyendo»). */
+const dd = k => String(k).padStart(2, '0');
+const galGrid = c => { const n = c.photos.length, g = c.grande > 0 && c.grande < n ? c.grande : 0;
+  /* «grande» abre la galería a todo el ancho; luego el resto de dos en dos (la última, sola, también a lo ancho) */
+  const orden = [c.photos[g], ...c.photos.filter((_, k) => k !== g)];
+  return `<div class="cb-gal">${orden.map((p, i) => {
+    const wide = i === 0 || (i === n - 1 && (n - 1) % 2 === 1);
+    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${p.k}" aria-label="Ver la foto ${i + 1} de ${n} a pantalla completa">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}<span class="cb-gal-n tnum" aria-hidden="true">${dd(i + 1)}</span></button>`;
+  }).join('')}</div>`; };
+const parrafos = txt => String(txt || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+
+register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
+  const t = tiempoById(tid); if (!t) return null;
+  const list = ordenados(t), i = list.findIndex(c => galSlug(c) === gid), c = list[i]; if (!c) return null;
+  const { pre, n } = nombres(c), prev = list[i - 1], next = list[i + 1], txt = parrafos(c.texto);
+  const sede = c.herm && c.herm.h.sede, N = c.photos.length;
+  const nav = (x, dir) => x ? `<button type="button" class="cb-nx is-${dir}" data-go="${galUrl(x)}">
+      <span class="cb-nx-ph ph">${img(x.photos[0].url, 500, { pos:x.encuadre || '50% 30%' })}</span>
+      <span class="cb-nx-t"><small>${dir === 'prev' ? `${icon('chevL', 14)} Anterior` : `Siguiente ${icon('chevR', 14)}`}</small><b>${esc(nombres(x).n)}</b><em>${esc(x.hermandad)}</em></span></button>` : '';
+  const story = c.cita || txt.length ? `
+    <section class="cb-g-story${txt.length > 1 ? ' is-long' : ''}">
+      <h2 class="cb-g-h"><span>El cambio</span></h2>
+      ${c.cita ? `<blockquote class="cb-g-cita"><span aria-hidden="true">“</span>${esc(c.cita)}</blockquote>` : ''}
+      ${txt.length ? `<div class="cb-g-txt"><p class="is-first">${esc(txt[0])}</p>${txt.length > 1 ? `<div class="cb-g-more">${txt.slice(1).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+        <button type="button" class="cb-g-read" aria-expanded="false"><span>Seguir leyendo</span>${icon('chevD', 16)}</button>` : ''}</div>` : ''}
+    </section>` : '';
+  const content = `
+    <header class="hf-hero cb-hero cb-g-hero">
+      <div class="hf-media ph">${img(c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:c.portadaPos || '50% 20%', alt:esc(c.virgen) })}</div>
+      <span class="hf-shade"></span>
+    </header>
+
+    <section class="cb-g-head">
+      <p class="cb-g-over">Cambios <i aria-hidden="true"></i> ${esc(t.periodo)} ${t.anio}</p>
+      ${pre ? `<p class="cb-g-pre">${esc(pre)}</p>` : ''}
+      <h1 class="cb-g-name">${esc(n)}</h1>
+      <p class="cb-g-herm">${esc(c.hermandad)}</p>
+      <div class="cb-g-chips">
+        ${sede ? `<span>${icon('church', 15)}${esc(sede)}</span>` : ''}
+        <span>${icon('fototeca', 15)}<b class="tnum">${N}</b> ${N === 1 ? 'fotografía' : 'fotografías'}</span>
+      </div>
+    </section>
+
+    <section class="cb-g-photos">
+      <h2 class="cb-g-h"><span>Fotografías</span><small>Toca una para verla en grande</small></h2>
+      ${galGrid(c)}
+      ${c.foto ? `<p class="cb-g-credit">Fotografías: ${esc(c.foto)}</p>` : ''}
+    </section>
+    ${story}
+    <section class="cb-g-end">
+      ${c.herm ? `<button type="button" class="cb-g-herm-b" data-go="/hermandades/${c.herm.id}">
+        <span class="cb-g-herm-i">${icon('hermandades', 22)}</span>
+        <span class="cb-g-herm-t"><small>Su hermandad</small><b>${esc(c.hermandad)}</b>${sede ? `<em>${esc(sede)}</em>` : ''}</span>
+        ${icon('chevR', 18)}</button>` : ''}
+      ${prev || next ? `<h2 class="cb-g-h"><span>Más de ${esc(t.periodo)}</span></h2><div class="cb-nx-row${prev && next ? '' : ' is-one'}">${nav(prev, 'prev')}${nav(next, 'next')}</div>` : ''}
+      <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Todo ${esc(t.periodo)} ${t.anio}</button></div>
+    </section>`;
+  return screen({ title:n, navTitle:n, large:false, grouped:true, clearNav:true, content, setup: s => {
+    heroScreen(s, t); s.el.classList.add('cb-g-screen');
+    const rb = $('.cb-g-read', s.el);
+    if (rb) rb.addEventListener('click', () => { const st = rb.closest('.cb-g-story'), on = !st.classList.contains('is-open');
+      st.classList.toggle('is-open', on); rb.setAttribute('aria-expanded', on); rb.querySelector('span').textContent = on ? 'Leer menos' : 'Seguir leyendo'; });
+  } });
+});
+
+/* Toque en una foto, tarjeta o casilla: visor con las fotos de esa imagen en ese tiempo */
+function wireCambios(root){
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-cb]'); if (!b) return;
+    const c = byId(b.dataset.cb); if (!c) return;
+    openViewer(c.photos, +b.dataset.k || 0, b);
+  });
+}
+
+Object.assign(__exports, { tiempoActual, cambiosHerm, cambiosWidget, cambiosFeature, wireCambios });
+});
+__def("js/screens/hoy.js", function(__exports){
+/* =====================================================================
+   Hoy: la portada. Foto del día y, debajo, todo lo de la web en resumen:
+   Agenda (cofrade / ensayos), Fototeca (Cambios del tiempo), Hermandades y Noticias.
+   Fondo oscuro continuo, sin cortes: la foto funde con la página.
+   ===================================================================== */
+const { icon, esc, $, $$, img, MONTHS, WEEKDAYS, toISO, parseISO, cap, TODAY, nextSS, addDays, fmtNewsDate, timeOf, evDates, nextEvent, typeOf, typeName, hermsFor, easter, HERM_UNIQUE } = __req("js/util.js");
+const { screen, register, navigate } = __req("js/router.js");
+const { swap } = __req("js/motion.js");
+const { openEvent } = __req("js/screens/evento.js");
+const { profileBtn } = __req("js/screens/common.js");
+const { nextCitas, TIPOS } = __req("js/screens/ensayos.js");
+const { cambiosFeature } = __req("js/screens/cambios.js");
+
+const now = () => new Date();
+const dateOverline = () => { const d = now(); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`.toUpperCase(); };
+const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const daysTo = iso => Math.round((parseISO(iso) - day0()) / 864e5);
+const inDays = iso => { const n = daysTo(iso); return n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`; };
+const mon3 = iso => MONTHS[parseISO(iso).getMonth()].slice(0, 3);
+const evPhoto = e => e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
+const hermShort = h => String(h || '').replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)? (de la |de los |de las |del |de )?/, '').replace(/,.*$/, '');
+const head = (over, title, aside = '') => `<header class="hx-head"><div><p class="hx-over">${over}</p><h2 class="hx-title">${title}</h2></div>${aside}</header>`;
+const more = (go, txt) => `<button type="button" class="hx-more" data-go="${go}">${txt}${icon('chevR', 15)}</button>`;
+
+/* Cuenta atrás al Domingo de Pasión */
+function pasion(){ const { y, pascua } = nextSS(), meta = addDays(pascua, -14); meta.setHours(0, 0, 0, 0);
+  return { y, meta, d: Math.max(0, daysTo(toISO(meta))), live: now() >= meta && now() <= addDays(pascua, 1) }; }
+
+/* ---------- Agenda: cofrade ---------- */
+function upcoming(){
+  const seen = new Set();
+  return nextEvent().filter(x => x.d >= TODAY && !(x.e.doneAt && Date.now() >= Date.parse(x.e.doneAt) && evDates(x.e).every(d => d <= TODAY)) && !seen.has(x.e.id) && seen.add(x.e.id));
+}
+const dateBox = iso => { const d = parseISO(iso); return `<span class="hx-date"><b class="tnum">${d.getDate()}</b><i>${mon3(iso)}</i></span>`; };
+function cofradePanel(){
+  const list = upcoming(), big = list.find(x => !x.e.quiet && evPhoto(x.e)) || list[0];
+  if (!big) return `<p class="hx-empty">No hay actos publicados en los próximos días.</p>`;
+  const rest = list.filter(x => x !== big).slice(0, 3), e = big.e, t = timeOf(e);
+  const days = evDates(e).filter(d => d >= big.d), multi = days.length > 1;
+  const when = multi ? `${days.map(x => parseISO(x).getDate()).join(', ').replace(/, (\d+)$/, ' y $1')} de ${MONTHS[parseISO(days[0]).getMonth()]}` : `${cap(WEEKDAYS[parseISO(big.d).getDay()])}, ${parseISO(big.d).getDate()} de ${MONTHS[parseISO(big.d).getMonth()]}`;
+  return `<button type="button" class="hx-feat" data-ev="${e.id}|${big.d}">
+      <span class="hx-feat-ph ph">${evPhoto(e) ? img(evPhoto(e), 900, { ws:[480, 900], sizes:'(min-width:1000px) 560px, 92vw', pos:e.imagePos || '50% 25%' }) : ''}</span>
+      <span class="hx-feat-when">${inDays(big.d)}</span>
+      <span class="hx-feat-tx"><small>${esc(typeName(e.type, e))}${e.hermandad ? ` · ${esc(hermShort(e.hermandad))}` : ''}</small><b>${esc(e.title)}</b>
+        <em>${esc(when)}${t ? ` · ${t} h` : ''}${e.location ? ` · ${esc(e.location.replace(/\s*\(.*\)$/, ''))}` : ''}</em></span></button>
+    ${rest.length ? `<div class="hx-list">${rest.map(({ e, d }) => `<button type="button" class="hx-row" data-ev="${e.id}|${d}" style="--c:${typeOf(e.type).color}">${dateBox(d)}
+      <span class="hx-row-b"><b>${esc(e.title)}</b><small>${esc(typeOf(e.type).one)}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? ` · ${esc(e.location.replace(/\s*\(.*\)$/, ''))}` : ''}</small></span>${icon('chevR', 16, 'hx-chev')}</button>`).join('')}</div>` : ''}
+    ${more('/agenda', 'Ver la agenda cofrade')}`;
+}
+/* ---------- Agenda: ensayos ---------- */
+function ensayosPanel(){
+  const list = nextCitas(4);
+  if (!list.length) return `<p class="hx-empty">No hay ensayos publicados por ahora.</p>${more('/agenda/ensayos', 'Ver los ensayos')}`;
+  return `<div class="hx-list">${list.map(c => `<button type="button" class="hx-row" data-go="/agenda/ensayos" style="--c:${TIPOS[c.t].c}">${dateBox(c.iso)}
+      <span class="hx-row-b"><b>${esc(c.title)}</b><small>${esc(c.p.paso)}${c.h ? ` · ${c.h} h` : ''}${c.l ? ` · ${esc(c.l)}` : ''}</small></span>${icon('chevR', 16, 'hx-chev')}</button>`).join('')}</div>
+    ${more('/agenda/ensayos', 'Ver todos los ensayos e igualás')}`;
+}
+
+/* ---------- Hermandades: tira de fotos ---------- */
+function hermRail(){
+  const list = HERM_UNIQUE.filter(x => x.h.image);
+  return `<div class="hx-rail hscroll" role="list">${list.map(x => `<button type="button" class="hx-herm" role="listitem" data-go="/hermandades/${x.id}">
+      <span class="ph">${img(x.h.image, 360, { pos:'50% 22%' })}</span><b>${esc(hermShort(x.name) || x.name)}</b><small>${esc(cap(x.j.toLowerCase()))}</small></button>`).join('')}</div>`;
+}
+
+/* ---------- Noticias ---------- */
+const newsList = list => `<div class="hx-list">${list.map(n => `<button type="button" class="hx-news" data-news="${n.id}">
+    <span class="hx-news-ph ph">${img(n.coverImage, 300, { pos:n.coverPos || '' })}</span>
+    <span class="hx-row-b"><small>${esc(fmtNewsDate(n.date))}</small><b>${esc(n.title)}</b></span></button>`).join('')}</div>`;
+
+/* Oración del día en las festividades (solo el día que toca; se repite cada año) */
+const ORACIONES = {
+  '12-25': ['Natividad del Señor', ['Hoy nos ha nacido un Salvador: el Mesías, el Señor.', 'Niño Dios, que te hiciste uno de nosotros, llena el mundo de tu paz y nuestras familias de tu alegría.', 'Que esta Navidad te reconozcamos en el que sufre, en el que está solo y en el que más nos necesita.']],
+  '01-06': ['Epifanía del Señor', ['Señor, que guiaste a los Magos de Oriente con la luz de una estrella, guíanos también a nosotros hasta ti.', 'Como ellos, queremos ofrecerte lo mejor que tenemos: nuestra fe, nuestro trabajo y nuestro amor.', 'Que nunca dejemos de buscarte y que, al encontrarte, sepamos volver a casa por otro camino, el tuyo.']]
+};
+
+/* Foto de portada según el día (la de siempre es la Soledad; los días señalados cambia sola).
+   Cada foto va en img/ como NOMBRE.jpg (1200 px), NOMBRE-640.jpg y NOMBRE-bg.jpg. */
+const PORTADAS = [
+  { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%' },
+  { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%' },
+  { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%' }
+];
+
+/* ---------- Pantalla ---------- */
+register('/hoy', 'hoy', () => {
+  const por = PORTADAS.find(p => TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería' };
+  const md = TODAY.slice(5), navY = md <= '01-06' ? +TODAY.slice(0, 4) - 1 : +TODAY.slice(0, 4);
+  const xmas = md >= '12-01' || md <= '01-06', inma = md === '12-08' || md === '12-09';
+  const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
+  const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46));
+  const season = xmas ? (toXmas > 0 ? 'Tiempo de Adviento' : 'Tiempo de Navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'Tiempo de Cuaresma' : '';
+  const P = pasion();
+  const facts = [xmas && toXmas > 0 ? [toXmas, toXmas === 1 ? 'día para Navidad' : 'días para Navidad'] : null,
+    P.live ? null : [P.d, `${P.d === 1 ? 'día' : 'días'} para el Domingo de Pasión`]].filter(Boolean);
+  const ora = ORACIONES[md];
+  const news = NOTICIAS.slice(0, 3);
+  let agMode = 'cofrade';
+
+  const content = `
+    ${inma ? inmaHero(toXmas) : `<header class="home-hero hx-hero">
+      <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
+      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
+      <div class="hh-text">
+        <div class="hh-top">
+          <p class="hh-over">${dateOverline()}</p>
+          <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
+          ${season ? `<p class="hh-season">${season}</p>` : ''}
+        </div>
+        <div class="hh-bot">
+          <p class="hh-quote">La idea no es grabar, es sentir.</p>
+          ${facts.length ? `<dl class="hh-facts">${facts.map(([n, t]) => `<div><dd class="tnum">${n}</dd><dt>${t}</dt></div>`).join('')}</dl>` : ''}
+        </div>
+      </div>
+    </header>`}
+    ${inma ? inmaPrayer() : ''}
+    <div class="hx">
+      ${ora ? `<section class="hx-sec hx-prayer"><div class="prayer selectable"><p class="overline">Oración · ${ora[0]}</p>${ora[1].map(p => `<p>${p}</p>`).join('')}<p class="amen">Amén.</p></div></section>` : ''}
+      <div class="hx-grid">
+        <section class="hx-sec hx-agenda" aria-labelledby="hx-ag-t">
+          ${head('Agenda', '<span id="hx-ag-t">Lo próximo</span>')}
+          <div class="hx-seg" role="tablist" aria-label="Tipo de agenda">
+            <button type="button" role="tab" data-agm="cofrade" aria-selected="true">Agenda cofrade</button>
+            <button type="button" role="tab" data-agm="ensayos" aria-selected="false">Ensayos e igualás</button>
+          </div>
+          <div class="hx-ag" data-hx-ag>${cofradePanel()}</div>
+        </section>
+        <section class="hx-sec hx-foto">
+          ${head('Fototeca', 'Cambios', more('/fototeca', 'Fototeca'))}
+          ${cambiosFeature()}
+        </section>
+      </div>
+      <section class="hx-sec hx-herms">
+        ${head('Hermandades', 'Jornada a jornada', more('/hermandades', 'Ver todas'))}
+        ${hermRail()}
+      </section>
+      ${news.length ? `<section class="hx-sec hx-noticias">${head('Actualidad', 'Noticias', more('/noticias', 'Ver todas'))}${newsList(news)}</section>` : ''}
+      <p class="home-foot">Semana Santa de Ciudad Real · Fiesta de Interés Turístico Nacional</p>
+    </div>`;
+
+  return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {
+    s.el.classList.add('has-stretch', 'home'); s.navbar.classList.remove('show-title');
+    const hero = $('.home-hero', s.el), nav = s.navbar, pic = hero.querySelector('.in-stage, .hh-photo img');
+    s.scroller.addEventListener('scroll', () => {
+      const yy = s.scroller.scrollTop;
+      if (pic) pic.style.transform = yy < 0 ? `scale(${1 + -yy / 600})` : `translateY(${yy * 0.3}px)`;
+      nav.style.transform = yy > 0 ? `translateY(${-yy}px)` : '';   // el logo se va con la página
+    }, { passive:true });
+    const inPr = $('.in-prayer', s.el);
+    if (inPr) {
+      if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { inPr.classList.add('is-in'); io.disconnect(); } }, { root:s.scroller, threshold:.12 }); io.observe(inPr); }
+      else inPr.classList.add('is-in');
+    }
+    const ag = $('[data-hx-ag]', s.el), seg = $('.hx-seg', s.el);
+    s.el.addEventListener('click', e => {
+      const m = e.target.closest('[data-agm]');
+      if (m) { const v = m.dataset.agm; if (v === agMode) return; const dir = v === 'ensayos' ? 1 : -1; agMode = v;
+        seg.dataset.on = v; $$('[data-agm]', seg).forEach(b => b.setAttribute('aria-selected', b.dataset.agm === v));
+        swap(ag, () => { ag.innerHTML = v === 'ensayos' ? ensayosPanel() : cofradePanel(); }, dir); return; }
+      const r = e.target.closest('[data-ev]'); if (r) { const [id, d] = r.dataset.ev.split('|'); openEvent(+id, d); return; }
+      const nw = e.target.closest('[data-news]'); if (nw) { navigate(`/noticias/${nw.dataset.news}`); }
+    });
+  } });
+});
+
+
+/* ---------- 8 y 9 de diciembre · Inmaculada Concepción ----------
+   Esos dos días toda la web toma un fondo vivo de azules claros, rosas y blancos (html.dia-inma), no nieva y la
+   portada de Hoy es el cuadro de Murillo: el cielo de fondo y la Virgen, recortada, que entra subiendo rápido y
+   frenando hasta su sitio exacto en el cuadro; el título va entre el cielo y la Virgen. Debajo, la continuación
+   del cielo con la oración. El 10 todo vuelve solo a lo normal. */
+const IN_DAY = ['12-08', '12-09'].includes(TODAY.slice(5));
+if (IN_DAY) document.documentElement.classList.add('dia-inma');
+function inmaHero(toXmas){
+  return `<header class="home-hero is-inma">
+      <div class="in-art">
+      <span class="in-fill" aria-hidden="true"></span>
+      <div class="in-stage">
+        <img class="in-cielo" src="img/inmaculada/cielo.png" alt="" width="1045" height="1505" decoding="async" fetchpriority="high">
+        <h1 class="in-title" aria-label="Inmaculada Concepción"><span>Inmaculada</span></h1>
+        <img class="in-virgen" src="img/inmaculada/virgen.webp" alt="La Inmaculada Concepción, de Bartolomé Esteban Murillo" width="989" height="1591" decoding="async" fetchpriority="high">
+            <p class="in-title2" aria-hidden="true">Concepción</p>
+      </div>
+      </div>
+      <div class="in-bot">
+        <p class="in-over">${dateOverline()} · Solemnidad</p>
+        <p class="in-lat">Tota pulchra es, Maria</p>
+        <p class="in-es">Toda hermosa eres, María, y no hay en ti mancha alguna</p>
+        ${toXmas > 0 ? `<p class="in-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
+      </div>
+    </header>`;
+}
+function inmaPrayer(){
+  const sep = `<span class="in-pr-sep rv" aria-hidden="true"><i></i><b></b><i></i></span>`;
+  const st = [['y eternamente lo sea,', 'pues todo un Dios se recrea', 'en tan graciosa belleza.'],
+              ['A ti, celestial Princesa,', 'Virgen sagrada María,', 'yo te ofrezco en este día', 'alma, vida y corazón.'],
+              ['Mírame con compasión,', 'no me dejes, Madre mía.']];
+  let n = 2;
+  return `<section class="in-pr" aria-labelledby="in-pr-t">
+      <div class="in-pr-bg" aria-hidden="true"><span class="in-pr-blur"></span><span class="in-pr-col"><i></i><i></i><i></i></span><span class="in-pr-vig"></span></div>
+      <div class="in-prayer selectable">
+        <p class="in-pr-over rv" style="--i:0">Oración a la Inmaculada</p>
+        <h2 class="in-pr-title rv" id="in-pr-t" style="--i:1">Bendita sea tu pureza</h2>
+        ${st.map((v, k) => `${k ? sep.replace('rv"', `rv" style="--i:${n++}"`) : ''}<p class="in-pr-st">${v.map(l => `<span class="rv" style="--i:${n++}">${l}</span>`).join('')}</p>`).join('')}
+        <p class="in-pr-amen rv" style="--i:${n++}">Amén.</p>
+      </div>
+    </section>`;
+}
+
+
+});
+__def("js/screens/agenda.js", function(__exports){
+/* =====================================================================
+   Agenda (como Calendario de Apple): Año → Mes (con la lista del día) → Día
+   Pellizcar para alejar, deslizar para cambiar de mes.
+   ===================================================================== */
+const { swap } = __req("js/motion.js");
+const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, typeName, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
+const { screen, register, navigate, topScreen, back } = __req("js/router.js");
+const { prefs } = __req("js/settings.js");
+const { openSheet, toast, longPress } = __req("js/ui.js");
+const { switchCell, section, searchBar, wireSearch, norm, profileBtn, agendaTabs } = __req("js/screens/common.js");
+const { openEvent, tdot } = __req("js/screens/evento.js");
+const { ensIcon } = __req("js/screens/ensayos.js");
+const { downloadICS, share, evById } = __req("js/util.js");
+
+/* Filtros (se recuerdan mientras la app está abierta) */
+const F = { active: new Set(TYPE_ORDER), mine:false };
+const filtered = () => F.active.size < TYPE_ORDER.length;
+const evs = iso => eventsOn(iso, F.active);
+const WD = ['L','M','X','J','V','S','D'];
+const firstEventMonth = () => { const n = ALL_DATES.find(d => d >= TODAY) || TODAY; return n.slice(0, 7); };
+
+/* ---------- Año: los 12 meses en miniatura ---------- */
+function miniMonth(y, m){
+  const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  let cells = '';
+  for (let i = 0; i < off; i++) cells += '<span></span>';
+  for (let d = 1; d <= days; d++) {
+    const iso = `${y}-${pad(m + 1)}-${pad(d)}`, has = evs(iso).length;
+    cells += `<span class="${iso === TODAY ? 'today' : ''}${has ? ' has' : ''}">${d}</span>`;
+  }
+  return `<button type="button" class="mini-month" data-month="${y}-${pad(m + 1)}" aria-label="${cap(MONTHS[m])} de ${y}"><span class="mm-name${y === new Date().getFullYear() && m === new Date().getMonth() ? ' ca' : ''}">${cap(MONTHS[m])}</span><span class="mm-grid">${cells}</span></button>`;
+}
+register('/agenda', 'agenda', () => {
+  const y0 = new Date().getFullYear(), years = [y0, y0 + 1];
+  const content = years.map(y => `<section class="year-block" data-year="${y}"><h2 class="year-title${y === y0 ? ' ca' : ''}">${y}</h2><div class="year-grid">${Array.from({ length:12 }, (_, m) => miniMonth(y, m)).join('')}</div></section>`).join('');
+  let opened = false;
+  return screen({ title:'Agenda', titleAside: profileBtn(), content, right: toolbar(), setup: s => {
+    s.el.addEventListener('click', e => { const b = e.target.closest('[data-month]'); if (b) navigate(`/agenda/${b.dataset.month}`, { from: b.getBoundingClientRect() }); });
+    wireToolbar(s);
+  }, onShow: () => { if (!opened) { opened = true; if (topScreen('agenda').path === '/agenda') navigate(`/agenda/${firstEventMonth()}`, { instant:true }); } } });
+});
+
+/* Barra: Hoy, buscar, filtros e información */
+function toolbar(){ return `<button type="button" class="gbtn glass liquid" data-ag="search" aria-label="Buscar actos">${icon('search', 20)}</button><button type="button" class="gbtn glass liquid" data-ag="filter" aria-label="Filtros">${icon('filter', 20)}${filtered() || F.mine ? '<span class="badge"></span>' : ''}</button>`; }
+function wireToolbar(s, rerender){
+  s.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-ag]'); if (!b) return;
+    const a = b.dataset.ag;
+    if (a === 'search') openSearch();
+    if (a === 'filter') openFilters(() => { s.navbar.querySelector('.nav-right').innerHTML = (s.extraRight || '') + toolbar(); rerender && rerender(); });
+    if (a === 'legend') openLegend();
+    if (a === 'today') navigate(`/agenda/${TODAY.slice(0, 7)}`, { replace:true });
+  });
+}
+
+/* ---------- Mes: rejilla con puntos y lista del día debajo ---------- */
+register('/agenda/(\\d{4})-(\\d{2})', 'agenda', (Y, M) => monthScreen(+Y, +M - 1));
+register('/agenda/(\\d{4})-(\\d{2})-(\\d{2})', 'agenda', (Y, M, D) => monthScreen(+Y, +M - 1, `${Y}-${M}-${D}`));
+register('/agenda/(\\d{4})-(\\d{2})-(\\d{2})/(\\d+)', 'agenda', (Y, M, D, id) => monthScreen(+Y, +M - 1, `${Y}-${M}-${D}`, +id));
+
+function monthGrid(y, m, sel){
+  const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  let html = '';
+  for (let i = 0; i < off; i++) html += '<span class="md empty" aria-hidden="true"></span>';
+  for (let d = 1; d <= days; d++) {
+    const iso = `${y}-${pad(m + 1)}-${pad(d)}`, list = evs(iso);
+    const types = [...new Set(list.flatMap(e => evTypesOn(e, iso)).filter(t => F.active.has(t)))].slice(0, 3);
+    const label = `${d} de ${MONTHS[m]}${list.length ? ', ' + plural(list.length, 'acto', 'actos') + ': ' + types.map(t => typeOf(t).one).join(', ') : ''}${iso === TODAY ? ', hoy' : ''}`;
+    // Foto del día: la del primer acto que tenga imagen (como en el cartel del mes)
+    const p0 = list.map(e => ({ e, u: e.thumb || evPic(e) })).find(p => p.u);
+    html += `<button type="button" class="md${iso === TODAY ? ' today' : ''}${iso === sel ? ' sel' : ''}${p0 ? ' has-ph' : ''}" data-day="${iso}" aria-label="${label}" aria-pressed="${iso === sel}"${types[0] ? ` style="--c:${typeOf(types[0]).color}"` : ''}${list.length ? ` title="${esc(list.map(e => e.title).join(' · '))}"` : ''}>${p0 ? `<span class="md-ph">${img(p0.u, 200, { eager:true, pos: p0.e.thumb ? '50% 50%' : (p0.e.imagePos || '50% 25%') })}</span>` : ''}<span class="md-n">${d}</span>${list.length > 1 ? `<span class="md-more">+${list.length - 1}</span>` : ''}<span class="md-dots">${types.map(t => `<i style="--c:${typeOf(t).color}"></i>`).join('')}</span></button>`;
+  }
+  return html;
+}
+function dayList(iso){
+  const list = evs(iso), all = eventsOn(iso);
+  if (!list.length) return `<div class="empty compact">${icon(filtered() && all.length ? 'filter' : 'candle', 40)}<h3>${filtered() && all.length ? 'Sin resultados con estos filtros' : 'Sin actos'}</h3><p>${filtered() && all.length ? `Hay ${plural(all.length, 'acto', 'actos')} de otros tipos este día.` : 'No hay cultos ni actos publicados para este día.'}</p>${filtered() && all.length ? '<button type="button" class="btn btn-tinted btn-sm" data-ag-clear>Quitar filtros</button>' : ''}</div>`;
+  return `<div class="group ev-group">${list.map(e => evRow(e, iso)).join('')}</div>`;
+}
+/* Panel del día elegido: sus actos con foto, hora y sitio */
+function dayPanel(iso){
+  const list = evs(iso), d = parseISO(iso);
+  return `<div class="agd-head"><div><small>${WEEKDAYS[d.getDay()]}${iso === TODAY ? ' · hoy' : ''}</small><b>${d.getDate()} de ${MONTHS[d.getMonth()]}</b></div><button type="button" class="agd-x" data-agd-close aria-label="Cerrar">${icon('x', 18)}</button></div>
+    <div class="agd-list">${list.map(e => { const t = evTypesOn(e, iso)[0] || e.type, u = e.thumb || evPic(e), tm = timeOf(e);
+      return `<button type="button" class="agd-ev" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(t).color}"><span class="agd-ph">${u ? img(u, 240, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 26)}</span><span class="agd-b"><span class="agd-t">${tdot(t)}${typeOf(t).one}${tm ? ` · ${tm} h` : ''}</span><span class="agd-title">${esc(e.title)}</span>${e.location || e.hermandad ? `<span class="agd-sub">${esc(e.location || String(e.hermandad).replace(/,.*$/, ''))}</span>` : ''}</span>${icon('chevR', 16, 'cell-chev')}</button>`; }).join('')}</div>`;
+}
+/* Tarjetas de los próximos actos (al entrar, sin día elegido) */
+const evPic = e => e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
+function monthCards(month){
+  const seen = new Set(), list = [];
+  ALL_DATES.filter(d => d.startsWith(month)).forEach(d => evs(d).forEach(e => { if (!seen.has(e.id)) { seen.add(e.id); list.push({ e, d }); } }));
+  // Actos del mes con fechas por confirmar: entran en la lista, sin marcar día
+  EVENTOS.filter(e => e.tbd && e.date.startsWith(month) && F.active.has(e.type)).forEach(e => list.push({ e, d:e.date }));
+  list.sort((a, b) => a.d.localeCompare(b.d));
+  if (!list.length) return `<p class="ag-none">${icon('candle', 18)} Sin cultos publicados este mes</p>`;
+  const cards = list.map(({ e, d }) => {
+    const t = evTypesOn(e, d)[0] || e.type, pic = evPic(e), dt = parseISO(d), ds = evDates(e).filter(x => x.startsWith(month));
+    const last = ds[ds.length - 1], past = last < TODAY || (last === TODAY && e.doneAt && Date.now() >= Date.parse(e.doneAt)), n = Math.round((parseISO(d) - parseISO(TODAY)) / 864e5);
+    const when = e.tbd ? 'Por confirmar' : past ? 'Celebrado' : (ds.includes(TODAY) ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 ? `En ${n} días` : 'En curso');
+    const herm = String(e.hermandad || '').replace(/,.*$/, '');
+    // Festividades: tarjeta pequeña, con su icono (o una miniatura si lleva foto)
+    // Actos ya celebrados y festividades: tarjeta pequeña (Cristo Rey y la Milagrosa, «big», van en grande)
+    const mpic = e.thumb || (e.quiet ? e.image : pic);
+    if ((e.quiet && !e.big) || past) return `<button type="button" class="ag-card ag-mini${past ? ' past' : ''}" data-ev="${e.id}" data-iso="${d}" data-days="${ds.join(' ')}" style="--c:${typeOf(t).color}">
+      <span class="agm-media${mpic ? ' ph' : ''}">${mpic ? img(mpic, 200, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 20%') }) : icon(e.icon || 'sparkle', 30)}</span>
+      <span class="agm-body"><span class="agm-date">${WEEKDAYS_S[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}<span class="agm-when${past ? ' is-past' : ''}">${when}</span></span>
+        <span class="agm-title">${esc(e.title)}</span>
+        ${e.sub || herm ? `<span class="agm-sub">${esc(e.sub || herm)}</span>` : ''}</span>
+      ${icon('chevR', 16, 'agm-chev')}</button>`;
+    return `<button type="button" class="ag-card${pic ? '' : ' no-pic'}${past ? ' past' : ''}" data-ev="${e.id}" data-iso="${d}" data-days="${ds.join(' ')}" style="--c:${typeOf(t).color}">
+      <span class="agc-media${pic ? ' ph' : ''}">${pic ? img(pic, 900, { ws:[480, 900], sizes:'(min-width:760px) 45vw, 92vw', pos:e.imagePos || '50% 25%' }) : `<span class="agc-ill">${icon('candle', 44)}</span>`}
+        <span class="agc-stamp">${e.tbd ? `<i>Fechas</i><b>${cap(MONTHS[dt.getMonth()].slice(0, 3))}</b><em>${dt.getFullYear()}</em>` : `<i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em>`}</span>
+        <span class="agc-when${past ? ' is-past' : ''}">${when}</span></span>
+      <span class="agc-body">
+        <span class="agc-type">${tdot(t)}<span>${typeName(t, e)}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
+        <span class="agc-title">${esc(e.title)}</span>
+        <span class="agc-meta">${timeOf(e) ? `<span>${icon('clock', 15)}${timeOf(e)} h</span>` : ''}${e.location ? `<span>${icon('pin', 15)}${esc(e.location)}</span>` : ''}</span>
+        ${ds.length > 1 ? `<span class="agc-days">${ds.map(x => `<span class="${x < TODAY ? 'done' : ''}"><i>${WEEKDAYS_S[parseISO(x).getDay()]}</i><b class="tnum">${parseISO(x).getDate()}</b></span>`).join('')}</span>` : ''}
+        <span class="agc-cta">Ver ficha ${icon('chevR', 14)}</span>
+      </span></button>`;
+  });
+  // Primero los próximos; los ya celebrados, juntos al final y en pequeño
+  const isPast = c => /class="ag-card ag-mini past/.test(c), past = cards.filter(isPast), next = cards.filter(c => !isPast(c));
+  return `${next.length ? `<div class="ag-cards">${next.join('')}</div>` : ''}${past.length ? `<div class="ag-cards ag-cards-past">${past.join('')}</div>` : ''}`;
+}
+const WEEKDAYS_S = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+function evRow(e, iso){
+  const types = evTypesOn(e, iso), t = timeOf(e);
+  let sub = [e.hermandad, e.location].filter(Boolean).join(' · ');
+  if (e.type === 'procesion' && !e.keep) { const n = hermsFor(e).length; sub = n ? `${plural(n, 'hermandad', 'hermandades')} en la calle` : 'Jornada procesional'; }
+  return `<button type="button" class="ev-row" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(types[0]).color}">
+    <span class="ev-bar"></span><span class="ev-time tnum">${t ? t : 'Todo<br>el día'}</span>
+    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeName(tt, e)}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
+}
+/* Un mes cada vez: flechas para pasar de mes en el mismo sitio; debajo, los cultos del mes */
+const monthCount = key => new Set(ALL_DATES.filter(d => d.startsWith(key)).flatMap(d => evs(d).map(e => e.id))).size;
+function monthScreen(y, m, selISO, openId){
+  let key = `${y}-${pad(m + 1)}`, sel = selISO || null;
+  const label = k => { const [yy, mm] = k.split('-').map(Number); return { name: cap(MONTHS[mm - 1]), y: yy }; };
+  const shift = (k, n) => { const [yy, mm] = k.split('-').map(Number); const d = new Date(yy, mm - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  const head = k => { const l = label(k), c = monthCount(k); return `<button type="button" class="ag-arrow" data-shift="-1" aria-label="Mes anterior">${icon('chevL', 22)}</button>
+    <div class="ag-mtitle" aria-live="polite"><h1 class="t-large">${l.name}</h1><span>${l.y}${c ? ` · ${plural(c, 'cita', 'citas')}` : ''}</span></div>
+    <button type="button" class="ag-arrow" data-shift="1" aria-label="Mes siguiente">${icon('chevR', 22)}</button>`; };
+  const content = `${agendaTabs('cofrade')}<div class="ag-mhead">${head(key)}</div>
+    <div class="wd-row" aria-hidden="true">${WD.map(d => `<span>${d}</span>`).join('')}</div>
+    <div class="ag-mbody">
+      <div class="month-grid" role="grid">${monthGrid(y, m, sel)}</div>
+      <div class="ag-day" hidden aria-live="polite"></div>
+      <div class="ag-month-list">${monthCards(key)}</div>
+    </div>
+    <div class="day-head ag-legend-row"><span class="t-footnote c2">Toca un día para ir a sus cultos</span><button type="button" class="info-btn" data-ag="legend" aria-label="Leyenda de tipos de acto">${icon('info', 22)}</button></div>`;
+  const s = screen({ title: label(key).name, navTitle: `${label(key).name} ${y}`, large:false, content, right: `<button type="button" class="nav-text-btn" data-ag="today">Hoy</button>` + toolbar(), setup: s => {
+    s.extraRight = `<button type="button" class="nav-text-btn" data-ag="today">Hoy</button>`;
+    s.navbar.classList.add('month-nav'); s.navbar.classList.remove('show-title');
+    s.scroller.addEventListener('scroll', () => s.navbar.classList.toggle('show-title', s.scroller.scrollTop > 60), { passive:true });
+    const mhead = $('.ag-mhead', s.el), body = $('.ag-mbody', s.el), title = $('.nav-title', s.navbar);
+    const render = () => { const [yy, mm] = key.split('-').map(Number);
+      mhead.innerHTML = head(key); $('.month-grid', body).innerHTML = monthGrid(yy, mm - 1, sel); $('.ag-month-list', body).innerHTML = monthCards(key);
+      const pn = $('.ag-day', body); pn.hidden = true; pn.innerHTML = '';
+      title.textContent = `${label(key).name} ${yy}`; };
+    // Cambiar de mes en el mismo sitio, con un deslizamiento corto en la dirección de la flecha
+    const go = n => {
+      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null;
+      // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
+      swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
+      history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
+      { const ts = topScreen('agenda'); if (ts && /^\/agenda\/\d{4}-\d{2}$/.test(ts.path)) ts.path = `/agenda/${key}`; }  // la pila sigue a la URL
+    };
+    const pick = iso => {
+      if (iso === sel) iso = null; sel = iso;
+      $$('.md', s.el).forEach(b => { const on = b.dataset.day === iso; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+      $$('.ag-card', s.el).forEach(c => c.classList.toggle('hl', !!iso && c.dataset.days.split(' ').includes(iso)));
+      // Panel del día: aparece bajo el calendario con los actos de ese día
+      const pn = $('.ag-day', s.el);
+      if (!iso || !evs(iso).length) { pn.hidden = true; pn.innerHTML = ''; }
+      if (!iso) return;
+      if (!evs(iso).length) { sel = null; $$('.md', s.el).forEach(b => { b.classList.remove('sel'); b.setAttribute('aria-pressed', false); }); toast(eventsOn(iso).length ? 'Ningún culto de este tipo ese día' : 'No hay cultos publicados ese día', 'info'); return; }
+      const was = !pn.hidden;
+      pn.innerHTML = dayPanel(iso); pn.hidden = false;
+      if (pn.animate && !prefs.motionOff) pn.animate(was ? [{ opacity:.4 }, { opacity:1 }] : [{ opacity:0, transform:'translateY(-8px) scale(.98)' }, { opacity:1, transform:'none' }], { duration: was ? 180 : 320, easing:'cubic-bezier(.23,1,.32,1)' });
+      const r = pn.getBoundingClientRect(), sr = s.scroller.getBoundingClientRect();
+      if (r.bottom > sr.bottom - 90) s.scroller.scrollBy({ top: r.bottom - sr.bottom + 110, behavior:'smooth' });
+    };
+    s.el.addEventListener('click', e => {
+      const a = e.target.closest('[data-shift]'); if (a) { go(+a.dataset.shift); return; }
+      if (e.target.closest('[data-agd-close]')) { pick(sel); return; }
+      const d = e.target.closest('[data-day]'); if (d) { pick(d.dataset.day); return; }
+      const ev = e.target.closest('[data-ev]'); if (ev) { openEvent(+ev.dataset.ev, ev.dataset.iso); return; }
+      if (e.target.closest('[data-ag=today]')) { e.stopPropagation(); go(0); }
+    }, true);
+    wireToolbar(s, render);
+    longPress(s.el, '[data-ev]', el => { const e = evById(+el.dataset.ev); return e ? [
+      { label:'Añadir al calendario', icon:'calPlus', run: () => { downloadICS(e, el.dataset.iso); toast('Añadido al calendario', 'calPlus'); } },
+      { label:'Compartir', icon:'share', run: () => share(e.title, `${location.origin}/agenda/${el.dataset.iso}/${e.id}`, toast) },
+      { label:'Ver ficha', icon:'info', run: () => openEvent(e.id, el.dataset.iso) }] : []; });
+    // Teclado: flechas izquierda/derecha cambian de mes
+    s.el.addEventListener('keydown', e => { if (e.target.closest('input')) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+    // Pellizcar para volver al año
+    const pts = new Map(); let pin = null;
+    body.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; pin = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
+    body.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pin && pts.size === 2) { const [a, b] = [...pts.values()]; if (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin < 0.7) { pin = null; pts.clear(); back(); } } });
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pin = null; };
+    body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up);
+    if (sel) setTimeout(() => { const iso = sel; sel = null; pick(iso); }, 250);
+  }, onShow: () => { if (openId) { const id = openId; openId = null; setTimeout(() => openEvent(id, selISO), 120); } } });
+  return s;
+}
+
+/* ---------- Hojas: filtros, búsqueda y leyenda ---------- */
+function openFilters(done){
+  const html = `${section(TYPES.map(t => switchCell({ title:`${tdot(t.id)} ${t.label}`, name:t.id, on:F.active.has(t.id) })), { head:'Tipos de acto' })}
+    ${section([`<button type="button" class="cell cell-accent" data-all>Mostrar todos</button>`])}`;
+  openSheet({ content:`<div style="padding-top:8px">${html}</div>`, title:'Filtros', label:'Filtros de la agenda', detent:'medium', left:'<span style="width:36px"></span>',
+    onMount: c => {
+      c.body.addEventListener('change', e => { const s = e.target.closest('[data-switch]'); if (!s) return; s.checked ? F.active.add(s.dataset.switch) : F.active.delete(s.dataset.switch); done(); });
+      c.body.addEventListener('click', e => { if (e.target.closest('[data-all]')) { F.active = new Set(TYPE_ORDER); $$('[data-switch]', c.body).forEach(x => x.checked = true); done(); } });
+    } });
+}
+function openLegend(){
+  openSheet({ title:'Tipos de acto', label:'Leyenda', detent:'medium', left:'<span style="width:36px"></span>', content:`<div style="padding-top:8px">${section(TYPES.map(t => `<div class="cell">${tdot(t.id)}<span class="cell-body"><span class="cell-title">${t.label}</span></span></div>`), { foot:'Cada tipo tiene su color y su forma. En los días del calendario, un punto por tipo (hasta tres).' })}</div>` });
+}
+function openSearch(){
+  const all = [...new Map(ALL_DATES.flatMap(d => eventsOn(d).map(e => [e.id + '|' + d, { e, d }]))).values()];
+  const res = q => { const r = all.filter(({ e }) => !q || norm([e.title, e.hermandad, e.location, e.desc].join(' ')).includes(q)).slice(0, 40); return r.length ? `<div class="group ev-group" style="margin:0 var(--margin)">${r.map(({ e, d }) => evRow(e, d)).join('')}</div>` : `<div class="empty compact">${icon('search', 40)}<h3>Sin resultados</h3><p>Prueba con otra palabra.</p></div>`; };
+  openSheet({ title:'Buscar', label:'Buscar actos', detent:'large', left:'<span style="width:36px"></span>', content:`${searchBar('Actos, hermandades, lugares', 'ev')}<div class="search-res">${res('')}</div>`,
+    onMount: c => { wireSearch(c.body, q => { $('.search-res', c.body).innerHTML = res(q); }); setTimeout(() => $('input', c.body).focus(), 350);
+      c.body.addEventListener('click', e => { const ev = e.target.closest('[data-ev]'); if (ev) openEvent(+ev.dataset.ev, ev.dataset.iso); }); } });
+}
+
+Object.assign(__exports, { evRow });
+});
+__def("js/screens/fototeca.js", function(__exports){
+/* =====================================================================
+   Fototeca propia de SS Ciudad Real (como Fotos de Apple)
+   Un álbum por triduo o culto (data/fototeca.js). Todas las fotos llevan
+   la marca de agua: fundido oscuro abajo y el logo blanco.
+   Arriba: Cultos (por año) · Todas (pellizco 3/5/7 columnas).
+   Debajo: Fijadas y Por hermandad.
+   ===================================================================== */
+const { swap } = __req("js/motion.js");
+const { icon, esc, $, $$, img, slug, cap, fmtLong, fmtShort, plural, HERMS, share, MONTHS } = __req("js/util.js");
+const { screen, register, navigate } = __req("js/router.js");
+const { prefs, setPref, onPrefs } = __req("js/settings.js");
+const { toast, longPress, segmented, moveSeg } = __req("js/ui.js");
+const { Spring } = __req("js/spring.js");
+const { openViewer } = __req("js/screens/visor.js");
+const { profileBtn, cell, section } = __req("js/screens/common.js");
+const { cambiosFeature } = __req("js/screens/cambios.js");
+
+const COLS = [3, 5, 7];
+let cols = 3;
+const TIPO = { culto:'Culto', triduo:'Triduo', quinario:'Quinario', septenario:'Septenario', novena:'Novena', besamanos:'Besamanos', besapies:'Besapiés', traslado:'Traslado', funcion:'Función principal' };
+
+/* Álbumes con su hermandad y sus fotos (los más recientes primero) */
+const findHerm = name => { const n = slug(name || ''); return n ? HERMS.find(x => slug(x.h.nombre).includes(n) || slug(x.name).includes(n)) : null; };
+const ALBUMS = (typeof ALBUMES !== 'undefined' ? ALBUMES : []).map(a => {
+  const herm = findHerm(a.hermandad);
+  const album = { ...a, herm, lugar: a.lugar || (herm && herm.h.sede) || '' };
+  album.photos = (a.fotos || []).map((f, k) => ({ url:`img/fototeca/${a.id}/${f}`, herm, album, k, credit:'SS Ciudad Real' }));
+  return album;
+}).sort((a, b) => b.fecha.localeCompare(a.fecha));
+const ALL = ALBUMS.flatMap(a => a.photos);
+const cover = a => a && (a.photos[a.portada || 0] || a.photos[0]);
+const tipo = a => TIPO[a.tipo] || cap(a.tipo || 'Culto');
+const when = (a, long) => a.fechaTxt || (long ? fmtLong(a.fecha) : fmtShort(a.fecha));
+const soon = a => !a.photos.length;
+const sub = a => [a.herm ? a.herm.name : a.hermandad, when(a)].filter(Boolean).join(' · ');
+const shortName = n => n.replace(/^(Hermandad|Archicofradía|Cofradía) (de |del )?/i, '');
+
+/* ---------- Piezas ---------- */
+function albumCard(a){
+  const c = cover(a);
+  return `<button type="button" class="album-card" data-go="/fototeca/album/${a.id}" data-album="${a.id}">
+    ${c ? `<span class="ph album-media">${img(c.url, 900, { pos:'50% 30%' })}</span>` : `<span class="album-media album-soon"><span class="soon-pill">Próximamente</span>${icon('fototeca', 44)}<span class="soon-txt">Álbum en construcción</span><span class="soon-sub">Las fotos se añadirán muy pronto</span></span>`}
+    <span class="album-text"><span class="overline">${esc(tipo(a))} · ${soon(a) ? 'Próximamente' : plural(a.photos.length, 'foto', 'fotos')}</span><span class="album-title">${esc(a.titulo)}</span><span class="album-sub">${esc(sub(a))}</span></span>
+  </button>`;
+}
+function gridHTML(list, start = 0){
+  return `<div class="photo-grid cols-${cols}" data-grid>${list.map((p, k) => `<button type="button" class="pg-item ph" data-ph="${start + k}" aria-label="Foto ${k + 1} de ${esc(p.album.titulo)}">${img(p.url, cols === 3 ? 640 : 320)}</button>`).join('')}</div>`;
+}
+function libraryHTML(mode){
+  if (!ALBUMS.length) return `<div class="empty">${icon('fototeca', 44)}<h3>Fototeca en preparación</h3><p>Aquí estarán las fotografías de SS Ciudad Real de cada triduo y culto.</p></div>`;
+  if (mode === 'todas') {
+    if (!ALL.length) return `<div class="empty">${icon('fototeca', 44)}<h3>Fotos en preparación</h3><p>Muy pronto, las fotografías de los cultos.</p></div>`;
+    let k = 0;
+    return ALBUMS.filter(a => a.photos.length).map(a => { const html = `<div class="pg-sec"><span class="pg-label glass">${esc(a.titulo)} · ${esc(fmtShort(a.fecha))}</span>${gridHTML(a.photos, k)}</div>`; k += a.photos.length; return html; }).join('');
+  }
+  // Cultos por meses, del más reciente al más antiguo; los álbumes de cada mes se deslizan de lado
+  const months = [...new Set(ALBUMS.map(a => a.fecha.slice(0, 7)))];
+  return months.map(m => `<section class="album-year"><h2 class="year-title">${cap(MONTHS[+m.slice(5, 7) - 1])} <span class="c2">${m.slice(0, 4)}</span></h2><div class="album-rail hscroll${ALBUMS.filter(a => a.fecha.startsWith(m)).length === 1 ? ' solo' : ''}">${ALBUMS.filter(a => a.fecha.startsWith(m)).map(albumCard).join('')}</div></section>`).join('');
+}
+
+/* Colecciones: Fijadas y Por hermandad */
+const hermsWithAlbums = () => [...new Map(ALBUMS.filter(a => a.herm).map(a => [a.herm.id, a.herm])).values()];
+function collectionsHTML(){
+  const pinned = prefs.pinned.filter(u => ALL.some(p => p.url === u));
+  const hs = hermsWithAlbums();
+  return `<section class="collection"><button type="button" class="col-head" data-go="/fototeca/fijadas"><h2 class="t-title2">Fijadas</h2>${icon('chevR', 20, 'ca')}</button>
+      <div class="col-row hscroll">${pinned.length ? pinned.slice(0, 12).map((u, k) => `<button type="button" class="col-card sq" data-pin="${k}"><span class="ph">${img(u, 320)}</span></button>`).join('') : `<div class="col-empty">${icon('star', 26)}<p>Toca la estrella en el visor para fijar tus fotos favoritas.</p></div>`}</div></section>
+    ${hs.length ? `<section class="collection"><div class="col-head"><h2 class="t-title2">Por hermandad</h2></div>
+      <div class="col-row hscroll">${hs.map(x => { const own = ALBUMS.filter(a => a.herm && a.herm.id === x.id); const c = own.map(cover).find(Boolean); return `<button type="button" class="col-card" data-go="/fototeca/hermandad/${x.id}"><span class="ph">${img(c ? c.url : x.h.image, 400, { pos:'50% 25%' })}</span><b>${esc(shortName(x.name))}</b><small>${plural(own.length, 'álbum', 'álbumes')}</small></button>`; }).join('')}</div></section>` : ''}`;
+}
+
+/* ---------- Raíz ---------- */
+register('/fototeca', 'fototeca', () => {
+  let mode = 'cultos';
+  // Selector Cultos / Todas en la cabecera de la fototeca (fijo al bajar), no flotando sobre los álbumes
+  const content = `<div class="cb-widget-wrap cbf-wrap">${cambiosFeature()}</div><div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
+  let off = null;
+  return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
+    const lib = $('[data-lib]', s.el);
+    s.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); swap(lib, () => { lib.innerHTML = libraryHTML(mode); }); return; }
+      const p = e.target.closest('[data-ph]'); if (p) { openViewer(ALL, +p.dataset.ph, p); return; }
+      const pin = e.target.closest('[data-pin]'); if (pin) { const list = prefs.pinned.map(u => ALL.find(x => x.url === u)).filter(Boolean); openViewer(list, +pin.dataset.pin, pin); }
+    });
+    pinchGrid(lib);
+    longPress(s.el, '[data-ph]', el => photoMenu(ALL[+el.dataset.ph]));
+    longPress(s.el, '[data-album]', el => { const a = ALBUMS.find(x => x.id === el.dataset.album); return a ? [
+      { label:'Ver álbum', icon:'fototeca', run: () => navigate(`/fototeca/album/${a.id}`) },
+      a.herm && { label:'Ver hermandad', icon:'hermandades', run: () => navigate(`/hermandades/${a.herm.id}`) },
+      { label:'Compartir', icon:'share', run: () => share(a.titulo, `${location.origin}/fototeca/album/${a.id}`, toast) }].filter(Boolean) : []; });
+    off = onPrefs(k => { if (k === 'pinned') $('[data-cols]', s.el).innerHTML = collectionsHTML(); });
+  }, onDestroy: () => off && off() });
+});
+
+function photoMenu(p){
+  if (!p) return [];
+  const on = prefs.pinned.includes(p.url);
+  return [
+    { label: on ? 'Quitar de Fijadas' : 'Fijar', icon:'star', run: () => { setPref('pinned', on ? prefs.pinned.filter(x => x !== p.url) : [p.url, ...prefs.pinned]); toast(on ? 'Quitada de Fijadas' : 'Añadida a Fijadas', 'star'); } },
+    { label:'Ver álbum', icon:'fototeca', run: () => navigate(`/fototeca/album/${p.album.id}`) },
+    { label:'Compartir', icon:'share', run: () => share(p.album.titulo, `${location.origin}/fototeca/album/${p.album.id}`, toast) }
+  ];
+}
+
+/* Pellizco: cambia el número de columnas y cada foto viaja a su sitio */
+function pinchGrid(root){
+  const pts = new Map(); let d0 = 0, done = false;
+  root.addEventListener('pointerdown', e => { if (!root.querySelector('[data-grid]')) return; pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); done = false; } });
+  root.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+    if (pts.size !== 2 || done) return;
+    const [a, b] = [...pts.values()], r = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / d0, i = COLS.indexOf(cols);
+    if (r < 0.75 && i < COLS.length - 1) { done = true; setCols(root, COLS[i + 1]); }
+    if (r > 1.33 && i > 0) { done = true; setCols(root, COLS[i - 1]); }
+  });
+  ['pointerup','pointercancel'].forEach(t => root.addEventListener(t, e => pts.delete(e.pointerId)));
+  root.addEventListener('wheel', e => { if (!e.ctrlKey || !root.querySelector('[data-grid]')) return; e.preventDefault(); const i = COLS.indexOf(cols); if (e.deltaY > 0 && i < 2) setCols(root, COLS[i + 1]); if (e.deltaY < 0 && i > 0) setCols(root, COLS[i - 1]); }, { passive:false });
+}
+function setCols(root, n){
+  const items = $$('.pg-item', root), vis = items.filter(it => { const r = it.getBoundingClientRect(); return r.bottom > -200 && r.top < innerHeight + 200; });
+  const before = new Map(vis.map(it => [it, it.getBoundingClientRect()]));
+  cols = n; $$('[data-grid]', root).forEach(g => { g.className = `photo-grid cols-${n}`; });
+  if (prefs.motionOff) return;
+  vis.forEach(it => {
+    const a = before.get(it), b = it.getBoundingClientRect(); if (!b.width) return;
+    const dx = a.left - b.left, dy = a.top - b.top, sc = a.width / b.width;
+    const sp = new Spring({ value:0, response:0.42, damping:0.86, onUpdate: p => { it.style.transform = `translate3d(${dx * (1 - p)}px,${dy * (1 - p)}px,0) scale(${sc + (1 - sc) * p})`; }, onRest: () => { it.style.transform = ''; } });
+    it.style.transformOrigin = '0 0'; sp.to(1);
+  });
+}
+
+/* ---------- Álbum de un culto ---------- */
+register('/fototeca/album/([^/]+)', 'fototeca', id => {
+  const a = ALBUMS.find(x => x.id === id); if (!a) return null;
+  const c = cover(a), hname = a.herm ? a.herm.name : a.hermandad;
+  const info = [
+    cell({ icon:['agenda','red'], title:esc(cap(when(a, true))), sub:esc(tipo(a)), chev:false }),
+    a.lugar ? cell({ icon:['church','gold'], title:esc(a.lugar), sub:'Lugar', chev:false }) : '',
+    hname ? cell({ icon:['hermandades','purple'], title:esc(hname), sub:'Hermandad', go: a.herm ? `/hermandades/${a.herm.id}` : '', chev: !!a.herm }) : ''
+  ].filter(Boolean);
+  const content = `
+    <header class="album-hero${c ? '' : ' no-cover'}${soon(a) ? ' is-soon' : ''}">
+      ${c ? `<div class="ah-media ph">${img(c.url, 1400, { eager:true, pos:'50% 28%', ws:[640, 1000, 1400], sizes:'100vw' })}</div>` : ''}
+      <div class="ah-text">
+        <p class="ah-over">${esc(tipo(a)).toUpperCase()} · ${soon(a) ? 'PRÓXIMAMENTE' : plural(a.photos.length, 'FOTO', 'FOTOS')}</p>
+        <h1 class="ah-title">${esc(a.titulo)}</h1>
+        ${hname ? `<p class="ah-sub">${esc(hname)}</p>` : ''}
+      </div>
+    </header>
+    <div class="action-row ah-actions">
+      ${a.herm ? `<button type="button" class="action" data-go="/hermandades/${a.herm.id}">${icon('hermandades', 22)}<span>Hermandad</span></button>` : ''}
+      ${a.photos.length ? `<button type="button" class="action" data-ph="0">${icon('fototeca', 22)}<span>Ver fotos</span></button>` : ''}
+      <button type="button" class="action" data-act="share">${icon('share', 22)}<span>Compartir</span></button>
+    </div>
+    ${section(info)}
+    ${a.photos.length ? `<div class="album-mosaic">${a.photos.map((p, k) => `<button type="button" class="am-item ph" data-ph="${k}" aria-label="Foto ${k + 1} de ${a.photos.length}">${img(p.url, 640, { ws:[640, 1350], sizes:'(min-width:760px) 25vw, 50vw' })}</button>`).join('')}</div>`
+      : `<div class="empty">${icon('fototeca', 44)}<span class="soon-pill static">Próximamente</span><h3>Álbum en construcción</h3><p>${a.fecha > new Date().toISOString().slice(0, 10) ? 'SS Ciudad Real estará en este culto. Las fotografías llegarán aquí muy pronto.' : 'Estamos preparando las fotografías de este culto. Muy pronto, aquí.'}</p></div>`}
+    <p class="home-foot">${soon(a) ? 'Álbum en construcción · SS Ciudad Real' : `${plural(a.photos.length, 'fotografía', 'fotografías')} de SS Ciudad Real`}</p>`;
+  return screen({ title:a.titulo, navTitle: tipo(a), large:false, grouped:true, clearNav:!!c, content, setup: s => {
+    if (c) {
+      s.el.classList.add('has-stretch');
+      const head = $('.album-hero', s.el), pic = $('.ah-media img', s.el), nav = s.navbar; nav.classList.add('over-photo'); nav.classList.remove('show-title');
+      s.scroller.addEventListener('scroll', () => {
+        const y = s.scroller.scrollTop, hH = head.offsetHeight;
+        pic.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
+        const solid = y > hH - 110; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
+      }, { passive:true });
+    }
+    s.el.addEventListener('click', e => {
+      const p = e.target.closest('[data-ph]'); if (p) { openViewer(a.photos, +p.dataset.ph, p.classList.contains('am-item') ? p : $('.am-item', s.el)); return; }
+      if (e.target.closest('[data-act=share]')) share(a.titulo, `${location.origin}/fototeca/album/${a.id}`, toast);
+    });
+    longPress(s.el, '.am-item', el => photoMenu(a.photos[+el.dataset.ph]));
+  } });
+});
+
+/* ---------- Álbumes de una hermandad y fotos fijadas ---------- */
+register('/fototeca/hermandad/([^/]+)/([^/]+)', 'fototeca', (j, hs) => {
+  const list = ALBUMS.filter(a => a.herm && a.herm.id === `${j}/${hs}`); if (!list.length) return null;
+  return screen({ title:shortName(list[0].herm.name), large:false, content:`<div class="album-list" style="padding-top:8px">${list.map(albumCard).join('')}</div>` });
+});
+register('/fototeca/fijadas', 'fototeca', () => {
+  const list = prefs.pinned.map(u => ALL.find(x => x.url === u)).filter(Boolean);
+  return screen({ title:'Fijadas', large:false, content: list.length ? gridHTML(list) : `<div class="empty">${icon('star', 44)}<h3>Sin fotos fijadas</h3><p>En el visor, toca la estrella para fijar tus fotos favoritas.</p></div>`,
+    setup: s => s.el.addEventListener('click', e => { const p = e.target.closest('[data-ph]'); if (p) openViewer(list, +p.dataset.ph, p); }) });
+});
+
+Object.assign(__exports, { photoMenu });
 });
 __def("js/mapa.js", function(__exports){
 /* =====================================================================
@@ -1989,1540 +3101,6 @@ function renderMapView(el, map, vi){
 }
 
 Object.assign(__exports, { GAL, bandItems, curvedBand, initBands, mapHTML, renderMapView });
-});
-__def("js/screens/common.js", function(__exports){
-/* Piezas comunes de las pantallas: celdas de lista agrupada y secciones */
-const { icon, esc } = __req("js/util.js");
-
-/* Celda de lista. o: { go, href, external, action, data, icon:[nombre,color], thumb, title, sub, value, check, chev, accent, danger, right, tall, label } */
-function cell(o){
-  const tag = o.href ? 'a' : 'button';
-  const attrs = [
-    o.href ? `href="${esc(o.href)}"` : 'type="button"',
-    o.external ? 'target="_blank" rel="noopener noreferrer"' : '',
-    o.go ? `data-go="${esc(o.go)}"` : '',
-    o.action ? `data-action="${esc(o.action)}"` : '',
-    o.data || '',
-    o.label ? `aria-label="${esc(o.label)}"` : ''
-  ].join(' ');
-  const lead = o.icon ? `<span class="sicon ${o.icon[1]}">${icon(o.icon[0], 19)}</span>` : o.thumb ? o.thumb : '';
-  const trail = (o.value != null ? `<span class="cell-value">${o.value}</span>` : '') + (o.right || '') +
-    (o.check ? icon('check', 20, 'cell-check') : '') + (o.external ? icon('external', 17, 'cell-chev') : (o.chev !== false && (o.go || o.chev) ? icon('chevR', 18, 'cell-chev') : ''));
-  const cls = ['cell', o.tall ? 'tall' : '', o.accent ? 'cell-accent' : '', o.danger ? 'cell-danger' : ''].join(' ');
-  return `<${tag} class="${cls}" ${attrs}>${lead}<span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title${o.bold ? ' semibold' : ''}">${o.title}</span>${o.sub ? `<span class="cell-sub" style="display:block">${o.sub}</span>` : ''}</span>${trail}</span></span></${tag}>`;
-}
-/* Celda con interruptor (no es un botón: la fila entera es la etiqueta) */
-function switchCell({ icon: ic, title, name, on, sub }){
-  return `<label class="cell">${ic ? `<span class="sicon ${ic[1]}">${icon(ic[0], 19)}</span>` : ''}<span class="cell-body"><span class="cell-row-wrap"><span style="flex:1;min-width:0"><span class="cell-title">${title}</span>${sub ? `<span class="cell-sub" style="display:block">${sub}</span>` : ''}</span><input type="checkbox" switch class="switch" data-switch="${esc(name)}" ${on ? 'checked' : ''}></span></span></label>`;
-}
-const section = (cells, { head = '', foot = '', big = false, extra = '' } = {}) =>
-  `<section class="section">${head ? `<h2 class="section-head${big ? ' big' : ''}">${head}</h2>` : ''}${extra}<div class="group">${cells.join('')}</div>${foot ? `<p class="section-foot">${foot}</p>` : ''}</section>`;
-const searchBar = (placeholder, id) =>
-  `<div class="search" data-search="${id}"><label class="search-field">${icon('search', 17)}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}"><button type="button" class="search-clear" hidden aria-label="Borrar">${icon('x', 14)}</button></label><button type="button" class="search-cancel">Cancelar</button></div>`;
-/* Conecta un buscador: llama a onInput(texto) */
-function wireSearch(root, onInput){
-  const s = root.querySelector('.search'); if (!s) return;
-  const inp = s.querySelector('input'), clr = s.querySelector('.search-clear');
-  const fire = () => { clr.hidden = !inp.value; onInput(inp.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')); };
-  inp.addEventListener('focus', () => s.classList.add('is-focus'));
-  inp.addEventListener('blur', () => { if (!inp.value) s.classList.remove('is-focus'); });
-  inp.addEventListener('input', fire);
-  clr.addEventListener('click', () => { inp.value = ''; fire(); inp.focus(); });
-  s.querySelector('.search-cancel').addEventListener('click', () => { inp.value = ''; fire(); inp.blur(); s.classList.remove('is-focus'); });
-}
-const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-
-/* Botón de perfil (abre Ajustes), como la foto de cuenta del App Store */
-const profileBtn = () => `<button type="button" class="avatar" data-go="/ajustes" aria-label="Ajustes"><img src="icons/icon-192.png" alt="" width="36" height="36"></button>`;
-
-Object.assign(__exports, { cell, switchCell, section, searchBar, wireSearch, norm, profileBtn });
-});
-__def("js/screens/ensayos.js", function(__exports){
-/* =====================================================================
-   Ensayos e igualás: el calendario de las cuadrillas (data/data.js · ENSAYOS)
-   Portada con foto, próxima cita con cuenta atrás, la temporada en una línea,
-   filtro por cuadrilla, agenda por meses y fichas de cada paso.
-   ===================================================================== */
-const { icon, esc, $, $$, img, MONTHS, WEEKDAYS, pad, parseISO, cap, TODAY, nextSS, addDays, toISO, plural, HERMS, store, downloadICS, directionsURL, share } = __req("js/util.js");
-const { screen, register, navigate } = __req("js/router.js");
-const { openSheet, toast } = __req("js/ui.js");
-const { prefs } = __req("js/settings.js");
-const { cell, section } = __req("js/screens/common.js");
-
-const PHOTO = 'img/ensayos.webp';
-const ICON = 'img/ico-ensayos.png';   // costaleros bajo el paso, a línea (dibujo del usuario)
-/* Icono de los ensayos: el dibujo como máscara, toma el color del texto */
-const ensIcon = (size = 22) => `<span class="ens-ico" aria-hidden="true" style="width:${size}px;height:${size}px;-webkit-mask-image:url(${ICON});mask-image:url(${ICON})"></span>`;   // costaleros bajo el paso (la que eligió el usuario) · foto: JM Cornejo
-const TIPOS = {
-  reunion:    { l:'Reunión de costaleros', s:'Reunión',    c:'#5AA9FF', ic:'users' },
-  comida:     { l:'Comida de hermandad',   s:'Comida',     c:'#FF9F43', ic:'heart' },
-  convivencia:{ l:'Convivencia',           s:'Convivencia',c:'#FF6FA0', ic:'users' },
-  iguala:     { l:'Igualá',                s:'Igualá',     c:'#E3C66B', ic:'users' },
-  ensayo:     { l:'Ensayo',                s:'Ensayo',     c:'#B67CFF', ic:'paso' },
-  traslado:   { l:'Traslado',              s:'Traslado',   c:'#4FD1C5', ic:'route' },
-  retranqueo: { l:'Retranqueo',            s:'Retranqueo', c:'#E88D67', ic:'route' },   // color propio: se distingue del traslado
-  muda:       { l:'Mudá',                  s:'Mudá',       c:'#7BD88F', ic:'paso' },
-  desarma:    { l:'Desarmá',               s:'Desarmá',    c:'#A0A0A8', ic:'paso' }
-};
-const ORD = ['', '1.er', '2.º', '3.er', '4.º', '5.º', '6.º', '7.º', '8.º'];
-const KEY = 'sscr-ensayos-filtro', MINE = 'sscr-ensayos-mia';
-
-/* Datos listos: cada paso con su hermandad y todas las citas en orden */
-const PASOS = (typeof ENSAYOS !== 'undefined' ? ENSAYOS : []).map(p => {
-  const herm = HERMS.find(x => x.h.nombre.includes(p.herm) || x.name.includes(p.herm));
-  return { ...p, herm, photo: p.foto || (herm && herm.h.image), hname: p.sub || (herm ? (herm.h.nombreCorto || herm.name) : '') };
-});
-const CITAS = PASOS.flatMap(p => p.citas.map((c, k) => ({ ...c, p, k, iso:c.f,
-  title: c.titulo || (c.t === 'ensayo' ? (c.n ? `${ORD[c.n]} ensayo` : 'Ensayo') : TIPOS[c.t].l) })))
-  .sort((a, b) => a.iso.localeCompare(b.iso) || (a.h || '99').localeCompare(b.h || '99'));
-CITAS.forEach((c, i) => c.i = i);
-
-const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-const daysTo = iso => Math.round((parseISO(iso) - day0()) / 864e5);
-const wd = iso => WEEKDAYS[parseISO(iso).getDay()];
-const longDate = iso => { const d = parseISO(iso); return `${cap(wd(iso))}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
-const hourTxt = c => c.h ? `${c.h} h` : (c.hTxt || 'Hora por confirmar');
-const placeTxt = c => [c.l, c.dir].filter(Boolean).join(' · ');
-const when = n => n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`;
-const nextCitas = (n = 3) => CITAS.filter(c => c.iso >= TODAY).slice(0, n);
-// En los círculos pequeños se acerca a la cara cuando la foto es del paso entero (zoom y foco en ENSAYOS)
-const avatar = (p, size = 44) => p.photo ? `<span class="ens-av" style="--s:${size}px">${img(p.photo, size * 3 * (p.zoom || 1), { pos: p.foco || '50% 22%', style: p.zoom ? `transform:scale(${p.zoom});transform-origin:${p.foco}` : '' })}</span>` : `<span class="ens-av ens-av-x" style="--s:${size}px">${icon('paso', size * .5)}</span>`;
-const tico = (t, size) => t === 'ensayo' ? ensIcon(size + 3) : icon(TIPOS[t].ic, size);
-const tpill = c => `<span class="ens-tp" style="--tc:${TIPOS[c.t].c}">${tico(c.t, 13)}${TIPOS[c.t].s}</span>`;
-
-/* ---------- Piezas ---------- */
-function nextCard(c){
-  if (!c) return `<div class="ens-next ens-done">${icon('check', 28)}<b>Temporada cumplida</b><span>Todas las citas de esta Cuaresma han pasado. ¡Buena salida, costaleros!</span></div>`;
-  const n = daysTo(c.iso), T = TIPOS[c.t];
-  return `<button type="button" class="ens-next" data-cita="${c.i}" style="--tc:${T.c}">
-    <span class="en-glow"></span>
-    <span class="en-top"><span class="en-over">PRÓXIMA CITA</span>${tpill(c)}</span>
-    <span class="en-mid">
-      <span class="en-count"><b class="tnum">${Math.max(0, n)}</b><i>${n === 1 ? 'día' : 'días'}</i></span>
-      <span class="en-what"><span class="en-title">${esc(c.title)}</span><span class="en-paso">${avatar(c.p, 26)}${esc(c.p.paso)}</span></span>
-    </span>
-    <span class="en-meta"><span>${icon('agenda', 16)} ${longDate(c.iso)}</span><span>${icon('clock', 16)} ${hourTxt(c)}</span>${c.l ? `<span>${icon('pin', 16)} ${esc(placeTxt(c))}</span>` : ''}</span>
-  </button>`;
-}
-/* La temporada en una línea: de noviembre a Pascua, con un punto por cita */
-function seasonLine(list){
-  const { pascua } = nextSS(), pasion = addDays(pascua, -14);
-  const first = parseISO(CITAS[0] ? CITAS[0].iso : TODAY); const a = new Date(first.getFullYear(), first.getMonth(), 1), b = addDays(pascua, 3);
-  const x = d => Math.max(0, Math.min(100, (d - a) / (b - a) * 100));
-  const months = []; for (let d = new Date(a); d <= b; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(`<span style="left:${x(d)}%">${MONTHS[d.getMonth()].slice(0, 3)}</span>`);
-  const stack = {};
-  const dots = list.map(c => { const s = stack[c.iso] = (stack[c.iso] || 0) + 1; return `<i class="${c.iso < TODAY ? 'past' : ''}" style="left:${x(parseISO(c.iso))}%;--tc:${TIPOS[c.t].c};--k:${s - 1}" title="${esc(c.title)} · ${esc(c.p.paso)}"></i>`; }).join('');
-  const mark = (d, t, cls = '') => `<span class="ens-mk ${cls}" style="left:${x(d)}%"><em>${t}</em></span>`;
-  return `<div class="ens-season" aria-hidden="true"><div class="ens-track"><span class="ens-fill" style="width:${x(day0())}%"></span>${dots}
-    ${mark(day0(), 'Hoy', 'today')}${mark(pasion, 'Domingo de Pasión', 'end')}</div><div class="ens-months">${months.join('')}</div></div>`;
-}
-function chips(sel, mine){
-  return `<div class="ens-chips hscroll" role="tablist" aria-label="Filtrar por cuadrilla">
-    <button type="button" role="tab" class="ens-chip${sel === 'all' ? ' on' : ''}" data-f="all" aria-selected="${sel === 'all'}"><span class="ens-chip-all">${icon('grid', 16)}</span>Todas</button>
-    ${PASOS.map(p => `<button type="button" role="tab" class="ens-chip${sel === p.id ? ' on' : ''}" data-f="${p.id}" aria-selected="${sel === p.id}">${avatar(p, 26)}${esc(shortPaso(p))}${p.id === mine ? `<span class="ens-star" aria-label="Tu cuadrilla">${icon('star', 13)}</span>` : ''}</button>`).join('')}</div>`;
-}
-const shortPaso = p => p.paso.replace(/^(Nuestro Padre|Nuestro Señor|María Santísima de la|Santo|El|Paso de Misterio de) /, '').replace(/ de los Olivos$/, '');
-function agenda(list){
-  if (!list.length) return `<div class="empty compact">${icon('paso', 40)}<h3>Sin citas</h3><p>Esta cuadrilla no tiene citas publicadas.</p></div>`;
-  const byMonth = {};
-  list.forEach(c => (byMonth[c.iso.slice(0, 7)] = byMonth[c.iso.slice(0, 7)] || []).push(c));
-  return Object.entries(byMonth).map(([m, cs]) => {
-    const [y, mo] = m.split('-').map(Number), byDay = {};
-    cs.forEach(c => (byDay[c.iso] = byDay[c.iso] || []).push(c));
-    return `<section class="ens-month"><h3 class="ens-mh"><span>${cap(MONTHS[mo - 1])}</span><small>${y} · ${plural(cs.length, 'cita', 'citas')}</small></h3>
-      ${Object.entries(byDay).map(([iso, ds]) => `<div class="ens-day${iso < TODAY ? ' past' : ''}${iso === TODAY ? ' is-today' : ''}">
-        <div class="ens-date"><i>${wd(iso).slice(0, 3)}</i><b class="tnum">${parseISO(iso).getDate()}</b></div>
-        <div class="ens-items">${ds.map(c => `<button type="button" class="ens-item" data-cita="${c.i}" style="--tc:${TIPOS[c.t].c}">
-          <span class="ens-bar"></span>
-          <span class="ens-body"><span class="ens-row1">${tpill(c)}${c.h ? `<span class="ens-hour tnum">${c.h}</span>` : `<span class="ens-hour ens-hour-txt">${esc(c.hTxt || 'Hora por confirmar')}</span>`}</span>
-            <span class="ens-t">${esc(c.title)}</span>
-            <span class="ens-p">${esc(c.p.paso)}${c.p.cuadrilla ? ` · ${esc(c.p.cuadrilla)}` : ''}</span>
-            ${c.l ? `<span class="ens-l">${icon('pin', 13)} ${esc(placeTxt(c))}</span>` : ''}
-            ${c.nota ? `<span class="ens-nota">${icon('info', 13)} ${esc(c.nota)}</span>` : ''}</span>
-          ${avatar(c.p, 46)}${iso < TODAY ? `<span class="ens-ok">${icon('check', 14)}</span>` : ''}</button>`).join('')}</div></div>`).join('')}
-    </section>`;
-  }).join('');
-}
-function pasoCards(){
-  return `<div class="ens-pasos hscroll">${PASOS.map(p => {
-    const cs = CITAS.filter(c => c.p === p), done = cs.filter(c => c.iso < TODAY).length, nx = cs.find(c => c.iso >= TODAY);
-    const ens = cs.filter(c => c.t === 'ensayo').length, ig = cs.find(c => c.t === 'iguala');
-    return `<button type="button" class="ens-paso" data-f="${p.id}" data-scroll>
-      <span class="ep-media ph">${p.photo ? img(p.photo, 700 * (p.zoomCard || 1), { pos:p.foco || '50% 25%', style: p.zoomCard ? `transform:scale(${p.zoomCard});transform-origin:${p.origenCard || p.foco}` : '' }) : ''}<span class="ep-fade"></span></span>
-      <span class="ep-text"><span class="ep-h">${esc(p.hname)}${p.cuadrilla ? ` · ${esc(p.cuadrilla)}` : ''}</span><span class="ep-t">${esc(p.paso)}</span></span>
-      <span class="ep-foot">
-        <span class="ep-stats"><span><b class="tnum">${ens}</b> ${ens === 1 ? 'ensayo' : 'ensayos'}</span>${ig ? `<span>Igualá <b>${parseISO(ig.iso).getDate()} ${MONTHS[parseISO(ig.iso).getMonth()].slice(0, 3)}</b></span>` : ''}</span>
-        <span class="ep-prog"><span><i style="width:${cs.length ? done / cs.length * 100 : 0}%"></i></span><em class="tnum">${done}/${cs.length}</em></span>
-        ${nx ? `<span class="ep-next">Próxima: <b>${esc(nx.title)}</b> · ${parseISO(nx.iso).getDate()} ${MONTHS[parseISO(nx.iso).getMonth()].slice(0, 3)}</span>` : ''}
-        ${p.notas.length || p.calzado ? `<span class="ep-notes">${p.calzado ? `<span class="ep-shoe ${p.calzado}">${icon('paso', 12)} Calzado ${p.calzado}</span>` : ''}${p.notas.filter(n => !/calzado/i.test(n)).map(n => `<span>${esc(n)}</span>`).join('')}</span>` : ''}
-        ${p.lema ? `<span class="ep-lema">«${esc(p.lema)}»</span>` : ''}
-      </span></button>`;
-  }).join('')}</div>`;
-}
-
-/* ---------- Tu cuadrilla: se elige una vez y la pantalla se abre con sus citas ---------- */
-function mineCard(id){
-  const p = PASOS.find(x => x.id === id);
-  if (!p) return `<button type="button" class="ens-mine empty-pick" data-mine><span class="em-ic">${icon('star', 22)}</span>
-    <span class="em-t"><small>Tu cuadrilla</small><b>¿Con quién sales?</b><span>Elígela y verás solo sus citas.</span></span><span class="em-go">Elegir</span></button>`;
-  const cs = CITAS.filter(c => c.p === p), nx = cs.find(c => c.iso >= TODAY);
-  return `<button type="button" class="ens-mine" data-mine>${avatar(p, 44)}
-    <span class="em-t"><small>Tu cuadrilla</small><b>${esc(p.paso)}</b><span>${nx ? `${esc(nx.title)} · ${when(daysTo(nx.iso)).toLowerCase()}` : plural(cs.length, 'cita', 'citas')}</span></span><span class="em-go">Cambiar</span></button>`;
-}
-function pickMine(cur, done){
-  const html = `<div class="ens-pick"><p class="ens-pick-h">Elige la cuadrilla con la que sales. La pantalla de ensayos se abrirá siempre con sus citas.</p>
-    ${PASOS.map(p => `<button type="button" data-pick="${p.id}" class="${p.id === cur ? 'on' : ''}">${avatar(p, 44)}<span class="ep-n"><b>${esc(p.paso)}</b><small>${esc(p.hname)}${p.cuadrilla ? ` · ${esc(p.cuadrilla)}` : ''}</small></span>${p.id === cur ? `<span class="ep-chk">${icon('check', 20)}</span>` : ''}</button>`).join('')}
-    ${cur ? `<button type="button" data-pick="" class="ep-clear">No elegir ninguna</button>` : ''}</div>`;
-  const sh = openSheet({ content:html, title:'Tu cuadrilla', label:'Elegir tu cuadrilla', detent:'large', onMount: m => m.body.addEventListener('click', e => {
-    const b = e.target.closest('[data-pick]'); if (!b) return;
-    sh.close && sh.close(); done(b.dataset.pick || null);
-  }) });
-}
-
-/* ---------- Ficha de una cita ---------- */
-function openCita(c){
-  const T = TIPOS[c.t], n = daysTo(c.iso);
-  const html = `<div class="ens-sheet" style="--tc:${T.c}">
-    <header class="es-head${c.p.photo ? '' : ' no-photo'}">
-      <span class="es-media">${c.p.photo ? img(c.p.photo, 1000 * (c.p.zoomCard || 1), { pos: c.p.foco || '50% 22%', eager:true, style: c.p.zoomCard ? `transform:scale(${c.p.zoomCard});transform-origin:${c.p.origenCard || c.p.foco}` : '' }) : ''}<span class="es-shade"></span>${tpill(c)}<span class="es-when">${c.iso < TODAY ? 'Ya celebrada' : when(n)}</span></span>
-      <span class="es-text"><h2>${esc(c.title)}</h2><p>${esc(c.p.paso)}${c.p.hname ? ` · ${esc(c.p.hname)}` : ''}${c.p.cuadrilla ? ` · ${esc(c.p.cuadrilla)}` : ''}</p></span></header>
-    ${section([
-      cell({ icon:['agenda','red'], title:longDate(c.iso), sub:String(parseISO(c.iso).getFullYear()), chev:false }),
-      cell({ icon:['clock','blue'], title:hourTxt(c), chev:false }),
-      c.nota ? cell({ icon:['info','orange'], title:esc(c.nota), chev:false }) : '',
-      c.l ? cell({ icon:['pin','green'], title:esc(c.l), sub:c.dir ? esc(c.dir) : 'Ciudad Real', href:directionsURL([c.l, c.dir].filter(Boolean).join(', ')), external:true }) : ''
-    ].filter(Boolean))}
-    ${c.p.notas.length || c.p.lema ? section([
-      ...c.p.notas.map(t => cell({ icon:['info','orange'], title:esc(t), chev:false })),
-      c.p.lema ? `<div class="cell text-cell"><p class="es-lema">«${esc(c.p.lema)}»</p></div>` : ''
-    ].filter(Boolean), { head:'A tener en cuenta' }) : ''}
-    <div class="x-actions es-actions">
-      <button type="button" class="btn btn-filled btn-wide" data-es="ics">${icon('calPlus', 20)} Añadir al calendario</button>
-      ${c.p.herm ? `<button type="button" class="btn btn-gray btn-wide" data-es="herm">${icon('hermandades', 20)} Ver la hermandad</button>` : ''}
-      <button type="button" class="btn btn-gray btn-wide" data-es="share">${icon('share', 20)} Compartir</button>
-    </div></div>`;
-  const sh = openSheet({ content:html, label:`${c.title} · ${c.p.paso}`, detent:'large', onMount: m => m.body.addEventListener('click', e => {
-    const a = e.target.closest('[data-es]'); if (!a) return;
-    const ev = { id:`ens-${c.p.id}-${c.k}`, title:`${c.title} · ${c.p.paso}`, time:c.h ? `${c.h} h` : '', location:placeTxt(c), desc:[c.nota, ...c.p.notas, c.p.lema ? `«${c.p.lema}»` : ''].filter(Boolean).join('. ') };
-    if (a.dataset.es === 'ics') { downloadICS(ev, c.iso); toast('Añadido al calendario', 'calPlus'); }
-    if (a.dataset.es === 'herm') { sh.close && sh.close(); navigate(`/hermandades/${c.p.herm.id}`); }
-    if (a.dataset.es === 'share') share(`${c.title} · ${c.p.paso} · ${longDate(c.iso)}, ${hourTxt(c)}`, `${location.origin}/ensayos`, toast);
-  }) });
-  return sh;
-}
-
-/* ---------- Pantalla ---------- */
-function ensayosScreen(){
-  // Tu cuadrilla: la elegida aquí o, si no, la de «Mi hermandad» en Ajustes
-  let mine = store.get(MINE); if (mine === null) { const m = PASOS.find(p => p.herm && p.herm.id === prefs.hermandad); mine = m ? m.id : ''; }
-  if (!PASOS.some(p => p.id === mine)) mine = '';
-  let sel = store.get(KEY) || mine || 'all'; if (sel !== 'all' && !PASOS.some(p => p.id === sel)) sel = 'all';
-  const list = () => sel === 'all' ? CITAS : CITAS.filter(c => c.p.id === sel);
-  const nEns = CITAS.filter(c => c.t === 'ensayo').length;
-  const content = `
-    <header class="ens-hero">
-      <div class="eh-media ph">${img(PHOTO, 1400, { eager:true, pos:'50% 40%', ws:[640, 1000, 1400], sizes:'100vw' })}</div>
-      <div class="eh-text">
-        <p class="eh-over">${ensIcon(26)}COSTALEROS Y PORTADORES · CUARESMA ${nextSS().y}</p>
-        <h1 class="eh-title">Ensayos <span>e igualás</span></h1>
-        <dl class="eh-stats"><div><dd class="tnum">${PASOS.length}</dd><dt>cuadrillas</dt></div><div><dd class="tnum">${nEns}</dd><dt>ensayos</dt></div><div><dd class="tnum">${CITAS.length}</dd><dt>citas</dt></div></dl>
-      </div>
-    </header>
-    <div class="ens-wrap">
-      <div data-mine-wrap>${mineCard(mine)}</div>
-      <div data-next>${nextCard(list().find(c => c.iso >= TODAY))}</div>
-      <div data-season>${seasonLine(list())}</div>
-      <div class="ens-legend">${['iguala', 'ensayo', 'reunion', 'convivencia', 'comida', 'traslado', 'muda'].map(t => `<span style="--tc:${TIPOS[t].c}"><i></i>${TIPOS[t].s}</span>`).join('')}</div>
-      <h2 class="ens-h2" id="ens-cal">Calendario</h2>
-      <div data-chips>${chips(sel, mine)}</div>
-      <div class="ens-agenda" data-agenda>${agenda(list())}</div>
-      <h2 class="ens-h2">Las cuadrillas</h2>
-      ${pasoCards()}
-      ${section([cell({ icon:['ig','pink'], title:'¿Eres capataz o llevas una cuadrilla?', sub:'Mándanos tus fechas por Instagram y las añadimos.', href:SITE.instagram, external:true, tall:true })])}
-      <p class="home-foot">Fechas facilitadas por las hermandades · pueden cambiar<br>Foto de portada: JM Cornejo</p>
-    </div>`;
-  return screen({ title:'Ensayos e igualás', navTitle:'Ensayos', large:false, grouped:true, clearNav:true, content, setup: s => {
-    s.el.classList.add('has-stretch', 'ens-screen');
-    const head = $('.ens-hero', s.el), pic = $('.eh-media img', s.el), nav = s.navbar; nav.classList.add('over-photo'); nav.classList.remove('show-title');
-    s.scroller.addEventListener('scroll', () => {
-      const y = s.scroller.scrollTop, hH = head.offsetHeight;
-      pic.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
-      const solid = y > hH - 110; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
-    }, { passive:true });
-    const render = () => {
-      $('[data-next]', s.el).innerHTML = nextCard(list().find(c => c.iso >= TODAY));
-      $('[data-season]', s.el).innerHTML = seasonLine(list());
-      const ag = $('[data-agenda]', s.el); ag.innerHTML = agenda(list());
-      if (!document.documentElement.classList.contains('reduce-motion') && ag.animate) ag.animate([{ opacity:0, transform:'translateY(10px)' }, { opacity:1, transform:'none' }], { duration:360, easing:'cubic-bezier(.23,1,.32,1)' });
-      $$('.ens-chip', s.el).forEach(b => { const on = b.dataset.f === sel; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) b.scrollIntoView({ inline:'center', block:'nearest', behavior:'smooth' }); });
-    };
-    s.el.addEventListener('click', e => {
-      if (e.target.closest('[data-mine]')) {
-        pickMine(mine, id => {
-          mine = id || ''; store.set(MINE, mine); sel = mine || 'all'; store.set(KEY, sel);
-          $('[data-mine-wrap]', s.el).innerHTML = mineCard(mine); $('[data-chips]', s.el).innerHTML = chips(sel, mine); render();
-          toast(mine ? 'Tu cuadrilla, guardada' : 'Ya no tienes cuadrilla elegida', mine ? 'star' : 'check');
-        });
-        return;
-      }
-      const ct = e.target.closest('[data-cita]'); if (ct) { openCita(CITAS[+ct.dataset.cita]); return; }
-      const f = e.target.closest('[data-f]'); if (!f) return;
-      sel = f.dataset.scroll && sel === f.dataset.f ? 'all' : f.dataset.f; store.set(KEY, sel); render();
-      if (f.dataset.scroll) s.scroller.scrollTo({ top: $('#ens-cal', s.el).offsetTop - 70, behavior:'smooth' });
-    });
-  } });
-}
-register('/ensayos', 'hoy', ensayosScreen);
-register('/agenda/ensayos', 'agenda', ensayosScreen);   // también desde la Agenda
-
-Object.assign(__exports, { ensIcon, TIPOS, PASOS, CITAS, nextCitas });
-});
-__def("js/screens/casete.js", function(__exports){
-/* SS Ciudad Real · Casete de Hoy: la marcha del día (data/marchas.js).
-   El casete es el reproductor. Al pulsar el botón dorado del pie, las letras de la
-   etiqueta se desvanecen y la etiqueta se convierte en el vídeo de YouTube, que
-   aparece fundido con el crema del papel. Al pausar, el vídeo se blanquea y vuelven
-   las letras. La línea de tiempo se despliega en el pie la primera vez y se queda:
-   se puede tocar o arrastrar para avanzar o retroceder.
-   El vídeo se ve entero mientras suena (condiciones de YouTube).
-   No se carga nada de YouTube hasta que se pulsa el botón. */
-const { esc, MONTHS, WEEKDAYS, parseISO, TODAY } = __req("js/util.js");
-const { prefs } = __req("js/settings.js");
-
-const LIST = typeof MARCHAS !== 'undefined' ? MARCHAS : {};
-const marchaHoy = () => LIST[TODAY] || null;
-
-// Bobinas: radio del rollo de cinta según lo que queda (área constante, como en una cinta de verdad)
-const R0 = 64, R1 = 150, CY = 488, XA = 545, XB = 910;
-const pack = p => Math.sqrt(R0 * R0 + (R1 * R1 - R0 * R0) * Math.min(1, Math.max(0, p)));
-const mmss = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-
-// Rectángulo con las esquinas cortadas en chaflán (etiqueta y su filete)
-const notch = (x, y, w, h, c) => `M${x + c} ${y}H${x + w - c}L${x + w} ${y + c}V${y + h - c}L${x + w - c} ${y + h}H${x + c}L${x} ${y + h - c}V${y + c}Z`;
-const screw = (x, y) => `<g transform="translate(${x} ${y})"><circle r="17" class="cas-screw"/><circle r="17" class="cas-screw-edge"/><path d="M-8 0h16M0 -8v16" class="cas-slot"/></g>`;
-const hub = cx => `<g transform="translate(${cx} ${CY})">
-  <circle r="58" class="cas-hub"/><circle r="58" class="cas-hub-edge"/><circle r="47" class="cas-hub-ring"/>
-  <g class="cas-spin"><circle r="27" class="cas-hole"/>${[0, 60, 120, 180, 240, 300].map(a => `<rect x="-6" y="-30" width="12" height="13" rx="2" transform="rotate(${a})" class="cas-tooth"/>`).join('')}</g></g>`;
-
-// Dibujo a escala de la referencia (1460 × 833)
-const svg = () => `<svg class="cas-svg" viewBox="0 0 1460 833" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="cas-sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="cas-sh-a"/><stop offset="1" class="cas-sh-b"/></linearGradient>
-    <radialGradient id="cas-tp"><stop offset=".35" class="cas-tp-a"/><stop offset="1" class="cas-tp-b"/></radialGradient>
-    <radialGradient id="cas-sc" cx=".4" cy=".35"><stop offset="0" class="cas-sc-a"/><stop offset="1" class="cas-sc-b"/></radialGradient>
-    <clipPath id="cas-body"><rect width="1460" height="833" rx="44"/></clipPath>
-    <clipPath id="cas-win"><rect x="412" y="410" width="634" height="157" rx="78"/></clipPath>
-    <clipPath id="cas-lab"><path d="${notch(70, 93, 1322, 547, 16)}"/></clipPath>
-    <filter id="cas-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .5 0"/></filter>
-  </defs>
-  <rect x="0" y="0" width="1460" height="833" rx="44" class="cas-shell"/>
-  <g clip-path="url(#cas-body)"><rect x="0" y="0" width="1460" height="833" class="cas-texture" filter="url(#cas-grain)"/></g>
-  <rect x="14" y="14" width="1432" height="805" rx="34" class="cas-lip"/>
-  <rect x="2" y="2" width="1456" height="829" rx="42" class="cas-edge-o"/>
-  ${screw(53, 46)}${screw(1407, 46)}${screw(53, 778)}${screw(1407, 778)}
-  <path d="M70 128V76a20 20 0 0 1 20-20H1372a20 20 0 0 1 20 20V128Z" class="cas-band"/>
-  <g clip-path="url(#cas-lab)">
-    <rect x="70" y="93" width="1322" height="547" class="cas-label"/>
-    <rect x="70" y="93" width="1322" height="547" class="cas-paper" filter="url(#cas-grain)"/>
-  </g>
-  <path d="${notch(70, 93, 1322, 547, 16)}" class="cas-label-edge"/>
-  <path d="${notch(82, 105, 1298, 523, 14)}" class="cas-rule"/>
-  <rect x="378" y="381" width="700" height="217" rx="108" class="cas-frame"/>
-  <rect x="378" y="381" width="700" height="217" rx="108" class="cas-frame-hi"/>
-  <rect x="396" y="397" width="666" height="185" rx="92" class="cas-frame-in"/>
-  <rect x="412" y="410" width="634" height="157" rx="78" class="cas-window"/>
-  <g clip-path="url(#cas-win)">
-    <circle cx="${XA}" cy="${CY}" r="${pack(0)}" class="cas-tape" id="cas-ta"/>
-    <circle cx="${XB}" cy="${CY}" r="${pack(1)}" class="cas-tape" id="cas-tb"/>
-    <rect x="412" y="410" width="634" height="157" rx="78" class="cas-win-line"/>
-  </g>
-  ${hub(XA)}${hub(XB)}
-  <path d="M290 833 350 655H1110L1165 833" class="cas-foot"/>
-  <path d="M357 662H1103" class="cas-foot-hi"/>
-</svg>`;
-
-// Accesos directos: la misma grabación en Apple Music y Spotify; si no está, búsqueda en la app
-const q = m => encodeURIComponent(`${m.t} ${m.b}`);
-const amUrl = m => m.am ? `https://music.apple.com/es/song/${m.am}` : `https://music.apple.com/es/search?term=${q(m)}`;
-const spUrl = m => m.sp ? `https://open.spotify.com/track/${m.sp}` : `https://open.spotify.com/search/${q(m)}`;
-const AM_ICON = '<img src="img/icono-apple-music.png" width="20" height="24" alt="" aria-hidden="true">';
-const SP_ICON = '<img src="img/icono-spotify.png" width="22" height="22" alt="" aria-hidden="true">';
-// En el móvil, la app; si no está instalada, la web en esa misma pestaña.
-// En el ordenador, la web en una ventana nueva (el enlace ya lleva target="_blank").
-const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const ANDROID = /Android/.test(navigator.userAgent);
-const amApp = m => m.am ? `music://music.apple.com/es/song/${m.am}` : `music://music.apple.com/es/search?term=${q(m)}`;
-const spApp = m => m.sp ? `spotify:track:${m.sp}` : `spotify:search:${q(m)}`;
-const openApp = (app, web) => {
-  let gone = false;
-  const away = () => { if (document.hidden) gone = true; };
-  document.addEventListener('visibilitychange', away);
-  window.addEventListener('pagehide', away);
-  location.href = app;
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', away); window.removeEventListener('pagehide', away);
-    if (!gone && !document.hidden) location.href = web;   // la app no está: su web
-  }, 1600);
-};
-
-const dayTxt = () => { const d = parseISO(TODAY); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`; };
-
-function casete(m){
-  if (!m) return '';
-  const long = m.t.length > 28 ? ' is-xlong' : m.t.length > 20 ? ' is-long' : '';
-  return `<div class="cas" data-cas>
-    <div class="cas-tape-wrap" data-cas-tape>
-      ${svg()}
-      <div class="cas-screen" aria-hidden="true"><div class="cas-vid"><div data-cas-frame></div></div></div>
-      <div class="cas-face">
-        <div class="cas-head" style="--i:0"><span class="cas-kicker">Marcha del día</span><span class="cas-date">${esc(dayTxt())}</span></div>
-        <p class="cas-title${long}" style="--i:1">${esc(m.t)}</p>
-        <p class="cas-by" style="--i:2">${esc(m.b)}</p>
-      </div>
-      <div class="cas-ctrl">
-        <button type="button" class="cas-play" data-cas-play aria-label="Escuchar ${esc(m.t)}">
-          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
-          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
-        </button>
-        <div class="cas-track" data-cas-track role="slider" tabindex="-1" aria-label="Posición de la marcha" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
-          <span class="cas-rail"><span class="cas-fill" data-cas-fill></span><span class="cas-knob" data-cas-knob></span></span>
-        </div>
-        <span class="cas-time tnum" data-cas-cur>0:00</span>
-      </div>
-    </div>
-    <p class="cas-status" data-cas-status aria-live="polite"></p>
-    <div class="cas-apps" role="group" aria-label="Escuchar en otras apps">
-      <a class="cas-app" data-cas-app="am" href="${esc(amUrl(m))}" target="_blank" rel="noopener">${AM_ICON}<span>Apple Music</span></a>
-      <a class="cas-app" data-cas-app="sp" href="${esc(spUrl(m))}" target="_blank" rel="noopener">${SP_ICON}<span>Spotify</span></a>
-    </div>
-    <p class="cas-note">Suena desde YouTube, en el canal de la banda</p>
-  </div>`;
-}
-
-// Carga la API de YouTube una sola vez
-let apiP;
-const ytApi = () => apiP || (apiP = new Promise((ok, ko) => {
-  if (window.YT?.Player) return ok(window.YT);
-  const prev = window.onYouTubeIframeAPIReady;
-  window.onYouTubeIframeAPIReady = () => { prev && prev(); ok(window.YT); };
-  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
-  s.onerror = () => { apiP = null; ko(new Error('yt')); };
-  document.head.appendChild(s);
-}));
-
-function wireCasete(root, m){
-  const el = root.querySelector('[data-cas]'); if (!el || !m) return () => {};
-  const $c = s => el.querySelector(s);
-  const btn = $c('[data-cas-play]'), track = $c('[data-cas-track]'), fill = $c('[data-cas-fill]'), knob = $c('[data-cas-knob]');
-  const cur = $c('[data-cas-cur]'), status = $c('[data-cas-status]'), ta = $c('#cas-ta'), tb = $c('#cas-tb');
-  if (prefs.motionOff) el.classList.add('no-motion');
-  let player = null, tick = 0, triedAlt = false, loading = false, drag = null, want = false;
-
-  const dur = () => (player?.getDuration && player.getDuration()) || 0;
-  const show = p => {
-    p = Math.min(1, Math.max(0, p));
-    fill.style.transform = `scaleX(${p})`; knob.style.left = `${p * 100}%`;
-    ta.setAttribute('r', pack(p).toFixed(2)); tb.setAttribute('r', pack(1 - p).toFixed(2));
-  };
-  const paint = () => {
-    if (!player?.getCurrentTime || drag) return;
-    const d = dur(), t = player.getCurrentTime() || 0;
-    show(d ? t / d : 0);
-    cur.textContent = mmss(t);
-    track.setAttribute('aria-valuemax', Math.floor(d)); track.setAttribute('aria-valuenow', Math.floor(t));
-    track.setAttribute('aria-valuetext', `${mmss(t)} de ${mmss(d)}`);
-  };
-  const setPlaying = on => {
-    el.classList.toggle('is-playing', on);
-    el.classList.toggle('is-live', on);
-    el.classList.toggle('is-video', on);
-    btn.setAttribute('aria-label', `${on ? 'Pausar' : 'Escuchar'} ${m.t}`);
-    clearInterval(tick); if (on) tick = setInterval(paint, 250);
-    paint();
-  };
-  const say = t => { status.textContent = t; el.classList.toggle('has-status', !!t); };
-  const fail = () => { loading = false; el.classList.remove('is-loading', 'is-video'); say('No se pudo cargar la marcha. Prueba más tarde.'); };
-
-  const start = async () => {
-    loading = true; want = true; say('');
-    el.classList.add('is-loading', 'is-video', 'has-started');
-    el.classList.toggle('is-still', !!m.fy);   // foto fija: centrada; vídeo de verdad: a toda la pantalla
-    track.tabIndex = 0;
-    let YT; try { YT = await ytApi(); } catch (err) { return fail(); }
-    player = new YT.Player($c('[data-cas-frame]'), {
-      host: 'https://www.youtube-nocookie.com', videoId: m.yt, width: '100%', height: '100%',
-      playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1 },
-      events: {
-        onReady: e => { e.target.playVideo(); setTimeout(() => { if (loading) { el.classList.remove('is-loading'); el.classList.add('is-live'); say('Toca el vídeo para empezar'); } }, 2500); },
-        onStateChange: e => {
-          const S = YT.PlayerState;
-          if (e.data === S.PLAYING) { loading = false; say(''); el.classList.remove('is-loading'); if (!want) { e.target.pauseVideo(); return; } setPlaying(true); }
-          else if (e.data === S.PAUSED || e.data === S.ENDED) { want = false; setPlaying(false); }
-          if (e.data === S.ENDED) show(1);
-        },
-        // Vídeo borrado o que no deja insertarse: el de reserva
-        onError: e => { if (!triedAlt && m.alt) { triedAlt = true; el.classList.toggle('is-still', !!m.fa); e.target.loadVideoById(m.alt); } else fail(); }
-      }
-    });
-  };
-
-  const toggle = () => {
-    if (!player) { if (!loading) start(); return; }
-    if (!player.getPlayerState) return;
-    // Lo que pidió el usuario por última vez manda, aunque YouTube siga cargando tras un salto
-    want = !want;
-    if (want) { player.playVideo(); setPlaying(true); } else { player.pauseVideo(); setPlaying(false); }
-  };
-  btn.addEventListener('click', toggle);
-  // Accesos a las apps: en el móvil se abre la app (iOS: las dos por su esquema; Android:
-  // Spotify por su esquema y Apple Music por su enlace, que Android pasa a la app)
-  el.querySelectorAll('[data-cas-app]').forEach(a => a.addEventListener('click', e => {
-    const am = a.dataset.casApp === 'am';
-    if (IOS || (ANDROID && !am)) { e.preventDefault(); openApp(am ? amApp(m) : spApp(m), a.href); }
-    else if (ANDROID) { e.preventDefault(); location.href = a.href; }
-  }));
-  // Tocar el casete (fuera de los mandos) también lo pone en marcha o lo para
-  $c('[data-cas-tape]').addEventListener('click', e => { if (!e.target.closest('.cas-ctrl')) toggle(); });
-
-  // Línea de tiempo: tocar o arrastrar para ir a otro punto de la marcha
-  const frac = e => { const r = track.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
-  track.addEventListener('pointerdown', e => {
-    if (!dur()) return;
-    drag = frac(e); track.setPointerCapture(e.pointerId); el.classList.add('is-seeking');
-    show(drag); cur.textContent = mmss(Math.min(1, Math.max(0, drag)) * dur());
-  });
-  track.addEventListener('pointermove', e => {
-    if (drag === null) return;
-    drag = frac(e); show(drag); cur.textContent = mmss(Math.min(1, Math.max(0, drag)) * dur());
-  });
-  const drop = () => {
-    if (drag === null) return;
-    const p = Math.min(1, Math.max(0, drag)); drag = null; el.classList.remove('is-seeking');
-    player.seekTo(p * dur(), true); paint();
-  };
-  track.addEventListener('pointerup', drop); track.addEventListener('pointercancel', drop);
-  track.addEventListener('keydown', e => {
-    const d = dur(); if (!d) return;
-    const t = player.getCurrentTime() || 0;
-    const to = { ArrowRight: t + 5, ArrowUp: t + 5, ArrowLeft: t - 5, ArrowDown: t - 5, Home: 0, End: d - 1 }[e.key];
-    if (to === undefined) return;
-    e.preventDefault(); player.seekTo(Math.min(d, Math.max(0, to)), true); setTimeout(paint, 60);
-  });
-
-  return () => { clearInterval(tick); try { player?.destroy(); } catch (err) {} };
-}
-
-Object.assign(__exports, { marchaHoy, casete, wireCasete });
-});
-__def("js/screens/hoy.js", function(__exports){
-/* =====================================================================
-   Hoy: portada tranquila, entre lo profesional y lo cofrade.
-   Cuenta atrás, lo próximo, agenda breve, ensayos y noticias.
-   ===================================================================== */
-const { icon, esc, $, $$, img, cld, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, nextSS, addDays, JF, titleCase, fmtShort, fmtLong, fmtNewsDate, plural, timeOf, evDates, nextEvent, eventsOn, typeOf, typeName, hermById, hermsFor, salida, procDateFor, richText, share, HERMS, SS_DAYS, easter } = __req("js/util.js");
-const { screen, register, navigate } = __req("js/router.js");
-const { prefs } = __req("js/settings.js");
-const { toast } = __req("js/ui.js");
-const { HERM_UNIQUE } = __req("js/util.js");
-const { expandCard } = __req("js/expand.js");
-const { eventView } = __req("js/screens/evento.js");
-const { openEvent } = __req("js/screens/evento.js");
-const { bandItems, curvedBand } = __req("js/mapa.js");
-const { section, cell, profileBtn } = __req("js/screens/common.js");
-const { nextCitas } = __req("js/screens/ensayos.js");
-const { casete, wireCasete, marchaHoy } = __req("js/screens/casete.js");
-
-const now = () => new Date();
-/* Ilustraciones de las tarjetas sin foto */
-const CANDLE = `<svg class="ill ill-candle" viewBox="0 0 120 220" aria-hidden="true">
-  <defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFD98A" stop-opacity=".55"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>
-  <linearGradient id="wax" x1="0" x2="1"><stop offset="0" stop-color="#E9DFC9"/><stop offset=".55" stop-color="#FBF6EA"/><stop offset="1" stop-color="#CFC2A6"/></linearGradient></defs>
-  <circle cx="60" cy="40" r="44" fill="url(#glow)"/>
-  <path class="flame" d="M60 14c8 12 12 20 12 28a12 12 0 0 1-24 0c0-8 4-16 12-28z" fill="#FFC95A"/><path d="M60 30c4 6 6 10 6 14a6 6 0 0 1-12 0c0-4 2-8 6-14z" fill="#FFF3CF"/>
-  <path d="M60 56v8" stroke="#3a2a14" stroke-width="2"/>
-  <path d="M42 64h36v118H42z" fill="url(#wax)"/><path d="M42 64c4 0 4 10 8 10s3-10 8-10 4 16 8 16 4-16 12-16" fill="#FBF6EA"/>
-  <path d="M30 182h60l-6 10H36z" fill="#C9A227"/><path d="M24 192h72v8H24z" fill="#A9861A"/><path d="M48 200h24l6 14H42z" fill="#C9A227"/></svg>`;
-const ENSAYOS_PHOTO = 'img/ensayos.webp';   // costaleros bajo el paso (la que eligió el usuario) · foto: JM Cornejo
-const PASION_PHOTO = 'img/pasion-nazareno.jpg';   // Nazareno por la calle, foto elegida por el usuario
-const dateOverline = () => { const d = now(); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`.toUpperCase(); };
-
-/* ---------- Tarjeta base ---------- */
-const card = ({ id, overline, title, sub = '', photo = '', pos = '', tone = '', size = '', extra = '' }) => `
-  <button type="button" class="tcard ${tone} ${size}" data-card="${id}" aria-label="${esc(title)}">
-    ${photo ? `<span class="tcard-media ph">${img(photo, 900, { ws:[480, 800, 1200], sizes:'(min-width:700px) 600px, 92vw', pos })}</span>` : ''}
-    <span class="tcard-text"><span class="tcard-over">${overline}</span><span class="tcard-title">${title}</span></span>
-    ${extra}${sub ? `<span class="tcard-sub">${sub}</span>` : ''}
-  </button>`;
-/* Cabecera de la tarjeta expandida (la misma imagen, a pantalla completa) */
-const xhero = ({ overline, title, photo = '', pos = '', tone = '', ill = '' }) => `
-  <header class="xcard-hero ${tone}">${ill}${photo ? `<span class="xcard-media ph">${img(photo, 1400, { ws:[640, 1000, 1400], sizes:'100vw', pos, eager:true })}</span>` : ''}
-    <span class="tcard-text"><span class="tcard-over">${overline}</span><span class="tcard-title">${title}</span></span></header>`;
-
-/* ---------- Cuenta atrás al Domingo de Pasión (o «Hoy en la calle») ---------- */
-function countdown(){
-  const { y, pascua } = nextSS(), meta = addDays(pascua, -14); meta.setHours(0, 0, 0, 0);
-  const n = now(), pasion = addDays(pascua, -14);
-  if (n >= addDays(pasion, 0) && n <= addDays(pascua, 1)) return { live:true, y };
-  const ms = Math.max(0, meta - n), d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4), ss = Math.floor(ms % 6e4 / 1e3);
-  return { live:false, y, d, hh, mm, ss, meta };
-}
-function countdownCard(){
-  const c = countdown();
-  if (c.live) {
-    const today = SS_DAYS.filter(e => e.date === TODAY);
-    return card({ id:'calle', tone:'dark h-count', overline:'HOY EN LA CALLE', title: today.length ? esc(today[0].title) : `Semana Santa ${c.y}`, photo:'img/dolores.webp', pos:'50% 25%',
-      extra:`<span class="tcard-foot">${today.length ? plural(hermsFor(today[0]).length, 'hermandad', 'hermandades') + ' en la calle' : 'Consulta la agenda de cada jornada'}</span>` });
-  }
-  const ceniza = addDays(easter(c.y), -46);
-  return `<button type="button" class="tcard dark h-count hc3" data-card="cuenta" aria-label="Cuenta atrás al Domingo de Pasión: faltan ${c.d} días">
-    <span class="tcard-media ph">${img(PASION_PHOTO, 900, { ws:[480, 800, 1200], sizes:'(min-width:700px) 600px, 92vw', pos:'50% 34%' })}</span>
-    <span class="hc-head"><span class="hc-over">Cuenta atrás</span><span class="hc-title">Domingo de Pasión</span></span>
-    <span class="hc-foot">
-      <span class="hc-big"><b class="tnum" data-cd="d">${c.d}</b><i>${c.d === 1 ? 'día' : 'días'}</i></span>
-      <span class="hc-line">${c.meta.getDate()} de ${MONTHS[c.meta.getMonth()]} de ${c.y}<small>Miércoles de Ceniza, ${ceniza.getDate()} de ${MONTHS[ceniza.getMonth()]}</small></span>
-    </span>
-  </button>`;
-}
-function countdownBody(){
-  const rows = HERMANDADES_DATA.map(j => { const f = JF[j.jornada]; return f ? cell({ title:titleCase(j.jornada), value:esc(fmtShort(f.iso)), go:'/hermandades' }) : ''; });
-  return `<p class="x-lead">La cuenta atrás hacia el Domingo de Pasión, que abre nuestra Semana Santa. Estas son las jornadas de la próxima Semana Santa:</p>${section(rows, { foot:'Fechas calculadas a partir de la Pascua. Horarios de 2026, orientativos para 2027.' })}`;
-}
-
-/* ---------- Urda ---------- */
-const urdaBody = () => `
-  <p class="x-lead selectable">El pasado 28 de octubre, el choque entre un AVE de Renfe y un tren de Iryo en la línea de alta velocidad Madrid-Andalucía, a la altura de Urda (Toledo), dejó decenas de fallecidos y numerosos heridos. Desde SS Ciudad Real nos unimos al dolor de las familias y rezamos por todos ellos.</p>
-  <section class="prayer selectable" aria-labelledby="pr-t"><h2 id="pr-t" class="overline">Oración</h2>
-    <p>Señor Jesucristo, que en la Cruz conociste el dolor y la muerte, acoge en tu misericordia a quienes han perdido la vida en el accidente de Urda.</p>
-    <p>Dales el descanso eterno y haz brillar para ellos la luz que no se apaga. Sostén a los heridos, da fortaleza a sus familias y consuela a todos los que hoy lloran.</p>
-    <p>Bendice las manos de los sanitarios, los equipos de emergencia y los voluntarios que socorren a los afectados.</p>
-    <p>Madre de los Dolores, tú que estuviste al pie de la Cruz, acompaña a cada familia en esta hora de dolor.</p>
-    <p class="amen">Amén.</p></section>
-  ${section([cell({ icon:['call','green'], title:'Renfe', value:'<span class="tnum">900 10 10 20</span>', href:'tel:+34900101020', chev:false }), cell({ icon:['call','green'], title:'Iryo', value:'<span class="tnum">900 001 403</span>', href:'tel:+34900001403', chev:false })], { head:'Atención a familiares' })}
-  ${DONAR.map(([prov, list], i) => section(list.map(([c, hh, dir, hor, tels]) => `<div class="cell text-cell"><p class="t-headline">${esc(c)}</p><p class="t-subhead c2">${esc(hh)}${dir ? ' · ' + esc(dir) : ''}</p><p class="t-footnote c2">${esc(hor)}</p><p class="tel-row">${tels.map(t => /^\d/.test(t) ? `<a class="btn btn-tinted btn-sm" href="tel:+34${t.replace(/\s/g, '')}">${icon('call', 16)}<span class="tnum">${t}</span></a>` : `<span class="t-footnote c2">${esc(t)}</span>`).join('')}</p></div>`), { head: i === 0 ? `Dónde donar sangre · ${prov}` : prov, foot: i === DONAR.length - 1 ? 'Requisitos: entre 18 y 65 años, más de 50 kg y buen estado de salud. Ante la situación, los horarios pueden ampliarse: llama antes de acudir.' : '' })).join('')}
-  <div class="x-actions"><button type="button" class="btn btn-gray btn-wide" data-share="urda">${icon('share', 20)} Compartir</button></div>`;
-
-/* ---------- Piezas de la portada ----------
-   Una portada tranquila: una foto grande por sección como mucho, listas limpias
-   y un adorno cofrade (filete dorado con cruz) para separar. */
-const LO_PROXIMO_PHOTO = {};   // foto distinta para la portada (por id de acto); si no, la del acto
-const NEWS_FIRST = 8;                                                                        // noticia destacada: el certamen
-const day0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-const daysTo = iso => Math.round((parseISO(iso) - day0()) / 864e5);
-const inDays = iso => { const n = daysTo(iso); return n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`; };
-const mon3 = iso => MONTHS[parseISO(iso).getMonth()].slice(0, 3);
-const evPhoto = e => LO_PROXIMO_PHOTO[e.id] || e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
-const daysTxt = (e, d) => { const all = evDates(e), ds = all.filter(x => x >= d), m = MONTHS[parseISO(d).getMonth()];
-  // Actos de varios días: el día de hoy dice si es el primero o el último
-  if (d === TODAY && all.length > 1) return `${d === all[0] ? 'Primer día' : d === all[all.length - 1] ? 'Último día' : 'Hoy'} · ${all.map(x => parseISO(x).getDate()).join(', ').replace(/, (\d+)$/, ' y $1')} de ${m}`;
-  return ds.length > 1 ? `${ds.map(x => parseISO(x).getDate()).join(', ').replace(/, (\d+)$/, ' y $1')} de ${m}` : `${cap(WEEKDAYS[parseISO(d).getDay()])}, ${parseISO(d).getDate()} de ${m}`; };
-const shead = (over, title, link = '') => `<header class="h-sec-head"><div><p class="h-over">${over}</p><h2 class="h-title">${title}</h2></div>${link}</header>`;
-
-/* Lo próximo: un acto, a lo grande */
-function featuredEvent(e, d){
-  return `<button type="button" class="h-feature" data-card="ev-${e.id}-${d}" aria-label="${esc(e.title)}">
-    <span class="h-feature-media ph">${img(evPhoto(e), 1000, { ws:[640, 1000], sizes:'(min-width:1000px) 50vw, 92vw', pos: LO_PROXIMO_PHOTO[e.id] ? '50% 28%' : (e.imagePos || '50% 25%') })}</span>
-    <span class="h-feature-text"><span class="h-feature-over">${esc(typeName(e.type, e))}${e.hermandad ? ` · ${esc(String(e.hermandad).replace(/^(Real |Muy |Ilustre |Antigua |Venerable |Pontificia )*(Hermandad|Cofradía)( y Cofradía)?( de)? /, '').replace(/,.*$/, ''))}` : ''}</span><span class="h-feature-title">${esc(e.title)}</span>
-      <span class="h-feature-meta">${esc(daysTxt(e, d))}${timeOf(e) ? ` · ${timeOf(e)} h` : ''}${e.location ? `<br>${esc(e.location)}` : ''}</span></span></button>`;
-}
-/* Próximos días: agenda con foto, en orden de fecha (festividades incluidas) */
-const rowPic = e => e.thumb || evPhoto(e);
-const dayRows = list => `<ol class="h-agenda">${list.map(({ e, d }) => { const t = typeOf(e.type), pic = rowPic(e), dd = d ? parseISO(d) : null, n = d ? daysTo(d) : null;
-  const when = !d ? `${MONTHS[parseISO(e.date).getMonth()]} · por confirmar` : `${cap(WEEKDAYS[dd.getDay()])} ${dd.getDate()} ${mon3(d)}`;
-  const sub = [timeOf(e) ? timeOf(e) + ' h' : (e.timeTxt && d ? e.timeTxt : ''), e.location].filter(Boolean).join(' · ');
-  return `<li><button type="button" class="h-arow${e.quiet ? ' is-fest' : ''}" data-ev="${e.id}|${d || e.date}" style="--c:${t.color}">
-  <span class="h-apic ph">${pic ? img(pic, 200, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 24)}</span>
-  <span class="h-row-main"><span class="h-awhen"><b>${when}</b></span>
-    <span class="h-row-title">${esc(e.title)}</span>
-    <span class="h-row-sub"><em>${esc(t.one)}</em>${sub ? ` · ${esc(sub)}` : ''}</span></span>
-  ${icon('chevR', 16, 'h-chev')}</button></li>`; }).join('')}</ol>`;
-/* Ensayos: tarjeta horizontal */
-function ensayosRow(){
-  const c = nextCitas(1)[0];
-  return `<button type="button" class="h-ens" data-card="ensayos">
-    <span class="h-ens-media ph">${img(ENSAYOS_PHOTO, 500, { pos:'50% 40%' })}</span>
-    <span class="h-ens-text"><span class="h-over">Costaleros · Cuaresma</span><span class="h-ens-title">Ensayos e igualás</span>
-      ${c ? `<span class="h-ens-next">Próxima: <b>${esc(c.title)}</b><br>${esc(c.p.paso)} · ${parseISO(c.iso).getDate()} de ${MONTHS[parseISO(c.iso).getMonth()]}</span>` : ''}</span>
-    ${icon('chevR', 18, 'h-chev')}</button>`;
-}
-/* Noticias: tres titulares */
-const newsRows = list => `<div class="h-list">${list.map(n => `<button type="button" class="h-news" data-news="${n.id}">
-  <span class="h-news-pic ph">${img(n.coverImage, 300, { pos:n.coverPos || '' })}</span>
-  <span class="h-row-main"><span class="h-row-date">${esc(fmtNewsDate(n.date))}</span><span class="h-news-title">${esc(n.title)}</span></span></button>`).join('')}</div>`;
-
-/* ---------- Pantalla ---------- */
-register('/hoy', 'hoy', () => {
-  const bodies = {};
-  bodies.urda = { overline:'EN MEMORIA', title:'Por las víctimas de Urda', tone:'mourning', body:urdaBody };
-  bodies.cuenta = { overline:'CUENTA ATRÁS', title:`Domingo de Pasión ${countdown().y}`, photo:PASION_PHOTO, pos:'50% 38%', tone:'dark', body:countdownBody };
-  const seen = new Set(), upcoming = nextEvent().filter(x => x.d >= TODAY && !x.e.quiet && !(x.e.doneAt && Date.now() >= Date.parse(x.e.doneAt) && evDates(x.e).every(d => d <= TODAY)) && !seen.has(x.e.id) && seen.add(x.e.id));
-  // Lo próximo: el primer acto con foto. Si hoy hay varios, los dos más destacados (el acto
-  // señalado y un besamanos van antes que un culto que ya lleva días).
-  const rank = x => x.e.feature ? 0 : x.e.type === 'besamanos' ? 1 : 2;
-  const today = upcoming.filter(x => x.d === TODAY && evPhoto(x.e)).sort((a, b) => rank(a) - rank(b)).slice(0, 2);
-  const bigs = today.length ? today : upcoming.filter(x => evPhoto(x.e)).slice(0, 1), big = bigs[0];
-  // Agenda breve: los cuatro siguientes en orden (festividades incluidas), sin repetir lo próximo
-  const seen2 = new Set();
-  const rest = nextEvent().filter(x => x.d >= TODAY && !(x.e.doneAt && Date.now() >= Date.parse(x.e.doneAt) && evDates(x.e).every(d => d <= TODAY)) && !bigs.some(b => b.e.id === x.e.id) && !seen2.has(x.e.id) && seen2.add(x.e.id)).slice(0, 4);
-  bigs.forEach(b => { bodies[`ev-${b.e.id}-${b.d}`] = { overline: b.d === TODAY ? 'HOY' : 'LO PRÓXIMO', title:esc(b.e.title), photo:evPhoto(b.e), pos: LO_PROXIMO_PHOTO[b.e.id] ? '50% 28%' : (b.e.imagePos || ''), tone:'dark', event:{ id:b.e.id, d:b.d } }; });
-  const news = [NOTICIAS.find(n => n.id === NEWS_FIRST), ...NOTICIAS.filter(n => n.id !== NEWS_FIRST)].filter(Boolean).slice(0, 3);
-  const my = prefs.hermandad && hermById(prefs.hermandad), pd = my && procDateFor(my);
-  const memorial = now() < new Date(2026, 10, 3) ? `<button type="button" class="h-memorial" data-card="urda">${icon('lazo', 22)}<span><b>En memoria de las víctimas de Urda</b><small>Oración, teléfonos de ayuda y dónde donar sangre</small></span>${icon('chevR', 16, 'h-chev')}</button>` : '';
-
-  // Aviso de álbum nuevo en la Fototeca (se quita solo al pasar la fecha)
-  const NEW_ALBUM = { id:'2026-11-05-soledad-triduo', hasta:new Date(2026, 10, 23), foto:'img/fototeca/2026-11-05-soledad-triduo/02.webp', title:'Triduo a la Soledad', sub:'12 fotografías de SS Ciudad Real' };
-  const newAlbum = now() < NEW_ALBUM.hasta ? `<section class="h-sec h-a-album"><button type="button" class="h-ens" data-card="album"><span class="h-ens-media ph">${img(NEW_ALBUM.foto, 500, { pos:'50% 22%' })}</span><span class="h-ens-text"><span class="h-over">Nuevo en la Fototeca</span><span class="h-ens-title">${esc(NEW_ALBUM.title)}</span><span class="h-ens-next">${esc(NEW_ALBUM.sub)}</span></span>${icon('chevR', 18, 'h-chev')}</button></section>` : '';
-
-  // Oración del día en las festividades (solo el día que toca; se repite cada año)
-  const ORACIONES = {
-    '12-08': ['Inmaculada Concepción', ['Bendita sea tu pureza y eternamente lo sea, pues todo un Dios se recrea en tan graciosa belleza.', 'A ti, celestial Princesa, Virgen sagrada María, yo te ofrezco en este día alma, vida y corazón. Mírame con compasión, no me dejes, Madre mía.']],
-    '12-25': ['Natividad del Señor', ['Hoy nos ha nacido un Salvador: el Mesías, el Señor.', 'Niño Dios, que te hiciste uno de nosotros, llena el mundo de tu paz y nuestras familias de tu alegría.', 'Que esta Navidad te reconozcamos en el que sufre, en el que está solo y en el que más nos necesita.']],
-    '01-06': ['Epifanía del Señor', ['Señor, que guiaste a los Magos de Oriente con la luz de una estrella, guíanos también a nosotros hasta ti.', 'Como ellos, queremos ofrecerte lo mejor que tenemos: nuestra fe, nuestro trabajo y nuestro amor.', 'Que nunca dejemos de buscarte y que, al encontrarte, sepamos volver a casa por otro camino, el tuyo.']]
-  };
-  const ora = ORACIONES[TODAY.slice(5)];
-  const prayer = ora ? `<section class="h-sec h-a-prayer"><div class="prayer selectable"><p class="overline">Oración · ${ora[0]}</p>${ora[1].map(p => `<p>${p}</p>`).join('')}<p class="amen">Amén.</p></div></section>` : '';
-
-  // Foto de portada según el día (la de siempre es la Soledad; los días señalados cambia sola).
-  // Cada foto va en img/ como NOMBRE.jpg (1200 px) y NOMBRE-640.jpg; «listo:false» hasta tenerla.
-  const PORTADAS = [
-    { desde:'2026-11-22', hasta:'2026-11-22', f:'img/portada-cristo-rey', alt:'Nazareno con la cruz al hombro, corona de espinas y potencias, ante un cuadro', pos:'44% 38%', listo:true, cap:'Solemnidad de Cristo Rey' },
-    { desde:'2026-11-27', hasta:'2026-11-27', f:'img/portada-milagrosa', alt:'Virgen de la Medalla Milagrosa en un retablo cerámico', pos:'50% 22%', listo:true, cap:'Virgen de la Medalla Milagrosa' },
-    { desde:'2026-12-01', hasta:'2026-12-31', f:'img/portada-diciembre', alt:'Nuestra Señora de la Esperanza, con su ráfaga de estrellas, tocado de encaje y el rosario entre las manos', pos:'50% 30%', listo:true, cap:'Nuestra Señora de la Esperanza' }
-  ];
-  const por = PORTADAS.find(p => p.listo && TODAY >= p.desde && TODAY <= p.hasta) || { f:'img/portada', alt:'Dolorosa bajo palio, con corona y ráfaga, entre la candelería', cap:'Nuestra Señora de la Soledad' };
-
-  // Próximo acto, para la píldora de la portada (lo primero que viene, festividades incluidas)
-  const nx = nextEvent().find(x => x.d >= TODAY);
-  // Navidad (1 dic – 6 ene): una línea de tiempo litúrgico y cuántos días faltan
-  const md = TODAY.slice(5), navY = md <= '01-06' ? +TODAY.slice(0, 4) - 1 : +TODAY.slice(0, 4);
-  const xmas = md >= '12-01' || md <= '01-06';
-  const inma = md === '12-08' || md === '12-09';
-  const toXmas = Math.round((parseISO(navY + '-12-25') - parseISO(TODAY)) / 864e5);
-  const season = !xmas ? '' : toXmas > 0 ? 'Tiempo de Adviento' : 'Feliz Navidad';
-  // Fondo vivo de la portada: luces que se mueven despacio, con el color del tiempo litúrgico
-  const pas = easter(+TODAY.slice(0, 4)), ceni = toISO(addDays(pas, -46)), ramos = toISO(addDays(pas, -7)), pasc = toISO(pas), pente = toISO(addDays(pas, 49));
-  const amb = inma ? 'inmaculada' : xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < ramos ? 'cuaresma' : TODAY >= ramos && TODAY < pasc ? 'pasion' : TODAY >= pasc && TODAY <= pente ? 'pascua' : 'ordinario';
-  // Novedad: la sección Cambios (Fototeca), mientras dura la Navidad. Abanico de arcos con las imágenes ya publicadas
-  const camL = typeof CAMBIOS !== 'undefined' ? CAMBIOS.filter(c => c.tiempo === 'adviento-2026') : [];
-  const camF = camL.slice(0, 5), camMid = (camF.length - 1) / 2;
-  const nuevoCambios = xmas && camL.length ? `<button type="button" class="hh-new" data-go="/fototeca/cambios" aria-label="Novedad en la Fototeca: Cambios de Adviento, ${camL.length} imágenes">
-      <span class="hh-new-fan" aria-hidden="true" style="--n:${camF.length}">${camF.map((c, k) => `<span class="ph" style="--d:${Math.abs(k - camMid)};z-index:${10 - Math.round(Math.abs(k - camMid) * 2)}">${img(c.mosaico || c.fotos[0], 160, { pos:(c.mosaico && c.mosaicoPos) || c.encuadre || '50% 30%' })}</span>`).join('')}</span>
-      <span class="hh-new-tx"><small>Novedad</small><b>Cambios</b><span>Adviento · ${camL.length} ${camL.length === 1 ? 'imagen' : 'imágenes'}</span></span>
-      <span class="hh-new-go" aria-hidden="true">${icon('chevR', 16)}</span>
-    </button>` : '';
-  // Casete: la marcha del día (data/marchas.js)
-  const marcha = marchaHoy();
-  const content = `
-    ${inma ? inmaHero(toXmas) : `<header class="home-hero">
-      <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
-      <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
-      <div class="hh-text">
-        <div class="hh-top">
-          <p class="hh-over">${dateOverline()}</p>
-          <h1 class="hh-title">Semana Santa<span>de Ciudad Real</span></h1>
-          ${season ? `<p class="hh-season">${season}</p>` : ''}
-        </div>
-        <div class="hh-bot">
-        <p class="hh-quote">La idea no es grabar, es sentir.</p>
-        ${nx ? `<button type="button" class="hh-next" data-go="/agenda/${nx.d}/${nx.e.id}"><small>${nx.d === TODAY ? 'Hoy' : 'Próximo'}</small><b class="tnum">${parseISO(nx.d).getDate()} ${MONTHS[parseISO(nx.d).getMonth()].slice(0, 3)}</b><span>${esc(nx.e.title)}</span>${icon('chevR', 16)}</button>` : ''}
-        ${xmas && toXmas > 0 ? `<p class="hh-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
-        ${nuevoCambios}
-        </div>
-      </div>
-    </header>`}
-    ${inma ? inmaPrayer() : ''}
-    <div class="h-body amb-${amb}">
-    <div class="h-amb" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <div class="h-page">
-      ${memorial}
-      ${inma && nuevoCambios ? `<section class="h-sec h-a-inew">${nuevoCambios}</section>` : ''}
-      <div class="h-cols">
-        <div class="h-col">
-          <section class="h-sec h-a-count">${countdownCard()}</section>
-          ${big ? `<section class="h-sec h-a-next${bigs.length > 1 ? ' two' : ''}">${shead('Lo próximo', big.d === TODAY ? 'Hoy' : esc(inDays(big.d)))}${bigs.map(b => featuredEvent(b.e, b.d)).join('')}</section>` : ''}
-        </div>
-        <div class="h-col">
-          ${inma ? '' : prayer}
-          ${newAlbum}
-          ${rest.length ? `<section class="h-sec h-a-days">${shead('Agenda', 'Próximos días', '<button type="button" class="h-link" data-go="/agenda">Ver agenda</button>')}${dayRows(rest)}</section>` : ''}
-          <section class="h-sec h-a-ens">${ensayosRow()}</section>
-          ${my ? `<section class="h-sec h-a-mine"><button type="button" class="h-ens" data-card="mia"><span class="h-ens-media ph">${img(my.h.image, 500, { pos:'50% 22%' })}</span><span class="h-ens-text"><span class="h-over">Mi hermandad</span><span class="h-ens-title">${esc(my.name)}</span>${pd ? `<span class="h-ens-next">${esc(pd.title)} · ${fmtShort(pd.iso)}</span>` : ''}</span>${icon('chevR', 18, 'h-chev')}</button></section>` : ''}
-          ${news.length ? `<section class="h-sec h-a-news">${shead('Actualidad', 'Noticias', '<button type="button" class="h-link" data-go="/noticias">Ver todas</button>')}${newsRows(news)}</section>` : ''}
-        </div>
-      </div>
-      ${marcha ? `<section class="h-sec h-a-cas">${shead('Cada día, una marcha', 'La marcha de hoy')}${casete(marcha)}</section>` : ''}
-    </div>
-    <section class="today-band" aria-labelledby="jj-t">
-      <div class="tb-head"><div><p class="h-over">Hermandades</p><h2 class="h-title" id="jj-t">Jornada a jornada</h2></div><button type="button" class="h-link" data-go="/hermandades">Ver todas</button></div>
-      <div class="cband cband-today" role="group" aria-label="Fotos de las hermandades. Toca una para abrir su ficha"></div>
-    </section>
-    <p class="home-foot">Fiesta de Interés Turístico Nacional<br>Fotografías de hermandades: Laura Arroyo · Objetivo Cofrade</p>
-    </div>`;
-
-  const timers = [];
-  return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {
-    s.el.classList.add('has-stretch', 'home'); s.navbar.classList.remove('show-title');
-    const hero = $('.home-hero', s.el), nav = s.navbar;
-    s.scroller.addEventListener('scroll', () => {
-      const yy = s.scroller.scrollTop;
-      hero.querySelector('.in-stage, img').style.transform = yy < 0 ? `scale(${1 + -yy / 600})` : `translateY(${yy * 0.3}px)`;
-      // El logo (Ajustes) va arriba a la derecha y se va con la página al bajar; sin barra ni fundido
-      nav.style.transform = yy > 0 ? `translateY(${-yy}px)` : '';
-    }, { passive:true });
-    const inPr = $('.in-prayer', s.el);
-    if (inPr) {
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { inPr.classList.add('is-in'); io.disconnect(); } }, { root:s.scroller, threshold:.12 });
-        io.observe(inPr);
-      } else inPr.classList.add('is-in');
-    }
-    timers.stopCas = wireCasete(s.el, marcha);
-    const band = $('.cband-today', s.el);
-    curvedBand(band, bandItems('all'), { speed:3.6, tileHeight:72, curve:70, fade:10 });
-    band.addEventListener('click', e => { const t = e.target.closest('[data-herm-band]'); if (!t) return; const [j, i] = t.dataset.hermBand.split('|'); const x = HERMS.find(z => z.j === j && z.i === +i); if (x) navigate(`/hermandades/${x.id}`); });
-
-    // Sin fundido al bajar: las secciones están siempre visibles
-
-    s.el.addEventListener('click', e => {
-      const r = e.target.closest('[data-ev]'); if (r) { const [id, d] = r.dataset.ev.split('|'); openEvent(+id, d); return; }
-      const nw = e.target.closest('[data-news]'); if (nw) { navigate(`/noticias/${nw.dataset.news}`); return; }
-      const c = e.target.closest('[data-card]'); if (!c) return;
-      const id = c.dataset.card;
-      if (id === 'mia') { navigate(`/hermandades/${prefs.hermandad}`); return; }
-      if (id === 'calle') { navigate('/hermandades'); return; }
-      if (id === 'ensayos') { navigate('/ensayos'); return; }
-      if (id === 'album') { navigate(`/fototeca/album/${NEW_ALBUM.id}`); return; }
-      const b = bodies[id]; if (!b) return;
-      const hero2 = xhero(b);
-      if (b.event) { const v = eventView(b.event.id, b.event.d, { hero:false }); expandCard(c, { hero:hero2, body: v.html, label:b.title, wire: el => v.wire(el) }); return; }
-      expandCard(c, { hero:hero2, body: b.body(), label:b.title, wire: el => el.addEventListener('click', ev => { if (ev.target.closest('[data-share=urda]')) share('Oración por las víctimas de Urda y dónde donar sangre', `${location.origin}/hoy`, toast); }) });
-    });
-    // Cuenta atrás al segundo
-    timers.push(setInterval(() => {
-      const c = countdown(); if (c.live) return;
-      const set = (k, v) => { const el = $(`[data-cd="${k}"]`, s.el); if (el && el.textContent != v) el.textContent = v; };
-      set('d', c.d); set('h', pad(c.hh)); set('m', pad(c.mm)); set('s', pad(c.ss));
-    }, 1000));
-  }, onDestroy: () => { timers.forEach(clearInterval); timers.stopCas && timers.stopCas(); } });
-});
-
-
-/* ---------- 8 y 9 de diciembre · Inmaculada Concepción ----------
-   Esos dos días toda la web toma un fondo vivo de azules claros, rosas y blancos (html.dia-inma), no nieva y la
-   portada de Hoy es el cuadro de Murillo: el cielo de fondo y la Virgen, recortada, que entra subiendo rápido y
-   frenando hasta su sitio exacto en el cuadro; el título va entre el cielo y la Virgen. Debajo, la continuación
-   del cielo con la oración. El 10 todo vuelve solo a lo normal. */
-const IN_DAY = ['12-08', '12-09'].includes(TODAY.slice(5));
-if (IN_DAY) document.documentElement.classList.add('dia-inma');
-const IN_STAR = 'M0-10L2.35-3.24L9.51-3.09L3.8 1.24L5.88 8.09L0 4L-5.88 8.09L-3.8 1.24L-9.51-3.09L-2.35-3.24Z';
-function inmaHero(toXmas){
-  return `<header class="home-hero is-inma">
-      <div class="in-art">
-      <span class="in-fill" aria-hidden="true"></span>
-      <div class="in-stage">
-        <img class="in-cielo" src="img/inmaculada/cielo.png" alt="" width="1045" height="1505" decoding="async" fetchpriority="high">
-        <h1 class="in-title" aria-label="Inmaculada Concepción"><span>Inmaculada</span></h1>
-        <img class="in-virgen" src="img/inmaculada/virgen.webp" alt="La Inmaculada Concepción, de Bartolomé Esteban Murillo" width="989" height="1591" decoding="async" fetchpriority="high">
-            <p class="in-title2" aria-hidden="true">Concepción</p>
-      </div>
-      </div>
-      <div class="in-bot">
-        <p class="in-over">${dateOverline()} · Solemnidad</p>
-        <p class="in-lat">Tota pulchra es, Maria</p>
-        <p class="in-es">Toda hermosa eres, María, y no hay en ti mancha alguna</p>
-        ${toXmas > 0 ? `<p class="in-xmas"><b class="tnum">${toXmas}</b> ${toXmas === 1 ? 'día' : 'días'} para Navidad</p>` : ''}
-      </div>
-    </header>`;
-}
-function inmaPrayer(){
-  // Corona de doce estrellas (Ap 12,1) en arco sobre la oración
-  const crown = Array.from({ length:12 }, (_, k) => {
-    const a = (-162 + k * (144 / 11)) * Math.PI / 180, r = 112;
-    return `<path style="--k:${k}" transform="translate(${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}) scale(.62)" d="${IN_STAR}"/>`;
-  }).join('');
-  const sep = `<span class="in-pr-sep rv" aria-hidden="true"><i></i><b></b><i></i></span>`;
-  const st = [['y eternamente lo sea,', 'pues todo un Dios se recrea', 'en tan graciosa belleza.'],
-              ['A ti, celestial Princesa,', 'Virgen sagrada María,', 'yo te ofrezco en este día', 'alma, vida y corazón.'],
-              ['Mírame con compasión,', 'no me dejes, Madre mía.']];
-  let n = 2;
-  return `<section class="in-pr" aria-labelledby="in-pr-t">
-      <div class="in-pr-bg" aria-hidden="true"><span class="in-pr-blur"></span><span class="in-pr-col"><i></i><i></i><i></i></span><span class="in-pr-vig"></span></div>
-      <div class="in-prayer selectable">
-        <p class="in-pr-over rv" style="--i:0">Oración a la Inmaculada</p>
-        <h2 class="in-pr-title rv" id="in-pr-t" style="--i:1">Bendita sea tu pureza</h2>
-        ${st.map((v, k) => `${k ? sep.replace('rv"', `rv" style="--i:${n++}"`) : ''}<p class="in-pr-st">${v.map(l => `<span class="rv" style="--i:${n++}">${l}</span>`).join('')}</p>`).join('')}
-        <p class="in-pr-amen rv" style="--i:${n++}">Amén.</p>
-      </div>
-    </section>`;
-}
-
-
-});
-__def("js/screens/agenda.js", function(__exports){
-/* =====================================================================
-   Agenda (como Calendario de Apple): Año → Mes (con la lista del día) → Día
-   Pellizcar para alejar, deslizar para cambiar de mes.
-   ===================================================================== */
-const { swap } = __req("js/motion.js");
-const { icon, esc, $, $$, MONTHS, WEEKDAYS, pad, toISO, parseISO, cap, TODAY, typeOf, typeName, TYPE_ORDER, eventsOn, ALL_DATES, evTypesOn, timeOf, fmtLong, fmtDay, plural, hermsFor, evDates, img, nextSS } = __req("js/util.js");
-const { screen, register, navigate, topScreen, back } = __req("js/router.js");
-const { prefs } = __req("js/settings.js");
-const { openSheet, toast, longPress } = __req("js/ui.js");
-const { switchCell, section, searchBar, wireSearch, norm, profileBtn } = __req("js/screens/common.js");
-const { openEvent, tdot } = __req("js/screens/evento.js");
-const { ensIcon } = __req("js/screens/ensayos.js");
-const { downloadICS, share, evById } = __req("js/util.js");
-
-/* Filtros (se recuerdan mientras la app está abierta) */
-const F = { active: new Set(TYPE_ORDER), mine:false };
-const filtered = () => F.active.size < TYPE_ORDER.length;
-const evs = iso => eventsOn(iso, F.active);
-const WD = ['L','M','X','J','V','S','D'];
-const firstEventMonth = () => { const n = ALL_DATES.find(d => d >= TODAY) || TODAY; return n.slice(0, 7); };
-
-/* ---------- Año: los 12 meses en miniatura ---------- */
-function miniMonth(y, m){
-  const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
-  let cells = '';
-  for (let i = 0; i < off; i++) cells += '<span></span>';
-  for (let d = 1; d <= days; d++) {
-    const iso = `${y}-${pad(m + 1)}-${pad(d)}`, has = evs(iso).length;
-    cells += `<span class="${iso === TODAY ? 'today' : ''}${has ? ' has' : ''}">${d}</span>`;
-  }
-  return `<button type="button" class="mini-month" data-month="${y}-${pad(m + 1)}" aria-label="${cap(MONTHS[m])} de ${y}"><span class="mm-name${y === new Date().getFullYear() && m === new Date().getMonth() ? ' ca' : ''}">${cap(MONTHS[m])}</span><span class="mm-grid">${cells}</span></button>`;
-}
-register('/agenda', 'agenda', () => {
-  const y0 = new Date().getFullYear(), years = [y0, y0 + 1];
-  const content = years.map(y => `<section class="year-block" data-year="${y}"><h2 class="year-title${y === y0 ? ' ca' : ''}">${y}</h2><div class="year-grid">${Array.from({ length:12 }, (_, m) => miniMonth(y, m)).join('')}</div></section>`).join('');
-  let opened = false;
-  return screen({ title:'Agenda', titleAside: profileBtn(), content, right: toolbar(), setup: s => {
-    s.el.addEventListener('click', e => { const b = e.target.closest('[data-month]'); if (b) navigate(`/agenda/${b.dataset.month}`, { from: b.getBoundingClientRect() }); });
-    wireToolbar(s);
-  }, onShow: () => { if (!opened) { opened = true; if (topScreen('agenda').path === '/agenda') navigate(`/agenda/${firstEventMonth()}`, { instant:true }); } } });
-});
-
-/* Barra: Hoy, buscar, filtros e información */
-function toolbar(){ return `<button type="button" class="gbtn glass liquid" data-ag="search" aria-label="Buscar actos">${icon('search', 20)}</button><button type="button" class="gbtn glass liquid" data-ag="filter" aria-label="Filtros">${icon('filter', 20)}${filtered() || F.mine ? '<span class="badge"></span>' : ''}</button>`; }
-function wireToolbar(s, rerender){
-  s.el.addEventListener('click', e => {
-    const b = e.target.closest('[data-ag]'); if (!b) return;
-    const a = b.dataset.ag;
-    if (a === 'search') openSearch();
-    if (a === 'filter') openFilters(() => { s.navbar.querySelector('.nav-right').innerHTML = (s.extraRight || '') + toolbar(); rerender && rerender(); });
-    if (a === 'legend') openLegend();
-    if (a === 'today') navigate(`/agenda/${TODAY.slice(0, 7)}`, { replace:true });
-  });
-}
-
-/* ---------- Mes: rejilla con puntos y lista del día debajo ---------- */
-register('/agenda/(\\d{4})-(\\d{2})', 'agenda', (Y, M) => monthScreen(+Y, +M - 1));
-register('/agenda/(\\d{4})-(\\d{2})-(\\d{2})', 'agenda', (Y, M, D) => monthScreen(+Y, +M - 1, `${Y}-${M}-${D}`));
-register('/agenda/(\\d{4})-(\\d{2})-(\\d{2})/(\\d+)', 'agenda', (Y, M, D, id) => monthScreen(+Y, +M - 1, `${Y}-${M}-${D}`, +id));
-
-function monthGrid(y, m, sel){
-  const first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
-  let html = '';
-  for (let i = 0; i < off; i++) html += '<span class="md empty" aria-hidden="true"></span>';
-  for (let d = 1; d <= days; d++) {
-    const iso = `${y}-${pad(m + 1)}-${pad(d)}`, list = evs(iso);
-    const types = [...new Set(list.flatMap(e => evTypesOn(e, iso)).filter(t => F.active.has(t)))].slice(0, 3);
-    const label = `${d} de ${MONTHS[m]}${list.length ? ', ' + plural(list.length, 'acto', 'actos') + ': ' + types.map(t => typeOf(t).one).join(', ') : ''}${iso === TODAY ? ', hoy' : ''}`;
-    // Foto del día: la del primer acto que tenga imagen (como en el cartel del mes)
-    const p0 = list.map(e => ({ e, u: e.thumb || evPic(e) })).find(p => p.u);
-    html += `<button type="button" class="md${iso === TODAY ? ' today' : ''}${iso === sel ? ' sel' : ''}${p0 ? ' has-ph' : ''}" data-day="${iso}" aria-label="${label}" aria-pressed="${iso === sel}"${types[0] ? ` style="--c:${typeOf(types[0]).color}"` : ''}${list.length ? ` title="${esc(list.map(e => e.title).join(' · '))}"` : ''}>${p0 ? `<span class="md-ph">${img(p0.u, 200, { eager:true, pos: p0.e.thumb ? '50% 50%' : (p0.e.imagePos || '50% 25%') })}</span>` : ''}<span class="md-n">${d}</span>${list.length > 1 ? `<span class="md-more">+${list.length - 1}</span>` : ''}<span class="md-dots">${types.map(t => `<i style="--c:${typeOf(t).color}"></i>`).join('')}</span></button>`;
-  }
-  return html;
-}
-function dayList(iso){
-  const list = evs(iso), all = eventsOn(iso);
-  if (!list.length) return `<div class="empty compact">${icon(filtered() && all.length ? 'filter' : 'candle', 40)}<h3>${filtered() && all.length ? 'Sin resultados con estos filtros' : 'Sin actos'}</h3><p>${filtered() && all.length ? `Hay ${plural(all.length, 'acto', 'actos')} de otros tipos este día.` : 'No hay cultos ni actos publicados para este día.'}</p>${filtered() && all.length ? '<button type="button" class="btn btn-tinted btn-sm" data-ag-clear>Quitar filtros</button>' : ''}</div>`;
-  return `<div class="group ev-group">${list.map(e => evRow(e, iso)).join('')}</div>`;
-}
-/* Panel del día elegido: sus actos con foto, hora y sitio */
-function dayPanel(iso){
-  const list = evs(iso), d = parseISO(iso);
-  return `<div class="agd-head"><div><small>${WEEKDAYS[d.getDay()]}${iso === TODAY ? ' · hoy' : ''}</small><b>${d.getDate()} de ${MONTHS[d.getMonth()]}</b></div><button type="button" class="agd-x" data-agd-close aria-label="Cerrar">${icon('x', 18)}</button></div>
-    <div class="agd-list">${list.map(e => { const t = evTypesOn(e, iso)[0] || e.type, u = e.thumb || evPic(e), tm = timeOf(e);
-      return `<button type="button" class="agd-ev" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(t).color}"><span class="agd-ph">${u ? img(u, 240, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 25%') }) : icon(e.icon || 'candle', 26)}</span><span class="agd-b"><span class="agd-t">${tdot(t)}${typeOf(t).one}${tm ? ` · ${tm} h` : ''}</span><span class="agd-title">${esc(e.title)}</span>${e.location || e.hermandad ? `<span class="agd-sub">${esc(e.location || String(e.hermandad).replace(/,.*$/, ''))}</span>` : ''}</span>${icon('chevR', 16, 'cell-chev')}</button>`; }).join('')}</div>`;
-}
-/* Tarjetas de los próximos actos (al entrar, sin día elegido) */
-const evPic = e => e.image || (hermsFor(e)[0] && hermsFor(e)[0].h.image);
-function monthCards(month){
-  const seen = new Set(), list = [];
-  ALL_DATES.filter(d => d.startsWith(month)).forEach(d => evs(d).forEach(e => { if (!seen.has(e.id)) { seen.add(e.id); list.push({ e, d }); } }));
-  // Actos del mes con fechas por confirmar: entran en la lista, sin marcar día
-  EVENTOS.filter(e => e.tbd && e.date.startsWith(month) && F.active.has(e.type)).forEach(e => list.push({ e, d:e.date }));
-  list.sort((a, b) => a.d.localeCompare(b.d));
-  if (!list.length) return `<p class="ag-none">${icon('candle', 18)} Sin cultos publicados este mes</p>`;
-  const cards = list.map(({ e, d }) => {
-    const t = evTypesOn(e, d)[0] || e.type, pic = evPic(e), dt = parseISO(d), ds = evDates(e).filter(x => x.startsWith(month));
-    const last = ds[ds.length - 1], past = last < TODAY || (last === TODAY && e.doneAt && Date.now() >= Date.parse(e.doneAt)), n = Math.round((parseISO(d) - parseISO(TODAY)) / 864e5);
-    const when = e.tbd ? 'Por confirmar' : past ? 'Celebrado' : (ds.includes(TODAY) ? 'Hoy' : n === 1 ? 'Mañana' : n > 1 ? `En ${n} días` : 'En curso');
-    const herm = String(e.hermandad || '').replace(/,.*$/, '');
-    // Festividades: tarjeta pequeña, con su icono (o una miniatura si lleva foto)
-    // Actos ya celebrados y festividades: tarjeta pequeña (Cristo Rey y la Milagrosa, «big», van en grande)
-    const mpic = e.thumb || (e.quiet ? e.image : pic);
-    if ((e.quiet && !e.big) || past) return `<button type="button" class="ag-card ag-mini${past ? ' past' : ''}" data-ev="${e.id}" data-iso="${d}" data-days="${ds.join(' ')}" style="--c:${typeOf(t).color}">
-      <span class="agm-media${mpic ? ' ph' : ''}">${mpic ? img(mpic, 200, { pos: e.thumb ? '50% 50%' : (e.imagePos || '50% 20%') }) : icon(e.icon || 'sparkle', 30)}</span>
-      <span class="agm-body"><span class="agm-date">${WEEKDAYS_S[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}<span class="agm-when${past ? ' is-past' : ''}">${when}</span></span>
-        <span class="agm-title">${esc(e.title)}</span>
-        ${e.sub || herm ? `<span class="agm-sub">${esc(e.sub || herm)}</span>` : ''}</span>
-      ${icon('chevR', 16, 'agm-chev')}</button>`;
-    return `<button type="button" class="ag-card${pic ? '' : ' no-pic'}${past ? ' past' : ''}" data-ev="${e.id}" data-iso="${d}" data-days="${ds.join(' ')}" style="--c:${typeOf(t).color}">
-      <span class="agc-media${pic ? ' ph' : ''}">${pic ? img(pic, 900, { ws:[480, 900], sizes:'(min-width:760px) 45vw, 92vw', pos:e.imagePos || '50% 25%' }) : `<span class="agc-ill">${icon('candle', 44)}</span>`}
-        <span class="agc-stamp">${e.tbd ? `<i>Fechas</i><b>${cap(MONTHS[dt.getMonth()].slice(0, 3))}</b><em>${dt.getFullYear()}</em>` : `<i>${WEEKDAYS_S[dt.getDay()]}</i><b class="tnum">${ds.length > 1 ? `${dt.getDate()}–${parseISO(last).getDate()}` : dt.getDate()}</b><em>${MONTHS[dt.getMonth()].slice(0, 3)}</em>`}</span>
-        <span class="agc-when${past ? ' is-past' : ''}">${when}</span></span>
-      <span class="agc-body">
-        <span class="agc-type">${tdot(t)}<span>${typeName(t, e)}</span>${herm ? `<span class="agc-herm">· ${esc(herm)}</span>` : ''}</span>
-        <span class="agc-title">${esc(e.title)}</span>
-        <span class="agc-meta">${timeOf(e) ? `<span>${icon('clock', 15)}${timeOf(e)} h</span>` : ''}${e.location ? `<span>${icon('pin', 15)}${esc(e.location)}</span>` : ''}</span>
-        ${ds.length > 1 ? `<span class="agc-days">${ds.map(x => `<span class="${x < TODAY ? 'done' : ''}"><i>${WEEKDAYS_S[parseISO(x).getDay()]}</i><b class="tnum">${parseISO(x).getDate()}</b></span>`).join('')}</span>` : ''}
-        <span class="agc-cta">Ver ficha ${icon('chevR', 14)}</span>
-      </span></button>`;
-  });
-  // Primero los próximos; los ya celebrados, juntos al final y en pequeño
-  const isPast = c => /class="ag-card ag-mini past/.test(c), past = cards.filter(isPast), next = cards.filter(c => !isPast(c));
-  return `${next.length ? `<div class="ag-cards">${next.join('')}</div>` : ''}${past.length ? `<div class="ag-cards ag-cards-past">${past.join('')}</div>` : ''}`;
-}
-const WEEKDAYS_S = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-function evRow(e, iso){
-  const types = evTypesOn(e, iso), t = timeOf(e);
-  let sub = [e.hermandad, e.location].filter(Boolean).join(' · ');
-  if (e.type === 'procesion' && !e.keep) { const n = hermsFor(e).length; sub = n ? `${plural(n, 'hermandad', 'hermandades')} en la calle` : 'Jornada procesional'; }
-  return `<button type="button" class="ev-row" data-ev="${e.id}" data-iso="${iso}" style="--c:${typeOf(types[0]).color}">
-    <span class="ev-bar"></span><span class="ev-time tnum">${t ? t : 'Todo<br>el día'}</span>
-    <span class="ev-main"><span class="ev-title">${esc(e.title)}</span><span class="ev-sub">${types.map(tt => `${tdot(tt)}${typeName(tt, e)}`).join(' · ')}${sub ? ' · ' + esc(sub) : ''}</span></span>${icon('chevR', 18, 'cell-chev')}</button>`;
-}
-/* Un mes cada vez: flechas para pasar de mes en el mismo sitio; debajo, los cultos del mes */
-const monthCount = key => new Set(ALL_DATES.filter(d => d.startsWith(key)).flatMap(d => evs(d).map(e => e.id))).size;
-const ensayosBtn = () => `<button type="button" class="ag-ens" data-go="/agenda/ensayos">
-  <span class="ag-ens-ic">${ensIcon(36)}</span><span class="ag-ens-t"><b>Ensayos e igualás</b><small>Calendario de las cuadrillas de costaleros</small></span>${icon('chevR', 18, 'cell-chev')}</button>`;
-function monthScreen(y, m, selISO, openId){
-  let key = `${y}-${pad(m + 1)}`, sel = selISO || null;
-  const label = k => { const [yy, mm] = k.split('-').map(Number); return { name: cap(MONTHS[mm - 1]), y: yy }; };
-  const shift = (k, n) => { const [yy, mm] = k.split('-').map(Number); const d = new Date(yy, mm - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
-  const head = k => { const l = label(k), c = monthCount(k); return `<button type="button" class="ag-arrow" data-shift="-1" aria-label="Mes anterior">${icon('chevL', 22)}</button>
-    <div class="ag-mtitle" aria-live="polite"><h1 class="t-large">${l.name}</h1><span>${l.y}${c ? ` · ${plural(c, 'cita', 'citas')}` : ''}</span></div>
-    <button type="button" class="ag-arrow" data-shift="1" aria-label="Mes siguiente">${icon('chevR', 22)}</button>`; };
-  const content = `<div class="ag-mhead">${head(key)}</div>
-    <div class="wd-row" aria-hidden="true">${WD.map(d => `<span>${d}</span>`).join('')}</div>
-    <div class="ag-mbody">
-      <div class="month-grid" role="grid">${monthGrid(y, m, sel)}</div>
-      <div class="ag-day" hidden aria-live="polite"></div>
-      <div class="ag-extra">${ensayosBtn()}</div>
-      <div class="ag-month-list">${monthCards(key)}</div>
-    </div>
-    <div class="day-head ag-legend-row"><span class="t-footnote c2">Toca un día para ir a sus cultos</span><button type="button" class="info-btn" data-ag="legend" aria-label="Leyenda de tipos de acto">${icon('info', 22)}</button></div>`;
-  const s = screen({ title: label(key).name, navTitle: `${label(key).name} ${y}`, large:false, content, right: `<button type="button" class="nav-text-btn" data-ag="today">Hoy</button>` + toolbar(), setup: s => {
-    s.extraRight = `<button type="button" class="nav-text-btn" data-ag="today">Hoy</button>`;
-    s.navbar.classList.add('month-nav'); s.navbar.classList.remove('show-title');
-    s.scroller.addEventListener('scroll', () => s.navbar.classList.toggle('show-title', s.scroller.scrollTop > 60), { passive:true });
-    const mhead = $('.ag-mhead', s.el), body = $('.ag-mbody', s.el), title = $('.nav-title', s.navbar);
-    const render = () => { const [yy, mm] = key.split('-').map(Number);
-      mhead.innerHTML = head(key); $('.month-grid', body).innerHTML = monthGrid(yy, mm - 1, sel); $('.ag-month-list', body).innerHTML = monthCards(key);
-      const pn = $('.ag-day', body); pn.hidden = true; pn.innerHTML = '';
-      title.textContent = `${label(key).name} ${yy}`; };
-    // Cambiar de mes en el mismo sitio, con un deslizamiento corto en la dirección de la flecha
-    const go = n => {
-      key = n === 0 ? TODAY.slice(0, 7) : shift(key, n); sel = null;
-      // Salida rápida hacia el lado contrario y entrada desde el lado de la flecha (también en escritorio)
-      swap(body, render, n < 0 ? -1 : n > 0 ? 1 : 0);
-      history.replaceState(history.state, '', (location.protocol === 'file:' ? '#' : '') + `/agenda/${key}`);
-      { const ts = topScreen('agenda'); if (ts && /^\/agenda\/\d{4}-\d{2}$/.test(ts.path)) ts.path = `/agenda/${key}`; }  // la pila sigue a la URL
-    };
-    const pick = iso => {
-      if (iso === sel) iso = null; sel = iso;
-      $$('.md', s.el).forEach(b => { const on = b.dataset.day === iso; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
-      $$('.ag-card', s.el).forEach(c => c.classList.toggle('hl', !!iso && c.dataset.days.split(' ').includes(iso)));
-      // Panel del día: aparece bajo el calendario con los actos de ese día
-      const pn = $('.ag-day', s.el);
-      if (!iso || !evs(iso).length) { pn.hidden = true; pn.innerHTML = ''; }
-      if (!iso) return;
-      if (!evs(iso).length) { sel = null; $$('.md', s.el).forEach(b => { b.classList.remove('sel'); b.setAttribute('aria-pressed', false); }); toast(eventsOn(iso).length ? 'Ningún culto de este tipo ese día' : 'No hay cultos publicados ese día', 'info'); return; }
-      const was = !pn.hidden;
-      pn.innerHTML = dayPanel(iso); pn.hidden = false;
-      if (pn.animate && !prefs.motionOff) pn.animate(was ? [{ opacity:.4 }, { opacity:1 }] : [{ opacity:0, transform:'translateY(-8px) scale(.98)' }, { opacity:1, transform:'none' }], { duration: was ? 180 : 320, easing:'cubic-bezier(.23,1,.32,1)' });
-      const r = pn.getBoundingClientRect(), sr = s.scroller.getBoundingClientRect();
-      if (r.bottom > sr.bottom - 90) s.scroller.scrollBy({ top: r.bottom - sr.bottom + 110, behavior:'smooth' });
-    };
-    s.el.addEventListener('click', e => {
-      const a = e.target.closest('[data-shift]'); if (a) { go(+a.dataset.shift); return; }
-      if (e.target.closest('[data-agd-close]')) { pick(sel); return; }
-      const d = e.target.closest('[data-day]'); if (d) { pick(d.dataset.day); return; }
-      const ev = e.target.closest('[data-ev]'); if (ev) { openEvent(+ev.dataset.ev, ev.dataset.iso); return; }
-      if (e.target.closest('[data-ag=today]')) { e.stopPropagation(); go(0); }
-    }, true);
-    wireToolbar(s, render);
-    longPress(s.el, '[data-ev]', el => { const e = evById(+el.dataset.ev); return e ? [
-      { label:'Añadir al calendario', icon:'calPlus', run: () => { downloadICS(e, el.dataset.iso); toast('Añadido al calendario', 'calPlus'); } },
-      { label:'Compartir', icon:'share', run: () => share(e.title, `${location.origin}/agenda/${el.dataset.iso}/${e.id}`, toast) },
-      { label:'Ver ficha', icon:'info', run: () => openEvent(e.id, el.dataset.iso) }] : []; });
-    // Teclado: flechas izquierda/derecha cambian de mes
-    s.el.addEventListener('keydown', e => { if (e.target.closest('input')) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
-    // Pellizcar para volver al año
-    const pts = new Map(); let pin = null;
-    body.addEventListener('pointerdown', e => { pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; pin = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); } });
-    body.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pin && pts.size === 2) { const [a, b] = [...pts.values()]; if (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin < 0.7) { pin = null; pts.clear(); back(); } } });
-    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pin = null; };
-    body.addEventListener('pointerup', up); body.addEventListener('pointercancel', up);
-    if (sel) setTimeout(() => { const iso = sel; sel = null; pick(iso); }, 250);
-  }, onShow: () => { if (openId) { const id = openId; openId = null; setTimeout(() => openEvent(id, selISO), 120); } } });
-  return s;
-}
-
-/* ---------- Hojas: filtros, búsqueda y leyenda ---------- */
-function openFilters(done){
-  const html = `${section(TYPES.map(t => switchCell({ title:`${tdot(t.id)} ${t.label}`, name:t.id, on:F.active.has(t.id) })), { head:'Tipos de acto' })}
-    ${section([`<button type="button" class="cell cell-accent" data-all>Mostrar todos</button>`])}`;
-  openSheet({ content:`<div style="padding-top:8px">${html}</div>`, title:'Filtros', label:'Filtros de la agenda', detent:'medium', left:'<span style="width:36px"></span>',
-    onMount: c => {
-      c.body.addEventListener('change', e => { const s = e.target.closest('[data-switch]'); if (!s) return; s.checked ? F.active.add(s.dataset.switch) : F.active.delete(s.dataset.switch); done(); });
-      c.body.addEventListener('click', e => { if (e.target.closest('[data-all]')) { F.active = new Set(TYPE_ORDER); $$('[data-switch]', c.body).forEach(x => x.checked = true); done(); } });
-    } });
-}
-function openLegend(){
-  openSheet({ title:'Tipos de acto', label:'Leyenda', detent:'medium', left:'<span style="width:36px"></span>', content:`<div style="padding-top:8px">${section(TYPES.map(t => `<div class="cell">${tdot(t.id)}<span class="cell-body"><span class="cell-title">${t.label}</span></span></div>`), { foot:'Cada tipo tiene su color y su forma. En los días del calendario, un punto por tipo (hasta tres).' })}</div>` });
-}
-function openSearch(){
-  const all = [...new Map(ALL_DATES.flatMap(d => eventsOn(d).map(e => [e.id + '|' + d, { e, d }]))).values()];
-  const res = q => { const r = all.filter(({ e }) => !q || norm([e.title, e.hermandad, e.location, e.desc].join(' ')).includes(q)).slice(0, 40); return r.length ? `<div class="group ev-group" style="margin:0 var(--margin)">${r.map(({ e, d }) => evRow(e, d)).join('')}</div>` : `<div class="empty compact">${icon('search', 40)}<h3>Sin resultados</h3><p>Prueba con otra palabra.</p></div>`; };
-  openSheet({ title:'Buscar', label:'Buscar actos', detent:'large', left:'<span style="width:36px"></span>', content:`${searchBar('Actos, hermandades, lugares', 'ev')}<div class="search-res">${res('')}</div>`,
-    onMount: c => { wireSearch(c.body, q => { $('.search-res', c.body).innerHTML = res(q); }); setTimeout(() => $('input', c.body).focus(), 350);
-      c.body.addEventListener('click', e => { const ev = e.target.closest('[data-ev]'); if (ev) openEvent(+ev.dataset.ev, ev.dataset.iso); }); } });
-}
-
-Object.assign(__exports, { evRow });
-});
-__def("js/screens/cambios.js", function(__exports){
-/* =====================================================================
-   Cambios
-   Cómo visten las imágenes marianas de vestir en cada tiempo litúrgico
-   (Adviento, Cuaresma, Semana Santa, Pascua, tiempo ordinario, sus cultos…).
-   Datos en data/data.js: CAMBIOS_TIEMPOS, CAMBIOS_IMAGENES y CAMBIOS.
-   · Fototeca: tarjeta de acceso encima de «Cultos / Todas» (como Ensayos en la Agenda).
-   · /fototeca/cambios: cabecera del apartado (CAMBIOS_PORTADA) y una tarjeta por tiempo,
-     con la portada de ese tiempo.
-   · /fototeca/cambios/<tiempo>: portada, carrusel de imágenes y mosaico fijo
-   · /fototeca/cambios/<tiempo>/<imagen>: galería de cada imagen, con su texto (CAMBIOS[].texto)
-     (siempre las mismas casillas, en el mismo orden; las que faltan, solo con el nombre).
-   · Ficha de cada hermandad: solo el cambio del tiempo actual.
-   ===================================================================== */
-const { esc, img, slug, icon, HERMS, TODAY, $ } = __req("js/util.js");
-const { screen, register } = __req("js/router.js");
-const { openViewer } = __req("js/screens/visor.js");
-
-const findHerm = name => { const n = slug(name || ''); return n ? HERMS.find(x => slug(x.h.nombre || '') === n || slug(x.name) === n) : null; };
-
-/* ---------- Datos ---------- */
-const TIEMPOS = (typeof CAMBIOS_TIEMPOS !== 'undefined' ? CAMBIOS_TIEMPOS : []).slice().sort((a, b) => a.desde.localeCompare(b.desde));
-const IMGS = () => typeof CAMBIOS_IMAGENES !== 'undefined' ? CAMBIOS_IMAGENES : [];
-const tiempoActual = () => TIEMPOS.filter(t => t.desde <= TODAY).pop() || TIEMPOS[0] || null;
-const tiempoById = id => TIEMPOS.find(t => t.id === id);
-
-let cache = null;
-function cambios(){
-  if (cache) return cache;
-  cache = (typeof CAMBIOS !== 'undefined' ? CAMBIOS : []).map(c => {
-    const t = tiempoById(c.tiempo) || { id:c.tiempo, periodo:'', anio:'', desde:'' };
-    const herm = findHerm(c.hermandad);
-    const album = { id:c.id, titulo:c.virgen, fecha:t.desde, herm, hermandad:c.hermandad, tipo:`Cambio de ${t.periodo}`, sub:`${t.periodo} ${t.anio}`,
-      lugar: herm ? herm.h.sede || '' : '', foto:c.foto || '', link:`/fototeca/cambios/${t.id}` };
-    return { ...c, t, herm, album, photos:(c.fotos || []).map((url, k) => ({ url, herm, album, k, credit:c.foto || '' })) };
-  }).filter(c => c.photos.length);
-  return cache;
-}
-const byId = id => cambios().find(c => c.id === id);
-const sameV = (a, b) => slug(a.virgen) === slug(b.virgen) && slug(a.hermandad) === slug(b.hermandad);
-const delTiempo = t => cambios().filter(c => c.tiempo === t.id);
-/* Mosaico: siempre las mismas casillas (CAMBIOS_IMAGENES), con su foto si ya está.
-   «encuadre» en cada cambio coloca la cara en la casilla cuadrada (object-position de la primera foto). */
-const mosaico = t => { const list = delTiempo(t); return IMGS().map(v => ({ v, c: list.find(c => sameV(c, v)) || null })); };
-const progreso = t => { const m = mosaico(t); return { done: m.filter(x => x.c).length, total: m.length }; };
-const SECCION = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
-const portada = t => t.portada || (delTiempo(t)[0] && delTiempo(t)[0].photos[0].url) || '';
-const isNow = t => tiempoActual() && tiempoActual().id === t.id;
-/* Galería de cada imagen: /fototeca/cambios/<tiempo>/<imagen> */
-const galSlug = c => c.id.startsWith(c.tiempo + '-') ? c.id.slice(c.tiempo.length + 1) : c.id;
-const galUrl = c => `/fototeca/cambios/${c.tiempo}/${galSlug(c)}`;
-/* Nombre corto (el del mosaico) y lo que va delante: «María Santísima del» + «Dulce Nombre» */
-const nombres = c => { const v = IMGS().find(v => sameV(c, v)); const n = v && v.nombre;
-  if (n && n !== c.virgen && c.virgen.endsWith(n)) return { pre: c.virgen.slice(0, -n.length).trim(), n };
-  return { pre: '', n: c.virgen }; };
-/* El tiempo en orden del mosaico */
-const ordenados = t => { const list = delTiempo(t); return IMGS().map(v => list.find(c => sameV(c, v))).filter(Boolean).concat(list.filter(c => !IMGS().some(v => sameV(c, v)))); };
-
-/* ---------- Ficha de hermandad: el cambio del tiempo actual ---------- */
-function cambiosHerm(x){
-  const t = tiempoActual(); if (!t) return '';
-  const own = delTiempo(t).filter(c => c.herm && slug(c.herm.name) === slug(x.name));
-  if (!own.length) return '';
-  return `<section class="hf-sec cb-herm"><h2 class="ev-h2">Cambios</h2>
-    ${own.map(c => `<div class="cb-v">
-      <p class="cb-v-head"><b>${esc(c.virgen)}</b><span>Vestida para ${esc(t.periodo)} · ${t.anio}</span></p>
-      <div class="cb-strip hscroll" role="group" aria-label="Fotos de ${esc(c.virgen)} en ${esc(t.periodo)}">
-        ${c.photos.map((p, k) => `<button type="button" class="cb-ph ph" data-cb="${c.id}" data-k="${k}" aria-label="Foto ${k + 1} de ${c.photos.length} de ${esc(c.virgen)}">${img(p.url, 640, { pos:'50% 20%' })}</button>`).join('')}
-      </div></div>`).join('')}
-    <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Ver todos los cambios de ${esc(t.periodo)}</button></div>
-  </section>`;
-}
-
-/* ---------- Fototeca: tarjeta de acceso (foto de cabecera del apartado) ---------- */
-function cambiosWidget(){
-  const t = tiempoActual(); if (!t) return '';
-  const { done, total } = progreso(t), pic = SECCION ? (SECCION.widget || SECCION.url) : portada(t), wpos = SECCION ? (SECCION.widgetPos || SECCION.pos) : '50% 16%';
-  return `<button type="button" class="cb-widget" data-go="/fototeca/cambios">
-    <span class="cb-widget-ph ph">${pic ? img(pic, 240, { pos:wpos }) : ''}</span>
-    <span class="cb-widget-t"><small>Cambios · ${esc(t.periodo)} ${t.anio}</small><b>Así visten este ${esc(t.periodo)}</b><em>${done} de ${total} imágenes</em></span>
-    ${icon('chevR', 18, 'cell-chev')}</button>`;
-}
-
-/* Fondo de página vivo: colores fundidos del tiempo (Adviento: azules claros, rosas y blancos) */
-const fondo = t => { const [a = '#9CC8F0', b = '#F3BCD2', c = '#FFFFFF'] = (t && t.fondo) || []; return { '--f1':a, '--f2':b, '--f3':c }; };
-/* Cabecera con foto: parallax y barra de navegación sobre la foto */
-function heroScreen(s, t){
-  s.el.classList.add('has-stretch', 'hf-screen', 'cb-screen');
-  Object.entries(fondo(t)).forEach(([k, v]) => s.el.style.setProperty(k, v));
-  wireCambios(s.el);
-  const head = $('.hf-hero', s.el), ph = $('.hf-media img', s.el), nav = s.navbar;
-  s.scroller.addEventListener('scroll', () => {
-    const y = s.scroller.scrollTop, hH = head.offsetHeight;
-    if (ph) ph.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
-    const solid = y > hH - 100; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
-  }, { passive:true });
-  nav.classList.add('over-photo');
-}
-const bar = (done, total) => `<span class="cb-prog-bar"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></span>`;
-
-/* ---------- /fototeca/cambios: cabecera del apartado y una tarjeta por tiempo ---------- */
-const stage = (t, big) => { const { done, total } = progreso(t), pic = portada(t);
-  return `<button type="button" class="cb-stage${big ? ' is-big' : ''}" data-go="/fototeca/cambios/${t.id}">
-    <span class="cb-stage-ph ph">${pic ? img(pic, big ? 1200 : 700, { pos:t.portadaPos || '50% 18%', alt:esc(t.portadaVirgen || '') }) : ''}</span>
-    <span class="cb-stage-t"><small>${isNow(t) ? 'Tiempo actual' : 'Tiempo anterior'} · ${t.anio}</small><b>${isNow(t) ? 'Este ' : ''}${esc(t.periodo)}</b>
-      ${big && t.portadaVirgen ? `<span class="cb-stage-v">${esc(t.portadaVirgen)}</span>` : ''}
-      <span class="cb-stage-meta">${bar(done, total)}<em class="tnum">${done} de ${total}</em></span></span>
-    <span class="cb-stage-go" aria-hidden="true">${icon('chevR', 20)}</span>
-  </button>`; };
-
-register('/fototeca/cambios', 'fototeca', () => {
-  const list = TIEMPOS.filter(t => t.desde <= TODAY || isNow(t)).reverse();
-  const [now, ...prev] = list;
-  const content = `
-    <header class="hf-hero cb-hero${SECCION ? '' : ' no-pic'}">
-      <div class="hf-media ph">${SECCION ? img(SECCION.url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:SECCION.pos, alt:esc(SECCION.virgen || '') }) : ''}</div>
-      <span class="hf-shade"></span>
-      <div class="hf-text">
-        <p class="hf-over">Fototeca</p>
-        <h1 class="hf-name">Cambios</h1>
-        <p class="hf-full">Cómo visten las imágenes marianas de Ciudad Real en cada tiempo del año.</p>
-      </div>
-    </header>
-    <section class="hf-sec cb-sec">
-      ${now ? stage(now, true) : `<div class="empty"><h3>Cambios en preparación</h3><p>Muy pronto, los primeros cambios.</p></div>`}
-      ${prev.length ? `<h2 class="ev-h2">Tiempos anteriores</h2><div class="cb-stages">${prev.map(t => stage(t, false)).join('')}</div>` : ''}
-    </section>`;
-  return screen({ title:'Cambios', navTitle:'Cambios', large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, now) });
-});
-
-/* ---------- /fototeca/cambios/<tiempo>: cabecera, fotos de cada Virgen y mosaico ---------- */
-const card = c => `<button type="button" class="cb-card" data-go="${galUrl(c)}">
-  <span class="cb-card-ph ph">${img(c.photos[0].url, 800, { pos:'50% 16%' })}</span>
-  <b>${esc(c.virgen)}</b>
-</button>`;
-const cell = x => x.c
-  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.mosaico || x.c.photos[0].url, 300, { pos:(x.c.mosaico && x.c.mosaicoPos) || x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
-  : `<div class="cb-cell is-off"><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></div>`;
-
-register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
-  const t = tiempoById(id); if (!t) return null;
-  const list = delTiempo(t), cells = mosaico(t), { done, total } = progreso(t), pic = portada(t);
-  const content = `
-    <header class="hf-hero cb-hero${pic ? '' : ' no-pic'}">
-      <div class="hf-media ph">${pic ? img(pic, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:t.portadaPos || '50% 22%', alt:esc(t.portadaVirgen || `Cambio de ${t.periodo}`) }) : ''}</div>
-      <span class="hf-shade"></span>
-      <div class="hf-text">
-        <p class="hf-over">Cambios${t.portadaVirgen ? ` · En portada, ${esc(t.portadaVirgen)}` : ''}</p>
-        <h1 class="hf-name">${esc(t.periodo)} <span class="cb-year-n">${t.anio}</span></h1>
-        <div class="cb-prog">${bar(done, total)}<span class="tnum">${done} de ${total} imágenes</span></div>
-      </div>
-    </header>
-
-    <section class="hf-sec cb-rail-sec"><h2 class="ev-h2">${isNow(t) ? 'Así visten este ' : 'Así vistieron en '}${esc(t.periodo)}</h2>
-      ${list.length ? `<div class="cb-rail hscroll" role="group" aria-label="Imágenes vestidas para ${esc(t.periodo)}">${list.map(card).join('')}</div>`
-        : `<p class="hf-foot">Muy pronto, los primeros cambios de ${esc(t.periodo)}.</p>`}
-    </section>
-
-    <section class="hf-sec cb-mosaic-sec"><h2 class="ev-h2">Mosaico ${esc(t.periodo)} ${t.anio}</h2>
-      <div class="cb-mosaic">${cells.map(cell).join('')}</div>
-    </section>`;
-  return screen({ title:`${t.periodo} ${t.anio}`, navTitle:`${t.periodo} ${t.anio}`, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
-});
-
-/* ---------- /fototeca/cambios/<tiempo>/<imagen>: galería de un cambio ----------
-   Orden: la foto de portada entera (sin texto encima, para no tapar la cara), el nombre debajo,
-   las fotos enseguida y, después, el cambio contado (cita y primer párrafo; el resto, al pulsar «Seguir leyendo»). */
-const dd = k => String(k).padStart(2, '0');
-const galGrid = c => { const n = c.photos.length, g = c.grande > 0 && c.grande < n ? c.grande : 0;
-  /* «grande» abre la galería a todo el ancho; luego el resto de dos en dos (la última, sola, también a lo ancho) */
-  const orden = [c.photos[g], ...c.photos.filter((_, k) => k !== g)];
-  return `<div class="cb-gal">${orden.map((p, i) => {
-    const wide = i === 0 || (i === n - 1 && (n - 1) % 2 === 1);
-    return `<button type="button" class="cb-gal-ph ph${wide ? ' is-wide' : ''}" data-cb="${c.id}" data-k="${p.k}" aria-label="Ver la foto ${i + 1} de ${n} a pantalla completa">${img(p.url, wide ? 1200 : 700, { pos:'50% 22%' })}<span class="cb-gal-n tnum" aria-hidden="true">${dd(i + 1)}</span></button>`;
-  }).join('')}</div>`; };
-const parrafos = txt => String(txt || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
-
-register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
-  const t = tiempoById(tid); if (!t) return null;
-  const list = ordenados(t), i = list.findIndex(c => galSlug(c) === gid), c = list[i]; if (!c) return null;
-  const { pre, n } = nombres(c), prev = list[i - 1], next = list[i + 1], txt = parrafos(c.texto);
-  const sede = c.herm && c.herm.h.sede, N = c.photos.length;
-  const nav = (x, dir) => x ? `<button type="button" class="cb-nx is-${dir}" data-go="${galUrl(x)}">
-      <span class="cb-nx-ph ph">${img(x.photos[0].url, 500, { pos:x.encuadre || '50% 30%' })}</span>
-      <span class="cb-nx-t"><small>${dir === 'prev' ? `${icon('chevL', 14)} Anterior` : `Siguiente ${icon('chevR', 14)}`}</small><b>${esc(nombres(x).n)}</b><em>${esc(x.hermandad)}</em></span></button>` : '';
-  const story = c.cita || txt.length ? `
-    <section class="cb-g-story${txt.length > 1 ? ' is-long' : ''}">
-      <h2 class="cb-g-h"><span>El cambio</span></h2>
-      ${c.cita ? `<blockquote class="cb-g-cita"><span aria-hidden="true">“</span>${esc(c.cita)}</blockquote>` : ''}
-      ${txt.length ? `<div class="cb-g-txt"><p class="is-first">${esc(txt[0])}</p>${txt.length > 1 ? `<div class="cb-g-more">${txt.slice(1).map(p => `<p>${esc(p)}</p>`).join('')}</div>
-        <button type="button" class="cb-g-read" aria-expanded="false"><span>Seguir leyendo</span>${icon('chevD', 16)}</button>` : ''}</div>` : ''}
-    </section>` : '';
-  const content = `
-    <header class="hf-hero cb-hero cb-g-hero">
-      <div class="hf-media ph">${img(c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:c.portadaPos || '50% 20%', alt:esc(c.virgen) })}</div>
-      <span class="hf-shade"></span>
-    </header>
-
-    <section class="cb-g-head">
-      <p class="cb-g-over">Cambios <i aria-hidden="true"></i> ${esc(t.periodo)} ${t.anio}</p>
-      ${pre ? `<p class="cb-g-pre">${esc(pre)}</p>` : ''}
-      <h1 class="cb-g-name">${esc(n)}</h1>
-      <p class="cb-g-herm">${esc(c.hermandad)}</p>
-      <div class="cb-g-chips">
-        ${sede ? `<span>${icon('church', 15)}${esc(sede)}</span>` : ''}
-        <span>${icon('fototeca', 15)}<b class="tnum">${N}</b> ${N === 1 ? 'fotografía' : 'fotografías'}</span>
-      </div>
-    </section>
-
-    <section class="cb-g-photos">
-      <h2 class="cb-g-h"><span>Fotografías</span><small>Toca una para verla en grande</small></h2>
-      ${galGrid(c)}
-      ${c.foto ? `<p class="cb-g-credit">Fotografías: ${esc(c.foto)}</p>` : ''}
-    </section>
-    ${story}
-    <section class="cb-g-end">
-      ${c.herm ? `<button type="button" class="cb-g-herm-b" data-go="/hermandades/${c.herm.id}">
-        <span class="cb-g-herm-i">${icon('hermandades', 22)}</span>
-        <span class="cb-g-herm-t"><small>Su hermandad</small><b>${esc(c.hermandad)}</b>${sede ? `<em>${esc(sede)}</em>` : ''}</span>
-        ${icon('chevR', 18)}</button>` : ''}
-      ${prev || next ? `<h2 class="cb-g-h"><span>Más de ${esc(t.periodo)}</span></h2><div class="cb-nx-row${prev && next ? '' : ' is-one'}">${nav(prev, 'prev')}${nav(next, 'next')}</div>` : ''}
-      <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Todo ${esc(t.periodo)} ${t.anio}</button></div>
-    </section>`;
-  return screen({ title:n, navTitle:n, large:false, grouped:true, clearNav:true, content, setup: s => {
-    heroScreen(s, t); s.el.classList.add('cb-g-screen');
-    const rb = $('.cb-g-read', s.el);
-    if (rb) rb.addEventListener('click', () => { const st = rb.closest('.cb-g-story'), on = !st.classList.contains('is-open');
-      st.classList.toggle('is-open', on); rb.setAttribute('aria-expanded', on); rb.querySelector('span').textContent = on ? 'Leer menos' : 'Seguir leyendo'; });
-  } });
-});
-
-/* Toque en una foto, tarjeta o casilla: visor con las fotos de esa imagen en ese tiempo */
-function wireCambios(root){
-  root.addEventListener('click', e => {
-    const b = e.target.closest('[data-cb]'); if (!b) return;
-    const c = byId(b.dataset.cb); if (!c) return;
-    openViewer(c.photos, +b.dataset.k || 0, b);
-  });
-}
-
-Object.assign(__exports, { tiempoActual, cambiosHerm, cambiosWidget, wireCambios });
-});
-__def("js/screens/fototeca.js", function(__exports){
-/* =====================================================================
-   Fototeca propia de SS Ciudad Real (como Fotos de Apple)
-   Un álbum por triduo o culto (data/fototeca.js). Todas las fotos llevan
-   la marca de agua: fundido oscuro abajo y el logo blanco.
-   Arriba: Cultos (por año) · Todas (pellizco 3/5/7 columnas).
-   Debajo: Fijadas y Por hermandad.
-   ===================================================================== */
-const { swap } = __req("js/motion.js");
-const { icon, esc, $, $$, img, slug, cap, fmtLong, fmtShort, plural, HERMS, share, MONTHS } = __req("js/util.js");
-const { screen, register, navigate } = __req("js/router.js");
-const { prefs, setPref, onPrefs } = __req("js/settings.js");
-const { toast, longPress, segmented, moveSeg } = __req("js/ui.js");
-const { Spring } = __req("js/spring.js");
-const { openViewer } = __req("js/screens/visor.js");
-const { profileBtn, cell, section } = __req("js/screens/common.js");
-const { cambiosWidget } = __req("js/screens/cambios.js");
-
-const COLS = [3, 5, 7];
-let cols = 3;
-const TIPO = { culto:'Culto', triduo:'Triduo', quinario:'Quinario', septenario:'Septenario', novena:'Novena', besamanos:'Besamanos', besapies:'Besapiés', traslado:'Traslado', funcion:'Función principal' };
-
-/* Álbumes con su hermandad y sus fotos (los más recientes primero) */
-const findHerm = name => { const n = slug(name || ''); return n ? HERMS.find(x => slug(x.h.nombre).includes(n) || slug(x.name).includes(n)) : null; };
-const ALBUMS = (typeof ALBUMES !== 'undefined' ? ALBUMES : []).map(a => {
-  const herm = findHerm(a.hermandad);
-  const album = { ...a, herm, lugar: a.lugar || (herm && herm.h.sede) || '' };
-  album.photos = (a.fotos || []).map((f, k) => ({ url:`img/fototeca/${a.id}/${f}`, herm, album, k, credit:'SS Ciudad Real' }));
-  return album;
-}).sort((a, b) => b.fecha.localeCompare(a.fecha));
-const ALL = ALBUMS.flatMap(a => a.photos);
-const cover = a => a && (a.photos[a.portada || 0] || a.photos[0]);
-const tipo = a => TIPO[a.tipo] || cap(a.tipo || 'Culto');
-const when = (a, long) => a.fechaTxt || (long ? fmtLong(a.fecha) : fmtShort(a.fecha));
-const soon = a => !a.photos.length;
-const sub = a => [a.herm ? a.herm.name : a.hermandad, when(a)].filter(Boolean).join(' · ');
-const shortName = n => n.replace(/^(Hermandad|Archicofradía|Cofradía) (de |del )?/i, '');
-
-/* ---------- Piezas ---------- */
-function albumCard(a){
-  const c = cover(a);
-  return `<button type="button" class="album-card" data-go="/fototeca/album/${a.id}" data-album="${a.id}">
-    ${c ? `<span class="ph album-media">${img(c.url, 900, { pos:'50% 30%' })}</span>` : `<span class="album-media album-soon"><span class="soon-pill">Próximamente</span>${icon('fototeca', 44)}<span class="soon-txt">Álbum en construcción</span><span class="soon-sub">Las fotos se añadirán muy pronto</span></span>`}
-    <span class="album-text"><span class="overline">${esc(tipo(a))} · ${soon(a) ? 'Próximamente' : plural(a.photos.length, 'foto', 'fotos')}</span><span class="album-title">${esc(a.titulo)}</span><span class="album-sub">${esc(sub(a))}</span></span>
-  </button>`;
-}
-function gridHTML(list, start = 0){
-  return `<div class="photo-grid cols-${cols}" data-grid>${list.map((p, k) => `<button type="button" class="pg-item ph" data-ph="${start + k}" aria-label="Foto ${k + 1} de ${esc(p.album.titulo)}">${img(p.url, cols === 3 ? 640 : 320)}</button>`).join('')}</div>`;
-}
-function libraryHTML(mode){
-  if (!ALBUMS.length) return `<div class="empty">${icon('fototeca', 44)}<h3>Fototeca en preparación</h3><p>Aquí estarán las fotografías de SS Ciudad Real de cada triduo y culto.</p></div>`;
-  if (mode === 'todas') {
-    if (!ALL.length) return `<div class="empty">${icon('fototeca', 44)}<h3>Fotos en preparación</h3><p>Muy pronto, las fotografías de los cultos.</p></div>`;
-    let k = 0;
-    return ALBUMS.filter(a => a.photos.length).map(a => { const html = `<div class="pg-sec"><span class="pg-label glass">${esc(a.titulo)} · ${esc(fmtShort(a.fecha))}</span>${gridHTML(a.photos, k)}</div>`; k += a.photos.length; return html; }).join('');
-  }
-  // Cultos por meses, del más reciente al más antiguo; los álbumes de cada mes se deslizan de lado
-  const months = [...new Set(ALBUMS.map(a => a.fecha.slice(0, 7)))];
-  return months.map(m => `<section class="album-year"><h2 class="year-title">${cap(MONTHS[+m.slice(5, 7) - 1])} <span class="c2">${m.slice(0, 4)}</span></h2><div class="album-rail hscroll${ALBUMS.filter(a => a.fecha.startsWith(m)).length === 1 ? ' solo' : ''}">${ALBUMS.filter(a => a.fecha.startsWith(m)).map(albumCard).join('')}</div></section>`).join('');
-}
-
-/* Colecciones: Fijadas y Por hermandad */
-const hermsWithAlbums = () => [...new Map(ALBUMS.filter(a => a.herm).map(a => [a.herm.id, a.herm])).values()];
-function collectionsHTML(){
-  const pinned = prefs.pinned.filter(u => ALL.some(p => p.url === u));
-  const hs = hermsWithAlbums();
-  return `<section class="collection"><button type="button" class="col-head" data-go="/fototeca/fijadas"><h2 class="t-title2">Fijadas</h2>${icon('chevR', 20, 'ca')}</button>
-      <div class="col-row hscroll">${pinned.length ? pinned.slice(0, 12).map((u, k) => `<button type="button" class="col-card sq" data-pin="${k}"><span class="ph">${img(u, 320)}</span></button>`).join('') : `<div class="col-empty">${icon('star', 26)}<p>Toca la estrella en el visor para fijar tus fotos favoritas.</p></div>`}</div></section>
-    ${hs.length ? `<section class="collection"><div class="col-head"><h2 class="t-title2">Por hermandad</h2></div>
-      <div class="col-row hscroll">${hs.map(x => { const own = ALBUMS.filter(a => a.herm && a.herm.id === x.id); const c = own.map(cover).find(Boolean); return `<button type="button" class="col-card" data-go="/fototeca/hermandad/${x.id}"><span class="ph">${img(c ? c.url : x.h.image, 400, { pos:'50% 25%' })}</span><b>${esc(shortName(x.name))}</b><small>${plural(own.length, 'álbum', 'álbumes')}</small></button>`; }).join('')}</div></section>` : ''}`;
-}
-
-/* ---------- Raíz ---------- */
-register('/fototeca', 'fototeca', () => {
-  let mode = 'cultos';
-  // Selector Cultos / Todas en la cabecera de la fototeca (fijo al bajar), no flotando sobre los álbumes
-  const content = `<div class="cb-widget-wrap">${cambiosWidget()}</div><div class="lib-seg">${segmented([['cultos','Cultos'],['todas','Todas']], mode, { glass:true, label:'Vista de la fototeca' })}</div><div class="lib" data-lib>${libraryHTML(mode)}</div><div class="cols-wrap" data-cols>${collectionsHTML()}</div><p class="home-foot">Fotografías de SS Ciudad Real</p>`;
-  let off = null;
-  return screen({ title:'Fototeca', titleAside: profileBtn(), overline:`${plural(ALL.length, 'FOTO', 'FOTOS')} · ${plural(ALBUMS.filter(a => !soon(a)).length, 'CULTO', 'CULTOS')}${ALBUMS.some(soon) ? ` · ${ALBUMS.filter(soon).length} PRÓXIMAMENTE` : ''}`, content, setup: s => {
-    const lib = $('[data-lib]', s.el);
-    s.el.addEventListener('click', e => {
-      const b = e.target.closest('[data-seg]'); if (b) { mode = b.dataset.seg; moveSeg(b.parentElement, mode); swap(lib, () => { lib.innerHTML = libraryHTML(mode); }); return; }
-      const p = e.target.closest('[data-ph]'); if (p) { openViewer(ALL, +p.dataset.ph, p); return; }
-      const pin = e.target.closest('[data-pin]'); if (pin) { const list = prefs.pinned.map(u => ALL.find(x => x.url === u)).filter(Boolean); openViewer(list, +pin.dataset.pin, pin); }
-    });
-    pinchGrid(lib);
-    longPress(s.el, '[data-ph]', el => photoMenu(ALL[+el.dataset.ph]));
-    longPress(s.el, '[data-album]', el => { const a = ALBUMS.find(x => x.id === el.dataset.album); return a ? [
-      { label:'Ver álbum', icon:'fototeca', run: () => navigate(`/fototeca/album/${a.id}`) },
-      a.herm && { label:'Ver hermandad', icon:'hermandades', run: () => navigate(`/hermandades/${a.herm.id}`) },
-      { label:'Compartir', icon:'share', run: () => share(a.titulo, `${location.origin}/fototeca/album/${a.id}`, toast) }].filter(Boolean) : []; });
-    off = onPrefs(k => { if (k === 'pinned') $('[data-cols]', s.el).innerHTML = collectionsHTML(); });
-  }, onDestroy: () => off && off() });
-});
-
-function photoMenu(p){
-  if (!p) return [];
-  const on = prefs.pinned.includes(p.url);
-  return [
-    { label: on ? 'Quitar de Fijadas' : 'Fijar', icon:'star', run: () => { setPref('pinned', on ? prefs.pinned.filter(x => x !== p.url) : [p.url, ...prefs.pinned]); toast(on ? 'Quitada de Fijadas' : 'Añadida a Fijadas', 'star'); } },
-    { label:'Ver álbum', icon:'fototeca', run: () => navigate(`/fototeca/album/${p.album.id}`) },
-    { label:'Compartir', icon:'share', run: () => share(p.album.titulo, `${location.origin}/fototeca/album/${p.album.id}`, toast) }
-  ];
-}
-
-/* Pellizco: cambia el número de columnas y cada foto viaja a su sitio */
-function pinchGrid(root){
-  const pts = new Map(); let d0 = 0, done = false;
-  root.addEventListener('pointerdown', e => { if (!root.querySelector('[data-grid]')) return; pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); done = false; } });
-  root.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
-    if (pts.size !== 2 || done) return;
-    const [a, b] = [...pts.values()], r = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / d0, i = COLS.indexOf(cols);
-    if (r < 0.75 && i < COLS.length - 1) { done = true; setCols(root, COLS[i + 1]); }
-    if (r > 1.33 && i > 0) { done = true; setCols(root, COLS[i - 1]); }
-  });
-  ['pointerup','pointercancel'].forEach(t => root.addEventListener(t, e => pts.delete(e.pointerId)));
-  root.addEventListener('wheel', e => { if (!e.ctrlKey || !root.querySelector('[data-grid]')) return; e.preventDefault(); const i = COLS.indexOf(cols); if (e.deltaY > 0 && i < 2) setCols(root, COLS[i + 1]); if (e.deltaY < 0 && i > 0) setCols(root, COLS[i - 1]); }, { passive:false });
-}
-function setCols(root, n){
-  const items = $$('.pg-item', root), vis = items.filter(it => { const r = it.getBoundingClientRect(); return r.bottom > -200 && r.top < innerHeight + 200; });
-  const before = new Map(vis.map(it => [it, it.getBoundingClientRect()]));
-  cols = n; $$('[data-grid]', root).forEach(g => { g.className = `photo-grid cols-${n}`; });
-  if (prefs.motionOff) return;
-  vis.forEach(it => {
-    const a = before.get(it), b = it.getBoundingClientRect(); if (!b.width) return;
-    const dx = a.left - b.left, dy = a.top - b.top, sc = a.width / b.width;
-    const sp = new Spring({ value:0, response:0.42, damping:0.86, onUpdate: p => { it.style.transform = `translate3d(${dx * (1 - p)}px,${dy * (1 - p)}px,0) scale(${sc + (1 - sc) * p})`; }, onRest: () => { it.style.transform = ''; } });
-    it.style.transformOrigin = '0 0'; sp.to(1);
-  });
-}
-
-/* ---------- Álbum de un culto ---------- */
-register('/fototeca/album/([^/]+)', 'fototeca', id => {
-  const a = ALBUMS.find(x => x.id === id); if (!a) return null;
-  const c = cover(a), hname = a.herm ? a.herm.name : a.hermandad;
-  const info = [
-    cell({ icon:['agenda','red'], title:esc(cap(when(a, true))), sub:esc(tipo(a)), chev:false }),
-    a.lugar ? cell({ icon:['church','gold'], title:esc(a.lugar), sub:'Lugar', chev:false }) : '',
-    hname ? cell({ icon:['hermandades','purple'], title:esc(hname), sub:'Hermandad', go: a.herm ? `/hermandades/${a.herm.id}` : '', chev: !!a.herm }) : ''
-  ].filter(Boolean);
-  const content = `
-    <header class="album-hero${c ? '' : ' no-cover'}${soon(a) ? ' is-soon' : ''}">
-      ${c ? `<div class="ah-media ph">${img(c.url, 1400, { eager:true, pos:'50% 28%', ws:[640, 1000, 1400], sizes:'100vw' })}</div>` : ''}
-      <div class="ah-text">
-        <p class="ah-over">${esc(tipo(a)).toUpperCase()} · ${soon(a) ? 'PRÓXIMAMENTE' : plural(a.photos.length, 'FOTO', 'FOTOS')}</p>
-        <h1 class="ah-title">${esc(a.titulo)}</h1>
-        ${hname ? `<p class="ah-sub">${esc(hname)}</p>` : ''}
-      </div>
-    </header>
-    <div class="action-row ah-actions">
-      ${a.herm ? `<button type="button" class="action" data-go="/hermandades/${a.herm.id}">${icon('hermandades', 22)}<span>Hermandad</span></button>` : ''}
-      ${a.photos.length ? `<button type="button" class="action" data-ph="0">${icon('fototeca', 22)}<span>Ver fotos</span></button>` : ''}
-      <button type="button" class="action" data-act="share">${icon('share', 22)}<span>Compartir</span></button>
-    </div>
-    ${section(info)}
-    ${a.photos.length ? `<div class="album-mosaic">${a.photos.map((p, k) => `<button type="button" class="am-item ph" data-ph="${k}" aria-label="Foto ${k + 1} de ${a.photos.length}">${img(p.url, 640, { ws:[640, 1350], sizes:'(min-width:760px) 25vw, 50vw' })}</button>`).join('')}</div>`
-      : `<div class="empty">${icon('fototeca', 44)}<span class="soon-pill static">Próximamente</span><h3>Álbum en construcción</h3><p>${a.fecha > new Date().toISOString().slice(0, 10) ? 'SS Ciudad Real estará en este culto. Las fotografías llegarán aquí muy pronto.' : 'Estamos preparando las fotografías de este culto. Muy pronto, aquí.'}</p></div>`}
-    <p class="home-foot">${soon(a) ? 'Álbum en construcción · SS Ciudad Real' : `${plural(a.photos.length, 'fotografía', 'fotografías')} de SS Ciudad Real`}</p>`;
-  return screen({ title:a.titulo, navTitle: tipo(a), large:false, grouped:true, clearNav:!!c, content, setup: s => {
-    if (c) {
-      s.el.classList.add('has-stretch');
-      const head = $('.album-hero', s.el), pic = $('.ah-media img', s.el), nav = s.navbar; nav.classList.add('over-photo'); nav.classList.remove('show-title');
-      s.scroller.addEventListener('scroll', () => {
-        const y = s.scroller.scrollTop, hH = head.offsetHeight;
-        pic.style.transform = y < 0 ? `scale(${1 + -y / hH})` : `translateY(${y * 0.3}px)`;
-        const solid = y > hH - 110; nav.classList.toggle('solid', solid); nav.classList.toggle('show-title', solid); nav.classList.toggle('over-photo', !solid);
-      }, { passive:true });
-    }
-    s.el.addEventListener('click', e => {
-      const p = e.target.closest('[data-ph]'); if (p) { openViewer(a.photos, +p.dataset.ph, p.classList.contains('am-item') ? p : $('.am-item', s.el)); return; }
-      if (e.target.closest('[data-act=share]')) share(a.titulo, `${location.origin}/fototeca/album/${a.id}`, toast);
-    });
-    longPress(s.el, '.am-item', el => photoMenu(a.photos[+el.dataset.ph]));
-  } });
-});
-
-/* ---------- Álbumes de una hermandad y fotos fijadas ---------- */
-register('/fototeca/hermandad/([^/]+)/([^/]+)', 'fototeca', (j, hs) => {
-  const list = ALBUMS.filter(a => a.herm && a.herm.id === `${j}/${hs}`); if (!list.length) return null;
-  return screen({ title:shortName(list[0].herm.name), large:false, content:`<div class="album-list" style="padding-top:8px">${list.map(albumCard).join('')}</div>` });
-});
-register('/fototeca/fijadas', 'fototeca', () => {
-  const list = prefs.pinned.map(u => ALL.find(x => x.url === u)).filter(Boolean);
-  return screen({ title:'Fijadas', large:false, content: list.length ? gridHTML(list) : `<div class="empty">${icon('star', 44)}<h3>Sin fotos fijadas</h3><p>En el visor, toca la estrella para fijar tus fotos favoritas.</p></div>`,
-    setup: s => s.el.addEventListener('click', e => { const p = e.target.closest('[data-ph]'); if (p) openViewer(list, +p.dataset.ph, p); }) });
-});
-
-Object.assign(__exports, { photoMenu });
 });
 __def("js/screens/hermandades.js", function(__exports){
 /* =====================================================================

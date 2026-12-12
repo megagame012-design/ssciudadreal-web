@@ -80,6 +80,22 @@ export function cambiosWidget(){
     ${icon('chevR', 18, 'cell-chev')}</button>`;
 }
 
+/* Tarjeta grande de Cambios (portada de Hoy y Fototeca): las caras de las imágenes ya publicadas, una junto a otra,
+   y debajo el título, cuántas hay y el botón. Toda la tarjeta lleva a /fototeca/cambios/<tiempo actual>. */
+export function cambiosFeature(){
+  const t = tiempoActual(); if (!t) return '';
+  const { done, total } = progreso(t), list = ordenados(t).slice(0, 5);
+  if (!list.length) return cambiosWidget();
+  return `<button type="button" class="cbf" data-go="/fototeca/cambios/${t.id}" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}: ${done} de ${total} imágenes">
+    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.mosaico || c.photos[0].url, 420, { pos:(c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
+    <span class="cbf-tx">
+      <small>${esc(t.periodo)} ${t.anio} · ${done} de ${total} imágenes</small>
+      <b>Así visten este ${esc(t.periodo)}</b>
+      <em>Las imágenes marianas de Ciudad Real con su cambio de ${esc(t.periodo)}, una a una.</em>
+      <span class="cbf-cta">Ver los cambios${icon('chevR', 15)}</span>
+    </span></button>`;
+}
+
 /* Fondo de página vivo: colores fundidos del tiempo (Adviento: azules claros, rosas y blancos) */
 const fondo = t => { const [a = '#9CC8F0', b = '#F3BCD2', c = '#FFFFFF'] = (t && t.fondo) || []; return { '--f1':a, '--f2':b, '--f3':c }; };
 /* Cabecera con foto: parallax y barra de navegación sobre la foto */

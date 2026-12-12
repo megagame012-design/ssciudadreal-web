@@ -2025,3 +2025,116 @@ html.dia-inma .h-body::before,html.dia-inma .h-amb{display:none}
 @media (prefers-reduced-motion:reduce){.in-prayer .rv{opacity:1;translate:none;transition:none}.in-pr-crown path{animation:none}}
 .h-a-inew{margin-bottom:10px}
 .h-a-inew .hh-new{max-width:640px;margin:0 auto}
+
+/* =====================================================================
+   Hoy · portada nueva (dic 2026): foto del día y todo en resumen.
+   Siempre oscura y con un solo fondo continuo: la foto funde con la página, sin cortes.
+   ===================================================================== */
+.screen.home{color-scheme:dark;--bg:#0A0908;--cell:#161310;--cell-2:#211D19;--cell-press:#26211C;--label:#F6F2EA;--label-2:rgba(240,232,218,.64);--label-3:rgba(240,232,218,.32);--sep:rgba(240,232,218,.08);--fill-2:rgba(150,138,118,.16);background:#0A0908;color:var(--label)}
+:root[data-theme="light"] .screen.home{--accent:#D4AF37;--accent-soft:rgba(212,175,55,.16);--on-accent:#000}
+.screen.home .h-body::before,.screen.home .h-amb{display:none}
+.hx-hero{min-height:min(88svh,860px)}
+.hx-hero .hh-text{padding-bottom:34px}
+.hx-hero .hh-over{line-height:1.5}
+.hx-hero .hh-facts{max-width:460px}
+.hx-hero .hh-facts dd{font-size:40px;color:#ECD596}
+.hx-hero .hh-facts div + div dd{color:#F6F2EA}
+.hx-hero .hh-facts dt{margin-top:4px;line-height:1.3}
+
+.hx{max-width:1200px;margin:0 auto;padding:10px var(--margin) 0}
+.hx-sec{margin:0 0 44px;min-width:0}
+.hx-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 2px 16px}
+.hx-over{font-size:var(--t-caption);font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#D4AF37}
+.hx-title{margin-top:4px;font-family:var(--serif);font-weight:600;font-size:calc(var(--t-title1) * 1.18);line-height:1;letter-spacing:-.01em;color:var(--label)}
+.hx-head .hx-more{margin:0;padding:6px 0}
+.hx-more{display:inline-flex;align-items:center;gap:4px;margin-top:14px;padding:8px 2px;font-size:var(--t-subhead);font-weight:600;color:#D4AF37}
+.hx-more svg{transition:transform 200ms var(--ease-out)}
+.hx-more:active svg{transform:translateX(3px)}
+.hx-empty{padding:18px;border-radius:18px;background:var(--cell);color:var(--label-2);font-size:var(--t-subhead)}
+.hx-chev{flex:none;color:var(--label-3)}
+
+/* Agenda: dos pestañas a la par */
+.hx-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 14px;padding:4px;border-radius:999px;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep)}
+.hx-seg button{height:38px;border-radius:999px;font-size:var(--t-subhead);font-weight:600;color:var(--label-2);transition:background 220ms var(--ease-out),color 220ms}
+.hx-seg button[aria-selected=true]{background:rgba(212,175,55,.16);color:#ECD596;box-shadow:inset 0 0 0 .5px rgba(212,175,55,.5)}
+.hx-ag{min-height:120px}
+
+/* Lo primero de la agenda, con foto */
+.hx-feat{position:relative;display:block;width:100%;aspect-ratio:16/11;border-radius:22px;overflow:hidden;text-align:left;color:#F6F2EA;background:#141110;transition:transform 220ms var(--ease-out)}
+.hx-feat:active,.hx-row:active,.hx-news:active,.hx-herm:active,.cbf:active{transform:scale(.985)}
+.hx-feat-ph{position:absolute;inset:0}
+.hx-feat-ph img{width:100%;height:100%;object-fit:cover}
+.hx-feat::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,9,8,0) 34%,rgba(10,9,8,.5) 62%,rgba(10,9,8,.92) 100%)}
+.hx-feat-when{position:absolute;z-index:2;top:14px;left:14px;padding:6px 12px;border-radius:999px;background:rgba(10,9,8,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:var(--t-caption);font-weight:700;letter-spacing:.04em;color:#ECD596}
+.hx-feat-tx{position:absolute;z-index:2;left:18px;right:18px;bottom:16px;display:flex;flex-direction:column;gap:5px}
+.hx-feat-tx small{font-size:var(--t-caption);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#E3C66B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-feat-tx b{font-family:var(--serif);font-weight:600;font-size:clamp(24px,7vw,32px);line-height:1.02;text-wrap:balance}
+.hx-feat-tx em{font-style:normal;font-size:var(--t-footnote);color:rgba(246,242,234,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Listas: agenda, ensayos y noticias */
+.hx-list{margin-top:10px;border-radius:20px;overflow:hidden;background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep)}
+.hx-row,.hx-news{display:flex;align-items:center;gap:14px;width:100%;padding:12px 14px;text-align:left;color:var(--label);transition:background 160ms,transform 200ms var(--ease-out)}
+.hx-row + .hx-row,.hx-news + .hx-news{box-shadow:inset 0 .5px 0 var(--sep)}
+.hx-date{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:52px;border-radius:12px;background:color-mix(in srgb,var(--c,#D4AF37) 14%,transparent)}
+.hx-date b{font-family:var(--serif);font-size:24px;font-weight:600;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.hx-date i{margin-top:2px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--c,#D4AF37) 80%,#fff)}
+.hx-row-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.hx-row-b b{font-size:var(--t-subhead);font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hx-row-b small{font-size:var(--t-footnote);color:var(--label-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-news-ph{flex:none;width:68px;height:68px;border-radius:12px;overflow:hidden;background:var(--cell-2)}
+.hx-news-ph img{width:100%;height:100%;object-fit:cover}
+.hx-news .hx-row-b b{font-family:var(--serif);font-size:calc(var(--t-body) * 1.1);line-height:1.15;-webkit-line-clamp:3}
+
+/* Fototeca · Cambios: las caras, una junto a otra, y el texto debajo */
+.cbf{display:flex;flex-direction:column;width:100%;border-radius:22px;overflow:hidden;text-align:left;color:var(--label);background:var(--cell);box-shadow:inset 0 0 0 .5px var(--sep);transition:transform 220ms var(--ease-out)}
+.cbf-faces{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;height:clamp(210px,62vw,300px);background:#0A0908}
+.cbf-faces .ph{display:block;overflow:hidden;min-width:0}
+.cbf-faces img{width:100%;height:100%;object-fit:cover;transition:transform 600ms var(--ease-out)}
+.cbf-tx{display:flex;flex-direction:column;gap:6px;padding:18px 18px 16px}
+.cbf-tx small{font-size:var(--t-caption);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#D4AF37}
+.cbf-tx b{font-family:var(--serif);font-weight:600;font-size:clamp(26px,7.4vw,34px);line-height:1.02;letter-spacing:-.01em}
+.cbf-tx em{font-style:normal;font-size:var(--t-subhead);line-height:1.4;color:var(--label-2)}
+.cbf-cta{align-self:flex-start;display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:10px 16px;border-radius:999px;background:#D4AF37;color:#0A0908;font-size:var(--t-subhead);font-weight:700}
+@media (hover:hover) and (pointer:fine){ .cbf:hover .cbf-faces img{transform:scale(1.04)} .hx-feat:hover img{transform:scale(1.03)} .hx-feat img{transition:transform 600ms var(--ease-out)} }
+/* En la Fototeca, la misma tarjeta, arriba y a lo ancho */
+.cbf-wrap{padding:4px var(--margin) 18px}
+.cbf-wrap .cbf{max-width:none}
+:root[data-theme="light"] .cbf-wrap .cbf-tx small{color:var(--accent)}
+:root[data-theme="light"] .cbf-wrap .cbf-cta{background:var(--accent);color:var(--on-accent)}
+
+/* Hermandades: tira de fotos */
+.hx-rail{display:flex;gap:12px;margin:0 calc(var(--margin) * -1);padding:0 var(--margin) 4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--margin);scrollbar-width:none;overscroll-behavior-x:contain}
+.hx-rail::-webkit-scrollbar{display:none}
+.hx-herm{flex:none;width:136px;display:flex;flex-direction:column;gap:3px;text-align:left;color:var(--label);scroll-snap-align:start;transition:transform 200ms var(--ease-out)}
+.hx-herm .ph{display:block;width:100%;aspect-ratio:3/4;margin-bottom:6px;border-radius:16px;overflow:hidden;background:var(--cell)}
+.hx-herm img{width:100%;height:100%;object-fit:cover}
+.hx-herm b{font-family:var(--serif);font-size:calc(var(--t-body) * 1.05);font-weight:600;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hx-herm small{font-size:var(--t-caption);color:var(--label-2)}
+.hx .home-foot{padding:0 24px 28px;color:var(--label-3)}
+.hx-prayer .prayer{margin:0}
+
+@media (min-width:1000px){
+  .hx{padding-top:24px}
+  .hx-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 40px;align-items:start}
+  .hx-feat{aspect-ratio:16/10}
+  .cbf-faces{height:340px}
+  .hx-rail{margin:0;padding:0 0 4px;scroll-padding:0}
+  .hx-herm{width:168px}
+  .hx-noticias .hx-list{display:grid;grid-template-columns:repeat(3,1fr);background:none;box-shadow:none;gap:16px;overflow:visible}
+  .hx-noticias .hx-news{flex-direction:column;align-items:stretch;padding:0;gap:12px;box-shadow:none!important;border-radius:18px}
+  .hx-noticias .hx-news-ph{width:100%;height:auto;aspect-ratio:16/10;border-radius:18px}
+  .hx-noticias .hx-row-b{padding:0 4px 6px}
+}
+
+/* Agenda: «Agenda cofrade» y «Ensayos e igualás», arriba y a la par */
+.ag-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px var(--margin) 10px;padding:4px;border-radius:999px;background:var(--fill-2);max-width:520px}
+.ag-tabs button{height:40px;border-radius:999px;font-size:var(--t-subhead);font-weight:600;color:var(--label-2);transition:background 220ms var(--ease-out),color 220ms}
+.ag-tabs button[aria-selected=true]{background:var(--cell);color:var(--label);box-shadow:0 2px 8px rgba(0,0,0,.18),inset 0 0 0 .5px var(--sep)}
+@media (min-width:760px){ .ag-tabs{margin-left:auto;margin-right:auto} }
+.ag-tabs-over{position:absolute;z-index:6;left:0;right:0;top:calc(var(--safe-t) + var(--nav-h) + 6px)}
+.ag-tabs-over .ag-tabs{background:rgba(10,9,8,.42);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+.ag-tabs-over .ag-tabs button{color:rgba(246,242,234,.78)}
+.ag-tabs-over .ag-tabs button[aria-selected=true]{background:rgba(246,242,234,.18);color:#fff;box-shadow:none}
+.ens-screen .scroller{position:relative}
+.screen.home .hx-hero .hh-facts{width:100%;max-width:420px;margin-top:22px;text-align:center}
+.screen.home .hx-hero .hh-facts div{align-items:center;padding:0 10px}
