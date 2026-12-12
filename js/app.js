@@ -50,14 +50,54 @@ if (!prefs.onboarded) setTimeout(() => {
 /* Datos estructurados de la agenda (schema.org Event) */
 (function eventsLD(){
   const today = new Date().toISOString().slice(0, 10);
-  const evs = EVENTOS.filter(e => !e.tbd && (e.dates || [e.date]).some(d => d >= today)).slice(0, 20).map(e => ({
-    '@type':'Event', name:e.title, startDate:(e.dates ? e.dates[0] : e.date),
+  const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const fecha = d => { const [y, m, dd] = d.split('-'); return `${+dd} de ${MES[+m - 1]} de ${y}`; };
+  const SSCR = { '@type':'Organization', name:'SS Ciudad Real', url:'https://ssciudadreal.es/' };
+  const txt = v => (v == null ? '' : String(v).trim());
+  // Protagonista explícito, si los datos lo recogen (banda, coro, pregonero, artista…); si no, el organizador
+  const PROTA = [['performer', 'PerformingGroup'], ['banda', 'MusicGroup'], ['coro', 'MusicGroup'], ['pregonero', 'Person'], ['artista', 'Person']];
+  const protagonista = e => {
+    for (const [k, type] of PROTA) {
+      const v = [].concat(e[k] || []).map(txt).filter(Boolean);
+      if (v.length) return v.length === 1 ? { '@type':type, name:v[0] } : v.map(name => ({ '@type':type, name }));
+    }
+    return null;
+  };
+  // Normaliza los campos reales de cada evento (hermandad, dates, link, precio) a valores schema.org; nunca cadenas vacías
+  const extra = e => {
+    const start = e.dates ? e.dates[0] : e.date, end = e.dates ? e.dates[e.dates.length - 1] : e.date;
+    const org = txt(e.hermandad) ? { '@type':'Organization', name:txt(e.hermandad) } : SSCR;
+    const url = `${SITE.url}/agenda/${e.date}/${e.id}`;
+    const ticket = e.link && txt(e.link.url) && /entrada/i.test(e.link.label || '') ? txt(e.link.url) : '';
+    const price = txt(e.precio ?? e.price);
+    // offers: precio real si consta; venta de entradas sin precio → Offer con la URL de venta y sin precio
+    // (válido en schema.org; Google lo da por bueno con el aviso de «price» recomendado) y queda señalado
+    // en SIN_PRECIO para completarlo; sin venta ni precio → entrada libre (0 €)
+    let offers;
+    if (price) offers = { '@type':'Offer', price, priceCurrency:'EUR', availability:'https://schema.org/InStock', url:ticket || url };
+    else if (ticket) { offers = { '@type':'Offer', priceCurrency:'EUR', availability:'https://schema.org/InStock', url:ticket }; SIN_PRECIO.push(e.id); }
+    else offers = { '@type':'Offer', price:'0', priceCurrency:'EUR', availability:'https://schema.org/InStock', url };
+    return {
+      endDate: end || start,
+      organizer: org,
+      performer: protagonista(e) || org,
+      offers,
+      fallbackDesc: `${e.title}, el ${fecha(start)}${e.dates && end !== start ? ` al ${fecha(end)}` : ''}, en ${e.location || 'Ciudad Real'}.`
+    };
+  };
+  const SIN_PRECIO = [];
+  const evs = EVENTOS.filter(e => !e.tbd && (e.dates || [e.date]).some(d => d >= today)).slice(0, 20).map(e => {
+    const x = extra(e), desc = String(e.desc || '').replace(/<[^>]+>/g, '').trim().slice(0, 300);
+    return {
+    '@type':'Event', name:e.title, startDate:(e.dates ? e.dates[0] : e.date), endDate:x.endDate,
     eventAttendanceMode:'https://schema.org/OfflineEventAttendanceMode', eventStatus:'https://schema.org/EventScheduled',
     location:{ '@type':'Place', name:e.location || 'Ciudad Real', address:{ '@type':'PostalAddress', addressLocality:'Ciudad Real', addressCountry:'ES' } },
     image: e.image && /^https?:/.test(e.image) ? e.image : `${SITE.url}/img/og.jpg`,
-    description: String(e.desc || '').replace(/<[^>]+>/g, '').slice(0, 300),
+    description: desc || x.fallbackDesc,
+    organizer:x.organizer, performer:x.performer, offers:x.offers,
     url: `${SITE.url}/agenda/${e.date}/${e.id}`
-  }));
+  }; });
+  if (SIN_PRECIO.length) console.info('[JSON-LD] Eventos con venta de entradas sin precio registrado:', SIN_PRECIO.join(', '));
   if (!evs.length) return;
   const s = document.createElement('script'); s.type = 'application/ld+json';
   s.textContent = JSON.stringify({ '@context':'https://schema.org', '@graph':evs }); document.head.appendChild(s);
