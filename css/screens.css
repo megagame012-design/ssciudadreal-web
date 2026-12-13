@@ -152,7 +152,7 @@
 .photo-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:900px){.photo-grid.cols-3{grid-template-columns:repeat(5,minmax(0,1fr))}.photo-grid.cols-5{grid-template-columns:repeat(8,minmax(0,1fr))}.photo-grid.cols-7{grid-template-columns:repeat(11,minmax(0,1fr))}}
 .photo-grid.rounded{gap:3px;border-radius:var(--r-cell);overflow:hidden}
-.pg-item{display:block;aspect-ratio:1;overflow:hidden;will-change:transform}
+.pg-item{display:block;aspect-ratio:1;overflow:hidden}
 .pg-item img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
 .pg-item:active{opacity:.7}
 .pg-sec{position:relative}
@@ -1076,7 +1076,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
    Rediseño · fase 3 (Fototeca, Agenda y Noticias)
    ===================================================================== */
 /* Fototeca: selector en la cabecera, fijo al bajar (ya no tapa los álbumes) */
-.lib-seg{position:relative;z-index:15;left:auto;bottom:auto;top:calc(var(--safe-t) + var(--nav-h) + 6px);transform:none;width:auto;max-width:360px;margin:2px var(--margin) 14px;opacity:1;pointer-events:auto}
+.lib-seg{position:relative;z-index:15;left:auto;bottom:auto;top:auto;transform:none;width:auto;max-width:360px;margin:2px var(--margin) 14px;opacity:1;pointer-events:auto}
 .lib-seg.away{transform:none;opacity:1;pointer-events:auto}
 @media(min-width:1024px){.lib-seg{bottom:auto;max-width:340px}}
 /* Álbumes de cada mes en mosaico: el más reciente a lo ancho, los demás en 2 columnas (3–4 en escritorio) */
@@ -2247,3 +2247,6 @@ html.dia-inma .h-body::before,html.dia-inma .h-amb{display:none}
 .hx-cd3 dd{margin:0;font-family:var(--serif);font-size:40px;font-weight:500;line-height:.9;color:#F6F2EA;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
 .hx-cd3 dt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font-family:var(--serif);font-size:15.5px;font-weight:600;line-height:1.1;color:#F6F2EA;white-space:nowrap}
 .hx-cd3 dt small{font-family:var(--font);font-size:9.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#E3C66B;margin-bottom:3px}
+
+/* Tarjetas de hermandad con cardK: la foto se agranda y sube para que el nombre no tape la cara */
+.hc .hc-media[style*="--ck"] img{height:calc(100% * var(--ck));translate:0 calc((1 - var(--ck)) / var(--ck) * 100%)}

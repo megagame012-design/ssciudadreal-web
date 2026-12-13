@@ -25,7 +25,7 @@ const hcard = x => {
   const h = x.h, sal = salida(h), sede = sedeCorta(h.sede);
   const mine = prefs.hermandad && slug(hermById(prefs.hermandad)?.name || '') === slug(x.name);
   return `<button type="button" class="h-card hc" data-go="/hermandades/${x.id}" data-herm="${x.id}" role="listitem">
-    <span class="hc-media ph">${img(h.image, 640, { ws:[400, 640, 900], sizes:'(min-width:1200px) 260px, (min-width:700px) 30vw, 46vw', pos:h.imagePos || '50% 22%', alt:esc(h.titulares || x.name) })}</span>
+    <span class="hc-media ph"${h.cardK ? ` style="--ck:${h.cardK}"` : ''}>${img(h.image, 640, { ws:[400, 640, 900], sizes:'(min-width:1200px) 260px, (min-width:700px) 30vw, 46vw', pos:h.imagePos || '50% 22%', alt:esc(h.titulares || x.name) })}</span>
     <span class="hc-shade"></span>
     ${sal ? `<span class="hc-time tnum">${sal}<small>h</small></span>` : ''}${mine ? `<span class="hc-mine">${icon('star', 14)}</span>` : ''}
     <span class="hc-body">
