@@ -106,6 +106,7 @@ register('/hoy', 'hoy', () => {
     ${inma ? inmaHero(toXmas) : `<header class="home-hero hx-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
       <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
+      ${profileBtn().replace('class="avatar"', 'class="avatar hx-set"')}
       <div class="hh-text">
         <div class="hh-top">
           <p class="hh-over">${dateOverline()}</p>
@@ -114,7 +115,7 @@ register('/hoy', 'hoy', () => {
         </div>
         <div class="hh-bot">
           <p class="hh-quote">La idea no es grabar, es sentir.</p>
-          ${facts.length ? `<div class="hx-cd2"><span class="hx-cd2-k">Faltan</span><div class="hx-cd2-row">${facts.map(f => `<div class="hx-cd2-i"><b class="tnum">${f.n}</b><span class="hx-cd2-t">${f.n === 1 ? 'día' : 'días'} ${f.pre}</span><strong>${f.over}</strong><em>${f.when}</em><span class="hx-cd2-arc" style="--p:${f.p}" aria-hidden="true"></span></div>`).join('')}</div></div>` : ''}
+          ${facts.length ? `<dl class="hx-cd3">${facts.map(f => `<div><dd class="tnum">${f.n}</dd><dt><small>${f.n === 1 ? 'día' : 'días'} ${f.pre}</small>${f.over}</dt></div>`).join('')}</dl>` : ''}
         </div>
       </div>
     </header>`}
@@ -143,7 +144,7 @@ register('/hoy', 'hoy', () => {
       <p class="home-foot">Semana Santa de Ciudad Real · Fiesta de Interés Turístico Nacional</p>
     </div>`;
 
-  return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, right: profileBtn(), content, setup: s => {
+  return screen({ title:'Hoy', navTitle:'SS Ciudad Real', large:false, clearNav:true, content, setup: s => {
     s.el.classList.add('has-stretch', 'home'); s.navbar.classList.remove('show-title');
     // Fondo vivo: luces grandes y difuminadas que se mueven muy despacio, con el color del tiempo litúrgico
     s.el.insertAdjacentHTML('afterbegin', `<div class="hx-amb amb-${amb}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`);

@@ -2142,7 +2142,7 @@ html.dia-inma .h-body::before,html.dia-inma .h-amb{display:none}
 /* ---------- Hoy · fondo vivo (sin cortes): las luces van detrás de todo y la foto se funde en ellas ---------- */
 .screen.home .scroller{z-index:1;background:transparent}
 .hx-amb{position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(140% 90% at 50% 120%,#15100D 0%,#0A0908 70%)}
-.hx-amb i{position:absolute;width:85vmax;height:85vmax;border-radius:50%;filter:blur(70px);opacity:.5;will-change:transform}
+.hx-amb i{position:absolute;width:85vmax;height:85vmax;border-radius:50%;filter:blur(80px);opacity:.32;will-change:transform}
 .hx-amb i:nth-child(1){left:-35vmax;top:-10vmax;background:radial-gradient(closest-side,var(--a1),transparent);animation:hxA 34s ease-in-out infinite alternate}
 .hx-amb i:nth-child(2){right:-40vmax;top:20vmax;background:radial-gradient(closest-side,var(--a2),transparent);animation:hxB 41s ease-in-out infinite alternate}
 .hx-amb i:nth-child(3){left:-20vmax;bottom:-45vmax;background:radial-gradient(closest-side,var(--a3),transparent);animation:hxC 47s ease-in-out infinite alternate}
@@ -2150,10 +2150,10 @@ html.dia-inma .h-body::before,html.dia-inma .h-amb{display:none}
 @keyframes hxA{to{transform:translate(28vmax,22vmax) scale(1.15)}}
 @keyframes hxB{to{transform:translate(-30vmax,-18vmax) scale(.9)}}
 @keyframes hxC{to{transform:translate(22vmax,-26vmax) scale(1.2)}}
-.amb-adviento{--a1:#4B3C9E;--a2:#2D5BA8;--a3:#A77E2C}
-.amb-navidad{--a1:#B8892B;--a2:#8E2F3A;--a3:#E3C66B}
-.amb-cuaresma{--a1:#5C2E7E;--a2:#3A1F5C;--a3:#8E6A2A}
-.amb-ordinario{--a1:#7A1F2B;--a2:#B8892B;--a3:#3C2A5C}
+.amb-adviento{--a1:#7A5420;--a2:#4E1D24;--a3:#A9822F}
+.amb-navidad{--a1:#8F6A24;--a2:#5E1E26;--a3:#B8892B}
+.amb-cuaresma{--a1:#5A3A1C;--a2:#3E1820;--a3:#7E5E26}
+.amb-ordinario{--a1:#6E4A1E;--a2:#4E1D24;--a3:#9A7A30}
 :root.reduce-motion .hx-amb i{animation:none}
 /* La foto de portada se deshace por abajo en el fondo (sin color sólido que haga corte) */
 .screen.home .hx-hero{background:transparent}
@@ -2235,3 +2235,15 @@ html.dia-inma .h-body::before,html.dia-inma .h-amb{display:none}
 .hx-cd2-i strong{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.15;color:#F6F2EA}
 .hx-cd2-i em{margin-top:6px;font-style:normal;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,242,234,.55)}
 .hx-cd2-arc{display:none}
+
+/* Hoy · Ajustes: dentro de la portada, un poco por debajo de la barra de estado, y se va al bajar */
+.screen.home .hx-set{position:absolute;z-index:3;top:calc(var(--safe-t) + 52px);right:16px;width:38px;height:38px;margin:0;box-shadow:0 0 0 1px rgba(255,255,255,.28),0 6px 18px rgba(0,0,0,.35)}
+@media(min-width:1024px){.screen.home .hx-set{top:24px;right:28px}}
+
+/* Hoy · cuentas atrás: dos datos en línea, sin caja */
+.hx-cd3{display:flex;justify-content:center;gap:0;width:100%;max-width:420px;margin:20px 0 0;padding:0}
+.hx-cd3>div{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 12px}
+.hx-cd3>div+div{border-left:.5px solid rgba(236,213,150,.4)}
+.hx-cd3 dd{margin:0;font-family:var(--serif);font-size:40px;font-weight:500;line-height:.9;color:#F6F2EA;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
+.hx-cd3 dt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font-family:var(--serif);font-size:15.5px;font-weight:600;line-height:1.1;color:#F6F2EA;white-space:nowrap}
+.hx-cd3 dt small{font-family:var(--font);font-size:9.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#E3C66B;margin-bottom:3px}
