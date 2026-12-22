@@ -218,7 +218,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
     };
     s.scroller.addEventListener('scroll', onScroll, { passive:true }); onScroll();
     s.el.addEventListener('click', e => {
-      const p = e.target.closest('[data-nph]'); if (p) openViewer(imgs.map(u => ({ url:u, credit:n.fotoCredit || n.source })), +p.dataset.nph, p);
+      const p = e.target.closest('[data-nph]'); if (p) openViewer(imgs.map(u => ({ url:u, credit:n.fotoCredit ?? n.source })), +p.dataset.nph, p);
       if (e.target.closest('[data-share]')) share(n.title, `${location.origin}/noticias/${n.id}`, toast);
     });
   } });
