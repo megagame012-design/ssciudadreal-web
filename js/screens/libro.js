@@ -258,7 +258,7 @@ export function abrirLibro(r, salir){
   }
 
   /* ---------- Plano: qué había en cada número ---------- */
-  const PLANO = { 1:'capillas_2', 3:'altar_3', 4:'milagrosa_2', 5:'capillas_4', 6:'capillas_3', 7:'guia_3', 8:'upm085', 9:'soledad2_6', 10:'santos_1' };
+  const PLANO = { 1:'capillas_2', 2:'caido2_5', 3:'altar_3', 4:'milagrosa_2', 5:'perdon2_5', 6:'capillas_3', 7:'santos_1', 9:'soledad2_6', 10:'guia_3', 11:'silencio2_2' };
   function plano(n, root){ const o = $('.pl-f', root); $$('[data-pl]', root).forEach(b => b.classList.toggle('on', b.dataset.pl === String(n))); $$('circle', root).forEach((c, i) => c.classList.toggle('on', i + 1 === +n)); root.classList.add('eleg');
     const k = PLANO[n]; o.innerHTML = k && B.fotos[k] ? foto(k) : '<p class="pl-no">De este altar no hay foto en el libro.</p>'; const im = $('img', o); im && cargaImg(im); }
 
