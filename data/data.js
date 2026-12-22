@@ -13,6 +13,13 @@ const COMENTARIOS = { url:'https://qpwnymeblsgaicjapdsl.supabase.co', key:'sb_pu
 const NOTICIAS = [
 {
 "id": 14,
+"recursos": [
+{ "tras": 0, "tipo": "cifras", "datos": [[20, "min", "antes llegan Medinaceli y la Esperanza a la Plaza Mayor"], [27, "feb", "nueva fecha para presentar el cartel"], [35934, "€", "a repartir entre las hermandades"]] },
+{ "tras": 1, "tipo": "desfase", "titulo": "Cuánto cambia cada horario", "filas": [["Coronación y Prendimiento", -30, "salida y entrada"], ["Medinaceli y Esperanza", -20, "llegada a la Plaza Mayor"], ["Medinaceli y Esperanza", 15, "salida"], ["Las Penas", 15, "salida y entrada"]] },
+{ "tras": 3, "tipo": "fecha", "de": "2027-02-20", "a": "2027-02-27" }
+],
+"sangre": { "2": 0 },
+"sangrePos": { "2": "46% 100%" },
 "seccion": "Asociación de Cofradías",
 "date": "2026-12-22",
 "title": "El Encuentro del Martes Santo se adelanta 20 minutos: así cambian los horarios de 2027",
@@ -28,6 +35,7 @@ const NOTICIAS = [
 },
 {
 "id": 13,
+"recursos": [{ "tras": 0, "tipo": "cifras", "datos": [[2, "millones €", "para toda la provincia"], [138, "entidades", "reciben ayuda"], [169, "solicitudes", "se presentaron"]] }],
 "seccion": "Patrimonio",
 "date": "2026-12-06",
 "title": "Así reparte la Diputación sus ayudas entre las hermandades de la capital",
@@ -50,6 +58,7 @@ const NOTICIAS = [
 },
 {
 "id": 11,
+"juntos": true,
 "seccion": "Asociación de Cofradías",
 "date": "2026-11-30",
 "title": "Los proyectos de Martín Aguirre: sala de exposiciones en el Guardapasos y abono para las tribunas",
@@ -90,6 +99,7 @@ const NOTICIAS = [
 },
 {
 "id": 8,
+"recursos": [{ "tras": 0, "tipo": "votos", "rondas": [["11 de junio", [["a favor", 11], ["en contra", 12], ["abstención", 1]]], ["7 de julio", [["Martín Aguirre", 13], ["José Manuel Moreno", 10], ["en blanco", 1]]]] }],
 "seccion": "Asociación de Cofradías",
 "date": "2026-11-06",
 "title": "El obispo ratifica a Emilio Martín Aguirre como presidente de la Asociación de Cofradías",
@@ -100,6 +110,7 @@ const NOTICIAS = [
 },
 {
 "id": 1,
+"recursos": [{ "tras": 0, "tipo": "cifras", "datos": [[30, "años", "cumple la banda en 2026"]] }],
 "seccion": "Música",
 "date": "2026-10",
 "title": "El Santo Descendimiento llevará a la Banda Coronación de Espinas de Córdoba",
@@ -110,6 +121,7 @@ const NOTICIAS = [
 },
 {
 "id": 4,
+"recursos": [{ "tras": 0, "tipo": "cifras", "datos": [[2, "millones €", "para conservar el patrimonio"], [138, "entidades", "de toda la provincia"]] }],
 "seccion": "Patrimonio",
 "date": "2026-09-16",
 "title": "Dos millones de la Diputación para conservar el patrimonio de las hermandades",
