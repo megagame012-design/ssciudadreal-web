@@ -2252,6 +2252,29 @@ html.dia-inma .h-body::before,html.dia-inma .h-amb{display:none}
 /* Tarjetas de hermandad con cardK: la foto se agranda y sube para que el nombre no tape la cara */
 .hc .hc-media[style*="--ck"] img{height:calc(100% * var(--ck));translate:0 calc((1 - var(--ck)) / var(--ck) * 100%)}
 
+/* Noticias por meses, tira de reportajes y créditos */
+.np-mes + .np-mes{margin-top:34px}
+.np-mes-h{margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--sep);font-family:var(--serif);font-size:calc(var(--t-title2) * 1.05);font-weight:700;line-height:1.1}
+.np-mes-h span{color:var(--label-2)}
+.np-mes > .np-lead:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.np-rep{margin:10px 0 26px}
+.np-rep-rail{display:flex;gap:14px;margin:0 calc(-1 * (var(--margin) + 4px));padding:0 calc(var(--margin) + 4px);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 calc(var(--margin) + 4px);scrollbar-width:none;touch-action:pan-x pan-y}
+.np-rep-rail::-webkit-scrollbar{display:none}
+.np-rep-c{flex:none;width:min(84%,340px);scroll-snap-align:start;display:grid;grid-template-columns:78px 1fr;gap:16px;align-items:center;padding:12px;border-radius:18px;text-align:left;color:#F6F2EA;background:var(--rp);transition:transform 220ms var(--ease-out)}
+.np-rep-c:active{transform:scale(.98)}
+.np-rep-c img{display:block;width:78px;height:auto;aspect-ratio:1000/1414;object-fit:cover;border-radius:3px 5px 5px 3px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.np-rep-c span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.np-rep-c b{font-family:var(--serif);font-size:calc(var(--t-title2) * 1.05);font-weight:700;line-height:1.02}
+.np-rep-c em{font-style:normal;font-size:var(--t-footnote);line-height:1.35;color:#ead9e2}
+.np-rep-c i{display:inline-flex;align-items:center;gap:3px;margin-top:3px;font-style:normal;font-size:var(--t-footnote);font-weight:700}
+.ar-src{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ar-cred{margin:26px 0 0;padding-top:14px;border-top:1px solid var(--sep);font-size:var(--t-footnote);line-height:1.5;color:var(--label-2)}
+@media (max-width:759px){.ar-cred{margin-left:calc(var(--margin) + 6px);margin-right:calc(var(--margin) + 6px)}}
+@media (min-width:1024px){
+  .np-cols.is-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .np-cols.is-2 .np-item:last-child{border-right:0;padding-right:0!important}
+}
+
 /* =====================================================================
    Reportajes: tarjeta en Hoy, biblioteca y lector del libro
    ===================================================================== */

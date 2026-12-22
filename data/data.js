@@ -9,6 +9,21 @@ const IMG_FERIA_SAB = "img/feria-sabado.webp";
 const IMG_FERIA_DOM = "img/feria-domingo.webp";
 const NOTICIAS = [
 {
+"id": 14,
+"seccion": "Asociación de Cofradías",
+"date": "2026-12-22",
+"title": "El Encuentro del Martes Santo se adelanta 20 minutos: así cambian los horarios de 2027",
+"source": "La Tribuna de Ciudad Real",
+"sourceUrl": "https://www.latribunadeciudadreal.es/noticia/zf333331a-a61c-4d93-90f542510007d5f2/202612/el-encuentro-de-la-semana-santa-2027-se-adelantara-20-minutos",
+"text": "La Semana Santa de 2027 ya tiene horarios e itinerarios. El pleno de la Asociación de Cofradías los aprobó el 21 de diciembre con cambios en varias jornadas, y uno de ellos toca a una de las citas más esperadas del Martes Santo: **Medinaceli y la Esperanza llegarán a la Plaza Mayor 20 minutos antes**, así que también se adelanta su Encuentro.\n\n**Qué cambia en cada hermandad**\n- **Medinaceli y Esperanza:** salen 15 minutos más tarde y ya no hacen el recorrido inicial por el barrio. A la vuelta dejan María Cristina, Cruz, Libertad y Alonso Quijano, y regresan por Calatrava, Paloma, Libertad, Cardenal Monescillo, Lanza y Mata.\n- **Las Penas:** salida y entrada, un cuarto de hora más tarde.\n- **Coronación y Prendimiento:** salida y entrada, media hora antes.\n- **Silencio:** nuevos horarios de llegada a la Plaza de la Merced y de paso por el recorrido oficial, tanto en la procesión de la Virgen del Mayor Dolor como en la del Silencio.\n- **Soledad:** deja las calles Feria y Caballeros; desde María Cristina seguirá por Toledo.\n\n**La Caridad abrirá la Pasionaria de Santiago**\n\nEl Jueves Santo cambia el orden. El Santísimo Cristo de la Caridad irá en primer lugar desde la salida, un puesto que hasta ahora ocupaba la Santa Cena. Eso mueve los horarios de las cuatro hermandades de Santiago.\n\n**La presentación del cartel pasa al 27 de febrero**\n\nEstaba prevista para el día 20, pero coincidía con el Encuentro Diocesano de Cofradías y Hermandades, en Almodóvar del Campo. Se descartó el viernes 19 porque varias cofradías ya tenían actos, y será finalmente el **27 de febrero por la mañana**.\n\n**Otros acuerdos del pleno**\n\n**Vía Crucis de las cofradías.** Se quiere celebrar el primer sábado de Cuaresma, con una imagen de Cristo de la Semana Santa llevada a la Catedral. Aún depende de lo que decidan los sacerdotes del Arciprestazgo.\n\n**El paso del Resucitado.** En 2027 estrenará la talla del frontal de la canastilla y cuatro candelabros de guardabrisas, obra de José Ángel Banegas. El resto quedará terminado en 2028. El pleno aprobó además vender el paso antiguo.\n\n**Subvenciones.** Se repartirán 35.934 euros entre las hermandades, correspondientes a 2026. También se informó de las bases de la ayuda municipal de 100.000 euros para restaurar y adquirir patrimonio.\n\n**Juventud cofrade.** El domingo 27 de diciembre, a las 19:30 h, la parroquia de Santiago acoge el acto por San Juan Evangelista, su patrón.\n\n**Jornadas Arte y Cofradías.** La quinta edición, de la Facultad de Letras, será el 24 de febrero y el 3 de marzo, dedicada al patrimonio musical de la Semana Santa.\n\n**Guardapasos.** El presidente informó de las fechas de apertura, a partir de enero.",
+"coverImage": "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhqZg6C3l08owyxZRQfIhmD6UdalqqweCmECcPVUF7_0c2CFy35g5i76XJbETwVP9jcw39hiaZYjW06pI67U86w8wVB-6u9A7K8AAUPOHA357foiYqhwY9nRVCxlB185TeGmDFYQbRBfzYgIhyphenhyphenR9OUXoHyx6Nh9I-OaHznMGh3S_8UF157XUiu1ABSLiZc/s1600/F-5950...jpg",
+"coverPos": "50% 45%",
+"fotoCredit": "Laura Arroyo Fotografía",
+"images": [
+"https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh4kOJRCrfXDCeJf0N5pev-iq4kOp5Vk9fuKXJuDNVDGvTbowTA0xi9wFcnMmF_ITGkmvdXLc8Ecd5t05-wzxx_i6efiKFSS_cDTFzLKwrX-Sffau5WiMhapHwCtrFsp6dxr3OaPkXerFDqNLbB0t8U3FkD1eSzzVoF71qzPkpjfae0kxGvCeWjjMe5vug/s1600/F-6015...jpg"
+]
+},
+{
 "id": 13,
 "seccion": "Patrimonio",
 "date": "2026-12-06",

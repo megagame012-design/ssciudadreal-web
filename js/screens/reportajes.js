@@ -49,8 +49,10 @@ register('/reportajes', 'hoy', () => {
 let abierto = null;
 // Con enlace directo al libro no hay biblioteca detrás: se abre al salir
 const salir = () => document.querySelector('.rp-screen') ? back() : navigate('/reportajes', { replace:true });
-register('/reportajes/([^/]+)', 'hoy', id => {
+const lector = cerrar => id => {
   const r = porId(id); if (!r) return null;
-  return screen({ title:r.titulo, noNav:true, large:false, content:'', onShow: s => { if (!abierto) abierto = abrirLibro(r, salir); s.el.classList.add('rp-under'); },
+  return screen({ title:r.titulo, noNav:true, large:false, content:'', onShow: s => { if (!abierto) abierto = abrirLibro(r, cerrar); s.el.classList.add('rp-under'); },
     onDestroy: () => { if (abierto) { abierto.cerrar(); abierto = null; } const b = $('.rp-screen [data-abrir]'); if (b) b.textContent = seguir(r.id); } });
-});
+};
+register('/reportajes/([^/]+)', 'hoy', lector(salir));
+register('/noticias/reportaje/([^/]+)', 'noticias', lector(back));   // abierto desde Noticias: al cerrar se vuelve allí
