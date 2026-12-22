@@ -2408,7 +2408,7 @@ function abrirLibro(r, salir){
     }
     return x + (fuera.length ? `<section class="ex ex-${fuera.map(e => e[0]).join('-')} n${fuera.length}">${fuera.map(pieza).join('')}</section>` : '');
   }
-  const nota = o => o.k === 'recreacion' ? ['El grabado original', 'Recreación con inteligencia artificial'] : o.k.startsWith('c_') ? ['La fotografía original', 'Con el color añadido por SS Ciudad Real con IA'] : ['', ''];
+  const nota = o => o.k === 'recreacion' ? ['El grabado original', 'Recreación con inteligencia artificial'] : o.k === 'misericordia_3' ? ['Primera salida, 13 de abril de 1990. Foto Mena', 'Primera salida, 13 de abril de 1990. Foto Mena'] : o.k.startsWith('c_') ? ['La fotografía original', 'Con el color añadido por SS Ciudad Real con IA'] : ['', ''];
   const pildora = o => { const [a, b] = nota(o); return a ? `<p class="es-n"><span>${a}</span><span>${b}</span></p>` : ''; };
   const sang = b => `<section class="sg ${b.op.w > b.op.h ? 'h' : 'v'}" data-an="sang"><div class="sg-p">${escena(b.op, b.pos, '')}<div class="sg-v"></div><div class="sg-t"><h2 class="pal">${palabras(esc(b.t))}</h2><p>${esc(b.s)}</p>${pildora(b.op)}${b.op.o ? `<button type="button" class="lv-ver" data-ver="${b.op.o}">${nota(b.op)[0] ? 'Ver la foto original' : 'Ver la foto entera'}</button>` : ''}</div></div></section>`;
   const equis = b => `<section class="xx" data-an="equis"><div class="xx-p">${escena(b.op, b.pos)}<div class="xx-v"></div><h2>${esc(b.t)}</h2><p>${esc(b.s)}</p></div></section>`;
