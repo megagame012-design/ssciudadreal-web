@@ -10,6 +10,7 @@ import { openEvent } from './evento.js';
 import { profileBtn } from './common.js';
 import { nextCitas, TIPOS } from './ensayos.js';
 import { cambiosFeature } from './cambios.js';
+import { reportajesFeature } from './reportajes.js';
 
 const now = () => new Date();
 const dateOverline = () => { const d = now(); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`.toUpperCase(); };
@@ -122,6 +123,10 @@ register('/hoy', 'hoy', () => {
     ${inma ? inmaPrayer() : ''}
     <div class="hx">
       ${ora ? `<section class="hx-sec hx-prayer"><div class="prayer selectable"><p class="overline">Oración · ${ora[0]}</p>${ora[1].map(p => `<p>${p}</p>`).join('')}<p class="amen">Amén.</p></div></section>` : ''}
+      <section class="hx-sec hx-rep">
+        ${head('Reportajes', 'Para leer con calma')}
+        ${reportajesFeature()}
+      </section>
       <div class="hx-grid">
         <section class="hx-sec hx-agenda" aria-labelledby="hx-ag-t">
           ${head('Agenda', '<span id="hx-ag-t">Lo próximo</span>')}

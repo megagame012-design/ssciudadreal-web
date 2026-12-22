@@ -515,3 +515,13 @@ const ENSAYOS = [
       { t:'ensayo', n:2, f:'2027-02-26', h:'21:00', l:GUARDAPASOS },
       { t:'ensayo', n:3, f:'2027-03-14', h:'10:30', l:GUARDAPASOS } ] }
 ];
+
+/* ---------- Reportajes (la biblioteca) ----------
+   Un objeto por libro; el primero es el destacado en Hoy. El contenido y las fotos de cada libro van en libros/<id>/
+   (se generan aparte; los pinta js/screens/libro.js). */
+const REPORTAJES = [
+  { id:'el-otro-san-pedro', titulo:'El otro San Pedro', subtitulo:'Historia en imágenes de una parroquia de Ciudad Real y sus cofradías',
+    gancho:'Lo que hubo dentro de San Pedro y ya no se ve.',
+    texto:'Un altar mayor que imitaba mármoles, un coro que ya no existe y una Dolorosa que casi nadie recuerda. La parroquia de San Pedro y sus hermandades, contadas con fotografías antiguas.',
+    datos:['18 capítulos', '182 fotografías', 'Unos 50 minutos'], color:'#46192f', portada:'img/reportajes/el-otro-san-pedro.jpg' }
+];

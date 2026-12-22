@@ -17,6 +17,7 @@ import './screens/hermandades.js';
 import './screens/ajustes.js';
 import './screens/noticias.js';
 import './screens/ensayos.js';
+import './screens/reportajes.js';
 
 applyPrefs();
 installSpringCurves();
