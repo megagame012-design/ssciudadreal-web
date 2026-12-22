@@ -2301,7 +2301,7 @@ html.lb-open .tabbar,html.lb-open .snow{visibility:hidden}
 .lv-in{overflow:clip}
 /* Barra */
 .lv-bar{position:absolute;z-index:8;left:50%;top:calc(var(--safe-t) + 10px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;max-width:calc(100% - 24px);padding:3px;border-radius:999px;color:var(--cr);background:rgba(50,16,33,.78);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 8px 28px rgba(40,8,24,.26);overflow:hidden;transition:transform 420ms var(--ex)}
-.lv-bar.ab{transform:translate(-50%,calc(-100% - var(--safe-t) - 16px))}
+.lv-bar.ab:not(:focus-within:has(:focus-visible)){transform:translate(-50%,calc(-100% - var(--safe-t) - 60px));box-shadow:none;visibility:hidden;transition:transform 420ms var(--ex),box-shadow 160ms ease,visibility 0s 420ms}
 .lv-b{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;transition:background 160ms ease}
 .lv-tt{min-width:0;height:44px;padding:0 6px;font:500 15px/1 var(--hk)}.lv-tt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(58vw,420px);line-height:1.4}
 .lv-pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--li);transform-origin:0 50%;transform:scaleX(var(--p,0))}

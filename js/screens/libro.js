@@ -197,7 +197,9 @@ export function abrirLibro(r, salir){
     const m = sc.scrollHeight - H, p = m > 0 ? sc.scrollTop / m : 0; bar.style.setProperty('--p', p); guarda(p); arranca(); }
   const pide = () => { if (!pend) pend = requestAnimationFrame(tick); };
   let vis = new Set(), gt = 0; const guarda = p => { clearTimeout(gt); gt = setTimeout(() => { if (cap >= 0) try { localStorage.setItem('sscr-libro-' + r.id, JSON.stringify({ c:cap, p:+p.toFixed(4) })); } catch (e) {} }, 300); };
-  let yA = 0; sc.addEventListener('scroll', () => { const y = sc.scrollTop; bar.classList.toggle('ab', y > yA + 4 && y > 200 ? true : y < yA - 4 || y < 100 ? false : bar.classList.contains('ab')); yA = y; pide(); }, { passive:true });
+  // La barra se esconde al bajar y solo vuelve si se sube con intención (no por un pequeño retroceso)
+  let yA = 0, sube = 0; sc.addEventListener('scroll', () => { const y = sc.scrollTop, d = y - yA; yA = y; sube = d < 0 ? sube - d : 0;
+    if (y < 80 || sube > 140) bar.classList.remove('ab'); else if (d > 0 && y > 160) bar.classList.add('ab'); pide(); }, { passive:true });
   function cuenta(el){
     if (el._c || quieto) return; el._c = 1; const s = el.dataset.n, m = s.match(/^(\d{1,3}(?:\.\d{3})+|\d+)/); if (!m || /^\d{1,2}\.\d{2}$/.test(s)) return;
     const v = +m[1].replace(/\./g, ''), an_ = !m[1].includes('.') && v > 1000 && v < 2100, a = an_ ? v - 60 : 0, t0 = performance.now(), D = 1300, pt = m[1].includes('.');
