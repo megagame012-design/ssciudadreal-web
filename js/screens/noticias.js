@@ -172,6 +172,46 @@ function meGusta(s, id){
   });
 }
 
+/* ---------- Comentarios ----------
+   Se guardan en Supabase (COMENTARIOS en data/data.js; sin configurar, el apartado no sale).
+   Todo comentario llega como pendiente y solo se ve cuando se aprueba en Supabase. La clave es pública:
+   los permisos los pone la base de datos (leer aprobados y enviar, nada más).                        */
+const cOn = () => typeof COMENTARIOS !== 'undefined' && COMENTARIOS.url && COMENTARIOS.key;
+const cPide = (q, o = {}) => fetch(`${COMENTARIOS.url}/rest/v1/comentarios${q}`, { cache:'no-store', ...o, headers:{ apikey:COMENTARIOS.key, 'Content-Type':'application/json', ...o.headers } }).then(r => { if (!r.ok) throw new Error(r.status); return r; });
+const cHTML = () => `
+      <section class="nv-com" data-com hidden>
+        <h2 class="ar-sub nv-pal" aria-label="Comentarios">${nvPal('Comentarios')}</h2>
+        <div class="nv-com-l" aria-live="polite"></div>
+        <form class="nv-com-f">
+          <label>Tu nombre<input name="nombre" type="text" autocomplete="nickname" maxlength="40" required minlength="2"></label>
+          <label>Tu comentario<textarea name="texto" rows="4" maxlength="800" required minlength="2"></textarea></label>
+          <input class="nv-com-w" name="web" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <label class="nv-com-ok"><input name="acepto" type="checkbox" required><span>Acepto que se publiquen mi nombre y mi comentario.</span></label>
+          <p class="nv-com-e" role="alert" hidden></p>
+          <button type="submit" class="btn btn-filled btn-wide">Enviar comentario</button>
+          <p class="nv-com-p">Lo revisamos antes de publicarlo. SS Ciudad Real guarda tu nombre, el texto y la fecha en Supabase, solo para mostrarlos aquí. Puedes firmar con un apodo y pedir que lo borremos por <a href="https://www.instagram.com/ss.ciudad_real" target="_blank" rel="noopener">Instagram</a>.</p>
+        </form>
+      </section>`;
+function comentarios(s, id){
+  const el = $('[data-com]', s.el); if (!el || !cOn()) return; el.hidden = false;
+  const L = $('.nv-com-l', el), f = $('form', el), err = $('.nv-com-e', el), b = $('button', f);
+  cPide(`?noticia=eq.${id}&select=id,nombre,texto,creado&order=creado.asc&limit=200`).then(r => r.json()).then(C => {
+    L.innerHTML = C.length ? C.map(c => `<article class="nv-com-c"><h3>${esc(c.nombre)}</h3><time datetime="${esc(c.creado)}">${esc(new Date(c.creado).toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' }))}</time><p>${esc(c.texto).replace(/\n+/g, '<br>')}</p></article>`).join('') : '<p class="nv-com-0">Todavía no hay comentarios. El tuyo puede ser el primero.</p>';
+  }).catch(() => { L.innerHTML = '<p class="nv-com-0">Ahora mismo no se pueden cargar los comentarios.</p>'; });
+  const falla = t => { err.textContent = t; err.hidden = !t; };
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); if (b.disabled) return; falla('');
+    const nombre = f.nombre.value.trim(), texto = f.texto.value.trim();
+    if (nombre.length < 2 || texto.length < 2) return falla('Escribe tu nombre y tu comentario.');
+    if (/https?:\/\/|www\./i.test(nombre + ' ' + texto)) return falla('No se pueden poner enlaces en los comentarios.');
+    b.disabled = true; b.textContent = 'Enviando…';
+    try {
+      if (!f.web.value) await cPide('', { method:'POST', headers:{ Prefer:'return=minimal' }, body:JSON.stringify({ noticia:id, nombre, texto }) });
+      f.outerHTML = '<p class="nv-com-g" role="status"><b>Gracias, lo hemos recibido.</b> Tu comentario saldrá aquí cuando lo revisemos.</p>';
+    } catch (x) { b.disabled = false; b.textContent = 'Enviar comentario'; falla('No se ha podido enviar. Prueba otra vez dentro de un rato.'); }
+  });
+}
+
 /* ---------- Cuerpo del artículo ----------
    · «**Título**» solo en un párrafo  → ladillo
    · «**Clave.** texto»               → punto clave (se agrupan los seguidos)
@@ -262,6 +302,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
       ${evs.length ? `<aside class="ar-side"><h2 class="ar-sub nv-pal" aria-label="En la agenda">${nvPal('En la agenda')}</h2><div class="ar-tks">${evs.map(ticket).join('')}</div><p class="ar-side-note">Toca un acto para verlo y añadirlo a tu calendario.</p></aside>` : ''}
       ${n.sourceUrl || n.fotoCredit ? `<p class="ar-cred">${n.sourceUrl ? `Noticia elaborada por SS Ciudad Real a partir de la información publicada por <a class="ar-src" href="${esc(n.sourceUrl)}" target="_blank" rel="noopener">${esc(n.source)}</a>.` : ''}${n.fotoCredit ? ` Fotografías: ${esc(n.fotoCredit)}.` : ''}</p>` : ''}
       <div class="nv-fin nv-r"><button type="button" class="nv-gusta is-big" data-gusta="largo" aria-pressed="false">${icon('heart', 24)}<span class="tnum">Me gusta</span></button><button type="button" class="nv-comp" data-share>${icon('share', 20)}Compartir</button></div>
+      ${cOn() ? cHTML() : ''}
       ${sig ? `<section class="nv-sig"><h2 class="ar-sub nv-pal" aria-label="Seguir leyendo">${nvPal('Seguir leyendo')}</h2>
         <button type="button" class="nv-sig-c nv-crece" data-go="/noticias/${sig.id}"><span class="nv-sig-in"><span class="ph">${pic(sig, 1200, { ws:[640, 1200], sizes:'(min-width:760px) 760px, 100vw' })}</span><span class="nv-sig-t"><small>${esc(sec(sig))} · ${esc(fmtNewsDate(sig.date))}</small><b>${esc(sig.title)}</b></span></span></button>
         ${otras.map(m => `<button type="button" class="ar-more-card nv-r" data-go="/noticias/${m.id}"><span class="ar-more-ph ph">${pic(m, 360, { ws:[360], sizes:'110px' })}</span>
@@ -280,7 +321,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
       const max = art.offsetTop + art.offsetHeight - s.scroller.clientHeight;
       bar.style.transform = `scaleX(${Math.min(1, Math.max(0, y / Math.max(1, max)))})`;
     };
-    alBajar(s, onScroll); onScroll(); meGusta(s, n.id);
+    alBajar(s, onScroll); onScroll(); meGusta(s, n.id); comentarios(s, n.id);
     s.el.addEventListener('click', e => {
       const p = e.target.closest('[data-nph]'); if (p) openViewer(imgs.map(u => ({ url:u, credit:n.fotoCredit ?? n.source })), +p.dataset.nph, p);
       if (e.target.closest('[data-share]')) share(n.title, `${location.origin}/noticias/${n.id}`, toast);

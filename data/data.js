@@ -7,6 +7,9 @@ const IMG_BANDA = "img/banda-coronacion.webp";
 const IMG_CARTEL_DESC = "img/cartel-descendimiento.webp";
 const IMG_FERIA_SAB = "img/feria-sabado.webp";
 const IMG_FERIA_DOM = "img/feria-domingo.webp";
+/* Comentarios de las noticias (Supabase). url: https://xxxx.supabase.co · key: la «publishable key», que es pública */
+const COMENTARIOS = { url:'https://qpwnymeblsgaicjapdsl.supabase.co', key:'sb_publishable_gWwmZihNvE3qJeW5YML9jA_wchQ1uQ4' };
+
 const NOTICIAS = [
 {
 "id": 14,
