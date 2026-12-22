@@ -33,8 +33,8 @@ document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.targe
 document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG') { t.classList.add('is-broken'); t.closest('.ph')?.classList.add('is-broken'); } }, true);
 markLoaded();
 
-/* Bienvenida «Novedades» (solo la primera vez) */
-if (!prefs.onboarded) setTimeout(() => {
+/* Bienvenida «Novedades» (solo la primera vez; si se entra directo a un libro, espera a otra visita para no taparlo) */
+if (!prefs.onboarded && !/\/reportajes\/./.test(location.pathname + location.hash)) setTimeout(() => {
   const row = (ic, color, t, d) => `<li class="wn-row"><span class="wn-ico" style="color:${color}">${icon(ic, 34)}</span><span><b>${t}</b><span>${d}</span></span></li>`;
   const sh = openSheet({ label:'Te damos la bienvenida', plain:true, right:'', content:`<div class="whatsnew">
     <h1 class="wn-title">Te damos la bienvenida a SS Ciudad Real</h1>
