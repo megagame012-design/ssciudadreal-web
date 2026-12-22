@@ -70,7 +70,7 @@ export function abrirLibro(r, salir){
   const url = n => { if (!urls.has(n)) urls.set(n, bytes(`${base}i/${n}.pag`).then(b => URL.createObjectURL(new Blob([b], { type:'image/webp' })))); return urls.get(n); };
   const bmp = async n => { const im = new Image(); im.src = await url(n); await im.decode(); return im; };
   const foto = (k, cls = '', cap_ = true) => { const f = B.fotos[k]; if (!f) return ''; const at = `width="${f.w}" height="${f.h}"`;
-    return `<figure class="ft ${cls}" style="--ar:${(f.w / f.h).toFixed(4)}"><button type="button" class="ft-b" data-ver="${k}" style="background:${f.c}" aria-label="Ampliar: ${esc(f.t.replace(/<[^>]+>/g, ''))}"><img data-f="${k}" ${at} alt="${esc(f.t.replace(/<[^>]+>/g, ''))}" draggable="false"></button>${cap_ ? `<figcaption><b>${f.n}</b>${f.t}</figcaption>` : ''}</figure>`; };
+    return `<figure class="ft ${cls}" style="--ar:${(f.w / f.h).toFixed(4)}"><button type="button" class="ft-b" data-ver="${k}" aria-label="Ampliar: ${esc(f.t.replace(/<[^>]+>/g, ''))}"><img data-f="${k}" ${at} alt="${esc(f.t.replace(/<[^>]+>/g, ''))}" draggable="false"></button>${cap_ ? `<figcaption><b>${f.n}</b>${f.t}</figcaption>` : ''}</figure>`; };
   const cargaImg = im => { const k = im.dataset.f; if (!k || im.dataset.ok) return; im.dataset.ok = 1; const w = im.getBoundingClientRect().width * Math.min(2, devicePixelRatio || 1);
     url(k + (w > 820 ? '-l' : '-s')).then(u => { im.src = u; return im.decode().catch(() => {}); }).then(() => im.classList.add('ok')).catch(() => { im.dataset.ok = ''; }); };
 
@@ -117,7 +117,7 @@ export function abrirLibro(r, salir){
     linea: b => `<ol class="ln" data-an="linea" style="--n:${b[1].length}">${b[1].map(([a, t]) => `<li class="${a === '1936' ? 'no' : ''}"><b>${a}</b><span>${t}</span></li>`).join('')}</ol>`,
     caja: b => `<aside class="caja sube${b[3] ? ' clara' : ''}"><h3>${b[1]}</h3>${b[2].map(p => `<p>${p}</p>`).join('')}</aside>`,
     tabla: b => `<div class="tb" role="table"><div class="tb-r tb-h" role="row">${b[1].map(x => `<span role="columnheader">${x}</span>`).join('')}</div>${b[2].map(f => `<div class="tb-r sube" role="row">${f.map((x, i) => `<span role="cell" data-c="${esc(b[1][i])}">${x}</span>`).join('')}</div>`).join('')}</div>`,
-    plano: b => `<div class="pl"><div class="pl-s">${b[1]}</div><div class="pl-l">${b[2].map(([n, t]) => `<button type="button" data-pl="${n}"><b>${n}</b>${t}</button>`).join('')}</div><div class="pl-f"></div></div>`,
+    plano: b => `<div class="pl"><p class="pl-a">Toca un número para ver qué había allí.</p><div class="pl-s">${b[1]}</div><div class="pl-l">${b[2].map(([n, t]) => `<button type="button" data-pl="${n}"><b>${n}</b>${t}</button>`).join('')}</div><div class="pl-f"></div></div>`,
     antig: () => barras('', [['Vera Cruz', [[1562, 1690, 'o']], '1562'], ['Soledad', [[1565, 1735, 'p']], '1565'], ['Santo Crucifijo, hoy Cristo del Perdón', [[1599, 1735, 'p']], '1599']], 1550, 1735, [1550, 1600, 1650, 1700], [['o', 'Extinguida a finales del XVII'], ['p', 'Sigue viva']]),
     sedes: () => barras('Dónde ha tenido su sede cada hermandad', [['Soledad', [[1565, 1907, 'o'], [1907, 1916, 's'], [1916, 2026, 'p']]], ['Cristo del Perdón', [[1599, 2026, 'p']]], ['Jesús Caído', [[1605, 2026, 'p']]], ['Huerto', [[1688, 2026, 'p']]], ['Nazareno', [[1725, 1836, 'o'], [1836, 2026, 'p']]], ['Dolores', [[1845, 1936, 'p']]], ['Coronación', [[1926, 1936, 'p']]], ['Silencio', [[1942, 2026, 'p']]], ['Encuentro', [[1945, 2026, 'p']]], ['Misericordia', [[1985, 2026, 'p']]]], 1560, 2026, [1600, 1700, 1800, 1900, 2000], [['o', 'Convento o ermita'], ['s', 'San Juan de Dios'], ['p', 'San Pedro']]),
     tiempo: () => barras('La Pasionaria en el tiempo', [['Cristo del Perdón y de las Aguas', [[1599, 2026, 'o']], '1599', [1905, 1943]], ['Jesús Caído', [[1605, 2026, 'o']], '1605', [1912, 1943]], ['Oración en el Huerto', [[1688, 2026, 'o']], '1688', [1911, 1946]], ['Niño Jesús', [[1917, 1972, 's']], '1917', [1945]], ['Coronación de Espinas', [[1926, 1936, 's']], '1926'], ['El Encuentro', [[1945, 2026, 'o']], '1945', [1946]], ['La Misericordia', [[1985, 2026, 'o']], '1985', [1990]]], 1590, 2026, [1600, 1700, 1800, 1900, 2000], [['c', 'Llega una imagen nueva'], ['r', '1936']], 'Las cinco cofradías que forman hoy la Pasionaria nacieron con casi cuatro siglos de diferencia. Cada barra indica los años de vida de la hermandad o de su paso.', 1936)
@@ -146,7 +146,7 @@ export function abrirLibro(r, salir){
   }
   const nota = o => o.k === 'recreacion' ? ['El grabado original', 'Recreación con inteligencia artificial'] : o.k.startsWith('c_') ? ['La fotografía original', 'Con el color añadido por SS Ciudad Real con IA'] : ['', ''];
   const pildora = o => { const [a, b] = nota(o); return a ? `<p class="es-n"><span>${a}</span><span>${b}</span></p>` : ''; };
-  const sang = b => `<section class="sg ${b.op.w > b.op.h ? 'h' : 'v'}" data-an="sang"><div class="sg-p">${escena(b.op, b.pos, '')}<div class="sg-v"></div><div class="sg-t"><h2 class="pal">${palabras(esc(b.t))}</h2><p>${esc(b.s)}</p>${pildora(b.op)}${b.op.o ? `<button type="button" class="lv-ver" data-ver="${b.op.o}">Ver la foto original</button>` : ''}</div></div></section>`;
+  const sang = b => `<section class="sg ${b.op.w > b.op.h ? 'h' : 'v'}" data-an="sang"><div class="sg-p">${escena(b.op, b.pos, '')}<div class="sg-v"></div><div class="sg-t"><h2 class="pal">${palabras(esc(b.t))}</h2><p>${esc(b.s)}</p>${pildora(b.op)}${b.op.o ? `<button type="button" class="lv-ver" data-ver="${b.op.o}">${nota(b.op)[0] ? 'Ver la foto original' : 'Ver la foto entera'}</button>` : ''}</div></div></section>`;
   const equis = b => `<section class="xx" data-an="equis"><div class="xx-p">${escena(b.op, b.pos)}<div class="xx-v"></div><h2>${esc(b.t)}</h2><p>${esc(b.s)}</p></div></section>`;
 
   /* ---------- Capítulos ---------- */
@@ -188,7 +188,7 @@ export function abrirLibro(r, salir){
     sang(el, q, H){ const p = clamp(-q.top / (q.height - H), 0, 1), E = escenas.get($('.es', el)), a = quieto ? 1 : sua(.05, .7, p); if (E) { E.meta = a; E.z = (1 - p) * .1; } el.classList.toggle('col', a > .5); el.style.setProperty('--p', p); },
     equis(el, q, H){ const p = clamp((H - q.top) / (H + q.height), 0, 1), E = escenas.get($('.es', el)); if (E) { E.meta = 1; E.z = p * .18; } $('h2', el).style.transform = quieto ? '' : `translate3d(${lerp(14, -14, p)}%,0,0)`; },
     portada(el, q, H){ const p = quieto ? 0 : clamp(-q.top / (q.height - H), 0, 1), l = el._l || (el._l = $('.pt-l', el)), c = $('.pt-c', el), W = sc.clientWidth, w = l.offsetWidth, hh = l.offsetHeight;
-      const a = sua(.04, .5, p), g = sua(.5, .92, p), k = lerp(1, Math.max(W / w, H / hh) * 1.12, g); c.style.transform = `rotateY(${-172 * a}deg)`; c.style.opacity = 1 - sua(.42, .54, p);
+      const a = sua(.04, .5, p), g = sua(.5, .92, p), k = lerp(1, Math.max(W / w, H / hh) * 1.12, g); c.style.transform = `rotateY(${-172 * a}deg)`; for (const x of c.children) x.style.opacity = 1 - sua(.42, .54, p);
       l.style.transform = `translate3d(${lerp(0, W > 820 ? w * .5 * a * (1 - g) : w * .18 * a * (1 - g), 1)}px,0,0) scale(${lerp(.97, 1, sua(0, .1, p)) * k})`; l.style.borderRadius = lerp(4, 0, g) + 'px'; $('.pt-h', el).style.opacity = 1 - sua(.52, .7, p); el.style.setProperty('--g', g); $('.pt-baja', el).style.opacity = 1 - sua(0, .08, p); }
   };
   let pend = 0;
@@ -211,7 +211,7 @@ export function abrirLibro(r, salir){
     ioA = new IntersectionObserver(es => { es.forEach(e => { const S = e.target.dataset.an ? act : vis; e.isIntersecting ? S.add(e.target) : S.delete(e.target); }); pide(); }, { root:sc, rootMargin:'12% 0px 12% 0px' });
     ioE = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? monta(e.target).then(pide) : desmonta(e.target)), { root:sc, rootMargin:'70% 0px 70% 0px' });
     $$('.pal,.sube,.rev,.an,.tx p,.ab-n em', inn).forEach(x => io.observe(x)); $$('[data-an]', inn).forEach(x => ioA.observe(x)); $$('.rev img', inn).forEach(x => ioA.observe(x)); $$('.es', inn).forEach(x => ioE.observe(x)); $$('img[data-f]', inn).forEach(x => lejos.observe(x));
-    mideTiras(); pide();
+    mideTiras(); pide(); const q = $('.pl', inn); q && plano(1, q);
   }
   const espera = ms => new Promise(f => setTimeout(f, ms));
   async function ve(n, p = 0, primera = false){
