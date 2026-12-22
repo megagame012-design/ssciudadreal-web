@@ -223,6 +223,7 @@ svg.inline{display:inline-block;vertical-align:-3px}
 .vw-meta div{display:flex;justify-content:space-between;gap:12px;font-size:var(--t-subhead);padding-bottom:10px;border-bottom:var(--hairline) solid var(--sep)}
 .vw-meta dt{color:var(--label-2)}
 .vw-meta dd{text-align:right}
+.vw-credit{color:inherit;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- 6 · Hermandades ---------- */
 .seg-wrap{padding:0 var(--margin) 18px}

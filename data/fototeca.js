@@ -23,8 +23,10 @@ const ALBUMES = [
     titulo: 'Cultos a Nuestra Señora de la Esperanza',
     hermandad: 'Esperanza',
     lugar: 'Parroquia del Pilar',
-    portada: 1,
-    fotos: []
+    portada: 0,
+    foto: 'Vía Sacra',                      // autoría (sin ella: SS Ciudad Real); fotoUrl: enlace a su perfil
+    fotoUrl: 'https://www.instagram.com/viasacra.es?gwpx=eWk1d2cza3I2d3F5',
+    fotos: ['01.jpg', '02.jpg', '03.jpg', '04.jpg', '05.jpg', '06.jpg', '07.jpg', '08.jpg', '09.jpg', '10.jpg']
   },
   {
     id: '2026-11-05-soledad-triduo',

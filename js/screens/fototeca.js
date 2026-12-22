@@ -24,7 +24,7 @@ const findHerm = name => { const n = slug(name || ''); return n ? HERMS.find(x =
 const ALBUMS = (typeof ALBUMES !== 'undefined' ? ALBUMES : []).map(a => {
   const herm = findHerm(a.hermandad);
   const album = { ...a, herm, lugar: a.lugar || (herm && herm.h.sede) || '' };
-  album.photos = (a.fotos || []).map((f, k) => ({ url:`img/fototeca/${a.id}/${f}`, herm, album, k, credit:'SS Ciudad Real' }));
+  album.photos = (a.fotos || []).map((f, k) => ({ url:`img/fototeca/${a.id}/${f}`, herm, album, k, credit: a.foto || 'SS Ciudad Real' }));
   return album;
 }).sort((a, b) => b.fecha.localeCompare(a.fecha));
 const ALL = ALBUMS.flatMap(a => a.photos);
@@ -136,7 +136,8 @@ register('/fototeca/album/([^/]+)', 'fototeca', id => {
   const info = [
     cell({ icon:['agenda','red'], title:esc(cap(when(a, true))), sub:esc(tipo(a)), chev:false }),
     a.lugar ? cell({ icon:['church','gold'], title:esc(a.lugar), sub:'Lugar', chev:false }) : '',
-    hname ? cell({ icon:['hermandades','purple'], title:esc(hname), sub:'Hermandad', go: a.herm ? `/hermandades/${a.herm.id}` : '', chev: !!a.herm }) : ''
+    hname ? cell({ icon:['hermandades','purple'], title:esc(hname), sub:'Hermandad', go: a.herm ? `/hermandades/${a.herm.id}` : '', chev: !!a.herm }) : '',
+    a.foto ? cell({ icon:['fototeca','blue'], title:esc(a.foto), sub:'Fotografía', chev:false, href:a.fotoUrl || '', external:!!a.fotoUrl }) : ''
   ].filter(Boolean);
   const content = `
     <header class="album-hero${c ? '' : ' no-cover'}${soon(a) ? ' is-soon' : ''}">
@@ -155,7 +156,7 @@ register('/fototeca/album/([^/]+)', 'fototeca', id => {
     ${section(info)}
     ${a.photos.length ? `<div class="album-mosaic">${a.photos.map((p, k) => `<button type="button" class="am-item ph" data-ph="${k}" aria-label="Foto ${k + 1} de ${a.photos.length}">${img(p.url, 640, { ws:[640, 1350], sizes:'(min-width:760px) 25vw, 50vw' })}</button>`).join('')}</div>`
       : `<div class="empty">${icon('fototeca', 44)}<span class="soon-pill static">Próximamente</span><h3>Álbum en construcción</h3><p>${a.fecha > new Date().toISOString().slice(0, 10) ? 'SS Ciudad Real estará en este culto. Las fotografías llegarán aquí muy pronto.' : 'Estamos preparando las fotografías de este culto. Muy pronto, aquí.'}</p></div>`}
-    <p class="home-foot">${soon(a) ? 'Álbum en construcción · SS Ciudad Real' : `${plural(a.photos.length, 'fotografía', 'fotografías')} de SS Ciudad Real`}</p>`;
+    <p class="home-foot">${soon(a) ? 'Álbum en construcción · SS Ciudad Real' : `${plural(a.photos.length, 'fotografía', 'fotografías')} de ${esc(a.foto || 'SS Ciudad Real')}`}</p>`;
   return screen({ title:a.titulo, navTitle: tipo(a), large:false, grouped:true, clearNav:!!c, content, setup: s => {
     if (c) {
       s.el.classList.add('has-stretch');
