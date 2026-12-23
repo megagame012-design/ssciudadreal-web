@@ -1993,6 +1993,8 @@ const SECCION = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
 const portada = t => t.portada || (delTiempo(t)[0] && delTiempo(t)[0].photos[0].url) || '';
 /* «este Adviento», «esta Navidad»: el artículo va en cada tiempo (art) */
 const este = t => t.art || 'este', Este = t => este(t).replace('e', 'E'), todo = t => este(t) === 'esta' ? 'Toda la' : 'Todo';
+/* Tiempos ya abiertos, el más reciente primero */
+const visibles = () => TIEMPOS.filter(t => t.desde <= TODAY || isNow(t)).reverse();
 const isNow = t => tiempoActual() && tiempoActual().id === t.id;
 /* Galería de cada imagen: /fototeca/cambios/<tiempo>/<imagen> */
 const galSlug = c => c.id.startsWith(c.tiempo + '-') ? c.id.slice(c.tiempo.length + 1) : c.id;
@@ -2006,16 +2008,15 @@ const ordenados = t => { const list = delTiempo(t); return IMGS().map(v => list.
 
 /* ---------- Ficha de hermandad: el cambio del tiempo actual ---------- */
 function cambiosHerm(x){
-  const t = tiempoActual(); if (!t) return '';
-  const own = delTiempo(t).filter(c => c.herm && slug(c.herm.name) === slug(x.name));
+  const own = visibles().flatMap(t => delTiempo(t).filter(c => c.herm && slug(c.herm.name) === slug(x.name)).map(c => ({ ...c, t })));
   if (!own.length) return '';
   return `<section class="hf-sec cb-herm"><h2 class="ev-h2">Cambios</h2>
     ${own.map(c => `<div class="cb-v">
-      <p class="cb-v-head"><b>${esc(c.virgen)}</b><span>Vestida para ${esc(t.periodo)} · ${t.anio}</span></p>
-      <div class="cb-strip hscroll" role="group" aria-label="Fotos de ${esc(c.virgen)} en ${esc(t.periodo)}">
+      <p class="cb-v-head"><b>${esc(c.virgen)}</b><span>Vestida para ${esc(c.t.periodo)} · ${c.t.anio}</span></p>
+      <div class="cb-strip hscroll" role="group" aria-label="Fotos de ${esc(c.virgen)} en ${esc(c.t.periodo)}">
         ${c.photos.map((p, k) => `<button type="button" class="cb-ph ph" data-cb="${c.id}" data-k="${k}" aria-label="Foto ${k + 1} de ${c.photos.length} de ${esc(c.virgen)}">${img(p.url, 640, { pos:'50% 20%' })}</button>`).join('')}
       </div></div>`).join('')}
-    <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Ver todos los cambios de ${esc(t.periodo)}</button></div>
+    <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios">${icon('fototeca', 20)} Ver todos los cambios</button></div>
   </section>`;
 }
 
@@ -2035,13 +2036,13 @@ function cambiosFeature(){
   const t = tiempoActual(); if (!t) return '';
   const { done, total } = progreso(t), list = ordenados(t).slice(0, 5);
   if (!list.length) return cambiosWidget();
-  return `<button type="button" class="cbf" data-go="/fototeca/cambios/${t.id}" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}: ${done} de ${total} imágenes">
+  return `<button type="button" class="cbf" data-go="/fototeca/cambios" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}: ${done} de ${total} imágenes">
     <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.cara ? c.photos[0].url : (c.mosaico || c.photos[0].url), 420, { pos: c.cara || (c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
     <span class="cbf-tx">
       <small>${esc(t.periodo)} ${t.anio} · ${done} de ${total} imágenes</small>
       <b>Así visten ${este(t)} ${esc(t.periodo)}</b>
-      <em>Las imágenes marianas de Ciudad Real con su cambio de ${esc(t.periodo)}, una a una.</em>
-      <span class="cbf-cta">Ver los cambios${icon('chevR', 15)}</span>
+      <em>${visibles().length > 1 ? `Y también los cambios de ${visibles().slice(1).map(x => esc(x.periodo)).join(', ')}, imagen a imagen.` : `Las imágenes marianas de Ciudad Real con su cambio de ${esc(t.periodo)}, una a una.`}</em>
+      <span class="cbf-cta">${visibles().length > 1 ? 'Ver todos los cambios' : 'Ver los cambios'}${icon('chevR', 15)}</span>
     </span></button>`;
 }
 
@@ -2073,8 +2074,7 @@ const stage = (t, big) => { const { done, total } = progreso(t), pic = portada(t
   </button>`; };
 
 register('/fototeca/cambios', 'fototeca', () => {
-  const list = TIEMPOS.filter(t => t.desde <= TODAY || isNow(t)).reverse();
-  const [now, ...prev] = list;
+  const list = visibles(), now = list[0];
   const content = `
     <header class="hf-hero cb-hero${SECCION ? '' : ' no-pic'}">
       <div class="hf-media ph">${SECCION ? img(SECCION.url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:SECCION.pos, alt:esc(SECCION.virgen || '') }) : ''}</div>
@@ -2085,10 +2085,9 @@ register('/fototeca/cambios', 'fototeca', () => {
         <p class="hf-full">Cómo visten las imágenes marianas de Ciudad Real en cada tiempo del año.</p>
       </div>
     </header>
-    <section class="hf-sec cb-sec">
-      ${now ? stage(now, true) : `<div class="empty"><h3>Cambios en preparación</h3><p>Muy pronto, los primeros cambios.</p></div>`}
-      ${prev.length ? `<h2 class="ev-h2">Tiempos anteriores</h2><div class="cb-stages">${prev.map(t => stage(t, false)).join('')}</div>` : ''}
-    </section>`;
+    ${now ? list.map(t => `<section class="hf-sec cb-sec">${isNow(t) ? '' : `<h2 class="ev-h2">${esc(t.periodo)} ${t.anio}</h2>`}${stage(t, true)}</section>
+    ${delTiempo(t).length ? `<div class="cb-rail hscroll" role="group" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}">${ordenados(t).map(card).join('')}</div>` : ''}`).join('')
+      : `<section class="hf-sec cb-sec"><div class="empty"><h3>Cambios en preparación</h3><p>Muy pronto, los primeros cambios.</p></div></section>`}`;
   return screen({ title:'Cambios', navTitle:'Cambios', large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, now) });
 });
 
@@ -2123,7 +2122,8 @@ register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
 
     <section class="hf-sec cb-mosaic-sec"><h2 class="ev-h2">Mosaico ${esc(t.periodo)} ${t.anio}</h2>
       <div class="cb-mosaic">${cells.map(cell).join('')}</div>
-    </section>`;
+    </section>
+    ${visibles().length > 1 ? `<section class="hf-sec cb-sec"><h2 class="ev-h2">Otros cambios</h2><div class="cb-stages">${visibles().filter(x => x.id !== t.id).map(x => stage(x, false)).join('')}</div></section>` : ''}`;
   return screen({ title:`${t.periodo} ${t.anio}`, navTitle:`${t.periodo} ${t.anio}`, large:false, grouped:true, clearNav:true, content, setup: s => heroScreen(s, t) });
 });
 

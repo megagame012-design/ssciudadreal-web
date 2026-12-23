@@ -263,7 +263,7 @@ const COMUNIDAD_COFRADE = [
 const CAMBIOS_PORTADA = { url: "img/cambios/portada-cambios.jpg", pos: "50% 30%", virgen: "María Santísima de la Salud", widget: "img/cambios/widget-cambios.jpg", widgetPos: "50% 38%" };
 const CAMBIOS_TIEMPOS = [
 { id: "adviento-2026", periodo: "Adviento", anio: 2026, desde: "2026-11-29", fondo: ["#9CC8F0", "#F3BCD2", "#FFFFFF"], portada: "img/cambios/portada-adviento-2026.jpg", portadaPos: "50% 30%", portadaVirgen: "Virgen de la Misericordia", portadaHermandad: "Hermandad Virgen de la Misericordia" },
-{ id: "navidad-2026", periodo: "Navidad", art: "esta", lema: "La Natividad del Señor", anio: 2026, desde: "2026-12-23", fondo: ["#E8C878", "#A87A38", "#FFF3D6"], portada: "img/cambios/navidad-2026-dulce-nombre-2.jpg", portadaPos: "50% 58%", portadaVirgen: "María Santísima del Dulce Nombre", portadaHermandad: "Hermandad de la Santa Cena" }
+{ id: "navidad-2026", periodo: "Navidad", art: "esta", lema: "La Natividad del Señor", anio: 2026, desde: "2026-12-23", fondo: ["#E8C878", "#A87A38", "#FFF3D6"], portada: "img/cambios/portada-navidad-2026.jpg", portadaPos: "50% 58%", portadaVirgen: "María Santísima del Dulce Nombre", portadaHermandad: "Hermandad de la Santa Cena" }
 ];
 const CAMBIOS_IMAGENES = [
 { virgen: "Santa María del Perdón", nombre: "Perdón", hermandad: "Hermandad del Santísimo Cristo Ultrajado y Coronado de Espinas y Santa María del Perdón", corto: "Coronación" },
