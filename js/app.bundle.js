@@ -4213,10 +4213,80 @@ const RECURSO = {
     <p class="nv-des-e" aria-hidden="true"><span>Antes</span><span>Después</span></p>${r.filas.map(([n, m, d], i) => `<div class="nv-des-f ${m < 0 ? 'an' : 'de'}" style="--p:${Math.abs(m) / M};--i:${i}"><p><b>${esc(n)}</b> ${esc(d)}</p><div><i></i><strong class="tnum">${Math.abs(m)} min ${m < 0 ? 'antes' : 'después'}</strong></div></div>`).join('')}</figure>`; },
   fecha: r => { const hoja = (f, c) => { const d = parseISO(f); return `<div class="nv-hoja ${c}"><i>${MONTHS[d.getMonth()]}</i><b class="tnum">${d.getDate()}</b><span>${['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]}</span></div>`; };
     return `<div class="nv-fec nv-an" role="img" aria-label="Pasa del ${fmtLong(r.de)} al ${fmtLong(r.a)}">${hoja(r.de, 'vieja')}${icon('chevR', 26)}${hoja(r.a, 'nueva')}</div>`; },
+  recorrido: r => recHTML(r),
   votos: r => `<div class="nv-vot">${r.rondas.map(([t, V]) => { let k = 0; return `<figure class="nv-an"><figcaption>${esc(t)}</figcaption><div class="nv-vot-p" aria-hidden="true">${V.map(([, n], j) => Array.from({ length:n }, () => `<i class="v${j}" style="--i:${k++}"></i>`).join('')).join('')}</div><p>${V.map(([n, x], j) => `<span class="v${j}"><b class="tnum">${x}</b> ${esc(n)}</span>`).join('')}</p></figure>`; }).join('')}</div>`
 };
 const recursos = (n, i) => (n.recursos || []).filter(r => r.tras === i && RECURSO[r.tipo]).map(r => RECURSO[r.tipo](r)).join('');
 const cuentaA = b => { const n = +b.dataset.cuenta, t0 = performance.now(), T = 1100; b.style.minWidth = b.offsetWidth + 'px'; const f = t => { const p = tope((t - t0) / T); b.textContent = nEs(Math.round(n * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
+
+/* ---------- Recorrido animado ----------
+   Plano propio en <canvas> con las calles reales. Al llegar a él, la línea se dibuja sola y la cámara sigue a la hermandad;
+   se detiene en los puntos clave y al final se aleja hasta ver el recorrido entero. Al tocar una hora, va a ese punto.
+   Datos: /data/recorridos/<id>.json (calles, ruta y paradas, en el mismo orden que «horario»). Con «reducir movimiento» sale ya dibujado. */
+const recHTML = r => { const K = r.clave.map(i => r.horario[i]); return `<figure class="nv-rec" data-rec="${esc(r.id)}" data-clave="${r.clave.join(',')}">
+    <figcaption><small>${esc(r.sobre)}</small><b>${esc(r.titulo)}</b></figcaption>
+    <div class="nv-rec-m"><canvas role="img" aria-label="${esc(r.alt)}"></canvas><p class="nv-rec-l" aria-hidden="true"><b></b><strong class="tnum"></strong></p><button type="button" class="nv-rec-b" hidden></button></div>
+    <div class="nv-rec-h" role="group" aria-label="Ir a un punto del recorrido">${K.map(([n, h], j) => `<button type="button" data-p="${r.clave[j]}"><b class="tnum">${h}</b><span>${esc(n)}</span></button>`).join('')}</div>
+    <details><summary>Horario calle a calle${icon('chevR', 16)}</summary><ol>${r.horario.map(([n, h]) => `<li${h ? ' class="h"' : ''}><b class="tnum">${h || ''}</b><span>${esc(n)}</span></li>`).join('')}</ol></details>
+    <p class="nv-rec-f">${esc(r.fuente)} · Callejero: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p></figure>`; };
+function recorridos(s){ s.el.querySelectorAll('.nv-rec').forEach(el => fetch(`/data/recorridos/${el.dataset.rec}.json`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(D => recorrido(s, el, D)).catch(() => { $('.nv-rec-m', el).hidden = true; $('.nv-rec-h', el).hidden = true; $('details', el).open = true; })); }
+function recorrido(s, el, D){
+  const cv = $('canvas', el), c = cv.getContext('2d'), box = $('.nv-rec-m', el), lab = $('.nv-rec-l', el), bt = $('.nv-rec-b', el), H = [...el.querySelectorAll('.nv-rec-h button')];
+  const clave = el.dataset.clave.split(',').map(Number), quieto = sinMover();
+  const P = []; for (let i = 0; i < D.ruta.length; i += 2) P.push([D.ruta[i], D.ruta[i + 1]]);
+  const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const T = L[L.length - 1], S = D.paradas.map(([n, h, i]) => ({ n, h, d:L[i], p:P[i] }));
+  const vias = D.calles.map(g => { const q = new Path2D(); g.forEach(a => { q.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) q.lineTo(a[i], a[i + 1]); }); return q; });
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const en = d => { let i = 1; while (i < L.length - 1 && L[i] < d) i++; const t = tope((d - L[i - 1]) / ((L[i] - L[i - 1]) || 1)); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t, i]; };
+  let W = 0, A = 0, dpr = 1, d = quieto ? T : 0, modo = quieto ? 'fin' : 'espera', k = 0, espera = 0, sig = 1, meta = 0, visto = false, raf = 0, antes = 0, act = -1;
+  const cam = [P[0][0], P[0][1]];
+  const mide = () => { W = box.clientWidth; A = box.clientHeight; dpr = Math.min(3, devicePixelRatio || 1); cv.width = W * dpr; cv.height = A * dpr; };
+  const boton = () => { bt.hidden = quieto || modo === 'espera'; const x = modo === 'anda' ? 'Pausar' : modo === 'fin' ? 'Ver otra vez' : 'Seguir'; if (bt.textContent !== x) bt.textContent = x; };
+  const rotulo = () => { let i = 0; S.forEach((x, j) => { if (x.d <= d + .5) i = j; }); if (modo === 'fin') i = S.length; if (i === act) return; act = i;
+    lab.classList.toggle('no', i === S.length); if (S[i]) { $('b', lab).textContent = S[i].n; $('strong', lab).textContent = S[i].h || ''; }
+    H.forEach(b => { const j = +b.dataset.p; b.classList.toggle('on', j <= i); b.classList.toggle('es', j === i); });
+    const b = H.find(x => +x.dataset.p === i), R = b && b.parentElement; if (R && R.scrollWidth > R.clientWidth) R.scrollTo({ left:b.offsetLeft - R.offsetLeft - 20, behavior:'smooth' }); };
+  const pinta = () => {
+    const top = 34, bot = 34, lado = W < 560 ? 22 : 70, zv = Math.min((W - lado * 2) / (x1 - x0), (A - top - bot - 60) / (y1 - y0)), zs = W < 560 ? 1.02 : 1.35;
+    const e = k * k * (3 - 2 * k), z = zv * Math.pow(zs / zv, e), cx = (x0 + x1) / 2 + (cam[0] - (x0 + x1) / 2) * e, cy = (y0 + y1) / 2 + (cam[1] - (y0 + y1) / 2) * e;
+    const X = p => (p[0] - cx) * z + W / 2, Y = p => (p[1] - cy) * z + A / 2;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#0B1511'; c.fillRect(0, 0, W, A); c.lineCap = c.lineJoin = 'round';
+    c.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - cx * z), dpr * (A / 2 - cy * z));
+    c.strokeStyle = 'rgba(212,228,216,.13)'; c.lineWidth = tope(7 * z, 1.3, 9) / z; c.stroke(vias[0]); c.strokeStyle = 'rgba(212,228,216,.2)'; c.lineWidth = tope(9 * z, 1.8, 12) / z; c.stroke(vias[1]);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Ida y vuelta comparten calles: cada sentido va un poco a su derecha
+    const g = 1.4 + 1.8 * e, Q = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [X(p) - (b[1] - a[1]) / m * g, Y(p) + (b[0] - a[0]) / m * g]; });
+    const [, , hi] = en(d), f = tope((d - L[hi - 1]) / ((L[hi] - L[hi - 1]) || 1)), cab = [Q[hi - 1][0] + (Q[hi][0] - Q[hi - 1][0]) * f, Q[hi - 1][1] + (Q[hi][1] - Q[hi - 1][1]) * f];
+    c.beginPath(); Q.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.strokeStyle = 'rgba(227,198,107,.3)'; c.lineWidth = 1.6; c.setLineDash([2, 6]); c.stroke(); c.setLineDash([]);
+    if (d > 0) { c.beginPath(); for (let i = 0; i < hi; i++) i ? c.lineTo(Q[i][0], Q[i][1]) : c.moveTo(Q[i][0], Q[i][1]); c.lineTo(cab[0], cab[1]);
+      c.strokeStyle = 'rgba(70,196,140,.2)'; c.lineWidth = 9 + 7 * e; c.stroke(); c.strokeStyle = '#46C48C'; c.lineWidth = 2.6 + 2.6 * e; c.stroke(); }
+    const fam = getComputedStyle(el).fontFamily; c.textBaseline = 'middle';
+    // Calles por las que ya ha pasado
+    if (e > .55) { c.globalAlpha = (e - .55) / .45; c.font = `600 12.5px ${fam}`; c.textAlign = 'left'; S.forEach((x, j) => { if (clave.includes(j) || x.d > d || x.d < d - 420 || (W < 560 && (D.rotulos || {})[j] === 0)) return; const a = X(x.p), b = Y(x.p); c.fillStyle = '#F4EFE4'; c.beginPath(); c.arc(a, b, 3, 0, 7); c.fill(); c.lineWidth = 4; c.strokeStyle = '#0B1511'; c.strokeText(x.n, a + 10, b - 13); c.fillText(x.n, a + 10, b - 13); }); c.globalAlpha = 1; }
+    // Puntos clave, con su hora
+    const pos = D.rotulos || {};
+    clave.forEach(j => { const x = S[j], a = X(x.p), b = Y(x.p), ya = x.d <= d + .5; c.globalAlpha = ya ? 1 : .55; c.fillStyle = '#0B1511'; c.beginPath(); c.arc(a, b, 6.5, 0, 7); c.fill(); c.fillStyle = '#E3C66B'; c.beginPath(); c.arc(a, b, 4.2, 0, 7); c.fill();
+      if (!ya || (j === 0 && d >= T - 1 && e > .5) || (pos[j] && pos[j][3] && e < .5)) { c.globalAlpha = 1; return; }
+      const o = pos[j] || ['', 0, -1], n = o[0] || x.n; c.font = `700 12px ${fam}`; const wn = c.measureText(n + ' ').width, wh = c.measureText(x.h).width, w = wn + wh + 18; let l = o[1] > 0 ? a + 13 : o[1] < 0 ? a - 13 - w : a - w / 2, lej = W < 560 && e < .5 && o[4], t = b + (lej || o[2]) * 23; l = tope(l, 8, Math.max(8, W - w - 8)); if (e > .2 && (a < -20 || a > W + 20)) return;
+      c.strokeStyle = 'rgba(227,198,107,.5)'; c.lineWidth = 1; if (lej) { c.beginPath(); c.moveTo(a, b + 7 * Math.sign(lej)); c.lineTo(tope(a, l + 12, l + w - 12), t); c.stroke(); } c.fillStyle = 'rgba(11,21,17,.92)'; c.beginPath(); c.roundRect ? c.roundRect(l, t - 11.5, w, 23, 11.5) : c.rect(l, t - 11.5, w, 23); c.fill(); c.stroke(); c.textAlign = 'left'; c.fillStyle = '#F4EFE4'; c.fillText(n, l + 9, t + .5); c.fillStyle = '#E3C66B'; c.fillText(x.h, l + 9 + wn, t + .5); });
+    c.globalAlpha = 1;
+    if (modo !== 'fin' && modo !== 'espera') { c.fillStyle = 'rgba(227,198,107,.24)'; c.beginPath(); c.arc(cab[0], cab[1], 15 + 3 * Math.sin(performance.now() / 260), 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(cab[0], cab[1], 7, 0, 7); c.fill(); c.fillStyle = '#E3C66B'; c.beginPath(); c.arc(cab[0], cab[1], 4.6, 0, 7); c.fill(); }
+  };
+  const paso = t => { raf = 0; if (!el.isConnected || !visto) return; const dt = Math.min(.05, (t - antes) / 1000 || .016); antes = t;
+    const kt = modo === 'fin' || modo === 'espera' ? 0 : 1; k += tope(kt - k, -dt / 1.5, dt / 1.5);
+    if (modo === 'anda') { if (espera > 0) espera -= dt; else if (k > .75) { const lim = sig < clave.length ? S[clave[sig]].d : T; d = Math.min(lim, d + T / 19 * dt); if (d >= lim) { if (sig >= clave.length - 1) { d = T; modo = 'fin'; } else { espera = 1; sig++; } } } }
+    else if (modo === 'va') { d += (meta - d) * (1 - Math.exp(-dt * 4)); if (Math.abs(meta - d) < .6) { d = meta; modo = 'para'; } }
+    const p = en(d), u = 1 - Math.exp(-dt * 5); cam[0] += (p[0] - cam[0]) * u; cam[1] += (p[1] - cam[1]) * u;
+    rotulo(); boton(); pinta(); if (!((modo === 'fin' && k === 0) || modo === 'espera')) raf = requestAnimationFrame(paso); };
+  const sigue = () => { antes = performance.now(); if (!raf) raf = requestAnimationFrame(paso); };
+  bt.addEventListener('click', () => { if (modo === 'anda') modo = 'para'; else { if (modo === 'fin' || d >= T) { d = 0; k = 0; cam[0] = P[0][0]; cam[1] = P[0][1]; } sig = clave.findIndex(j => S[j].d > d + .5); if (sig < 0) sig = clave.length - 1; espera = 0; modo = 'anda'; } sigue(); });
+  H.forEach(b => b.addEventListener('click', () => { const j = +b.dataset.p; meta = S[j].d; if (quieto) { d = meta; k = 1; cam[0] = S[j].p[0]; cam[1] = S[j].p[1]; modo = 'para'; act = -1; rotulo(); pinta(); return; } modo = 'va'; sigue(); }));
+  const listo = () => { mide(); rotulo(); boton(); pinta(); }; listo(); document.fonts && document.fonts.ready.then(pinta);
+  if ('ResizeObserver' in window) new ResizeObserver(() => { if (box.clientWidth && (box.clientWidth !== W || box.clientHeight !== A)) { mide(); pinta(); } }).observe(box);
+  if (quieto || !('IntersectionObserver' in window)) { d = T; modo = 'fin'; act = -1; rotulo(); pinta(); return; }
+  new IntersectionObserver(es => { const e = es[es.length - 1]; visto = e.isIntersecting; if (visto && modo === 'espera' && e.intersectionRatio >= .55) { modo = 'anda'; espera = .5; } if (visto && modo !== 'espera') sigue(); }, { root:s.scroller, threshold:[0, .55] }).observe(box);
+}
 
 /* Escuchar la noticia con la voz del propio móvil */
 function escuchar(s, n){
@@ -4348,7 +4418,7 @@ register('/noticias/(\\d+)', 'noticias', id => {
       const max = art.offsetTop + art.offsetHeight - s.scroller.clientHeight;
       bar.style.transform = `scaleX(${Math.min(1, Math.max(0, y / Math.max(1, max)))})`;
     };
-    alBajar(s, onScroll); onScroll(); meGusta(s, n.id); comentarios(s, n.id); escuchar(s, n);
+    alBajar(s, onScroll); onScroll(); meGusta(s, n.id); comentarios(s, n.id); escuchar(s, n); recorridos(s);
     s.el.addEventListener('click', e => {
       const p = e.target.closest('[data-nph]'); if (p) openViewer(imgs.map(u => ({ url:u, credit:n.fotoCredit ?? n.source })), +p.dataset.nph, p);
       if (e.target.closest('[data-share]')) share(n.title, `${location.origin}/noticias/${n.id}`, toast);
