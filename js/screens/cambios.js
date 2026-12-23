@@ -157,7 +157,7 @@ register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
   const t = tiempoById(id); if (!t) return null;
   const list = delTiempo(t), cells = mosaico(t), { done, total } = progreso(t), pic = portada(t);
   const content = `
-    <header class="hf-hero cb-hero${pic ? '' : ' no-pic'}">
+    <header class="hf-hero cb-hero${pic ? ' cb-t-hero' : ' no-pic'}">
       <div class="hf-media ph">${pic ? img(pic, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:t.portadaPos || '50% 22%', alt:esc(t.portadaVirgen || `Cambio de ${t.periodo}`) }) : ''}</div>
       <span class="hf-shade"></span>
       <div class="hf-text">

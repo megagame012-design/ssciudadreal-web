@@ -2672,3 +2672,18 @@ html.lb-open .tabbar,html.lb-open .snow{visibility:hidden}
   .np-lead.is-first .np-lead-media img{height:60%}
   .np-lead.is-first .np-lead-text{padding-top:70px;background:linear-gradient(180deg,transparent,#0b0a09 66px)}
 }
+
+/* ---------- Cambios: portadas de cada tiempo, con la cara siempre entera ----------
+   Las fotos son verticales. En el móvil la cabecera es más alta; en ventanas anchas la foto va a la derecha,
+   casi completa, y se funde con el fondo por la izquierda en vez de recortarse a lo ancho. */
+@media(max-width:599px){.cb-hero.cb-t-hero{height:min(136vw,68svh)}}
+@media(min-width:600px) and (max-width:1099px){
+  .cb-hero.cb-t-hero{height:clamp(440px,66svh,640px)}
+  .cb-t-hero .hf-media{left:auto;width:min(58%,560px);background:transparent;-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%);mask-image:linear-gradient(90deg,transparent,#000 34%)}
+  .cb-t-hero .hf-shade{background:linear-gradient(180deg,rgba(6,8,14,.35) 0%,rgba(6,8,14,0) 20%,rgba(6,8,14,0) 62%,rgba(6,8,14,.6) 100%)}
+  .cb-t-hero .hf-text{max-width:52%}
+}
+@media(min-width:760px){
+  .cb-stage.is-big .cb-stage-ph{left:auto;width:56%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 36%);mask-image:linear-gradient(90deg,transparent,#000 36%)}
+  .cb-stage.is-big .cb-stage-t{right:46%}
+}
