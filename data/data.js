@@ -553,5 +553,5 @@ const REPORTAJES = [
   { id:'el-otro-san-pedro', titulo:'El otro San Pedro', subtitulo:'Historia en imágenes de una parroquia de Ciudad Real y sus cofradías',
     gancho:'Lo que hubo dentro de San Pedro y ya no se ve.',
     texto:'Un altar mayor que imitaba mármoles, un coro que ya no existe y una Dolorosa que casi nadie recuerda. La parroquia de San Pedro y sus hermandades, contadas con fotografías antiguas.',
-    datos:['18 capítulos', '182 fotografías', 'Unos 50 minutos'], color:'#46192f', portada:'img/reportajes/el-otro-san-pedro.jpg' }
+    datos:['19 capítulos', '186 fotografías', 'Casi una hora'], color:'#46192f', portada:'img/reportajes/el-otro-san-pedro.jpg' }
 ];

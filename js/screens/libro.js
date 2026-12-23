@@ -129,14 +129,15 @@ export function abrirLibro(r, salir){
   }
   const pieza = b => P[b[0]] ? P[b[0]](b) : '';
   const tira = f => `<section class="ti" data-an="tira"><div class="ti-p"><div class="ti-c">${f.map(k => foto(k)).join('')}</div></div></section>`;
-  const compara = (a, b) => `<section class="cp an"><div class="cp-m" style="--ar:${(B.fotos[a].w / B.fotos[a].h).toFixed(3)}"><img data-f="${b}" alt="Recreación" draggable="false"><div class="cp-a"><img data-f="${a}" alt="Grabado" draggable="false"></div><input type="range" min="0" max="100" value="50" aria-label="Comparar el grabado con la recreación"><i aria-hidden="true"></i></div><p class="cp-t"><span>El grabado</span><span>La recreación</span></p></section>`;
+  const PAR = { d_grabado:['El grabado', 'La recreación', 'el grabado'], corona_2:['La fotografía de prensa', 'La recreación con IA', 'la fotografía'] };
+  const compara = (a, b) => `<section class="cp an"><div class="cp-m" style="--ar:${(B.fotos[a].w / B.fotos[a].h).toFixed(3)}"><img data-f="${b}" alt="${esc(B.fotos[b].t)}" draggable="false"><div class="cp-a"><img data-f="${a}" alt="${esc(B.fotos[a].t)}" draggable="false"></div><input type="range" min="0" max="100" value="50" aria-label="Comparar ${PAR[a][2]} con la recreación"><i aria-hidden="true"></i></div><p class="cp-t"><span>${PAR[a][0]}</span><span>${PAR[a][1]}</span></p>${a === 'corona_2' ? `<p class="cp-n">${B.fotos[b].t}</p>` : ''}</section>`;
   let lado = 0;
   function fila(b){
     const T = b.t.map(pieza).join(''), E = b.e, f = b.f, dentro = E.filter(e => e[0] === 'cita'), fuera = E.filter(e => e[0] !== 'cita'); let x = '';
-    if (T && f.length && f.length <= 2 && !(f[0] === 'd_grabado')) { lado++; x = `<section class="la${lado % 2 ? '' : ' inv'}"><div class="la-t">${T}${dentro.map(pieza).join('')}</div><div class="la-f n${f.length}">${f.map(k => foto(k, 'rev')).join('')}</div></section>`; }
+    if (T && f.length && f.length <= 2 && !PAR[f[0]]) { lado++; x = `<section class="la${lado % 2 ? '' : ' inv'}"><div class="la-t">${T}${dentro.map(pieza).join('')}</div><div class="la-f n${f.length}">${f.map(k => foto(k, 'rev')).join('')}</div></section>`; }
     else {
       if (T) { const i = b.t.findIndex(z => z[0] === 'h'), una = b.t.filter(z => z[0] === 'h').length === 1 && i === 0; x += una ? `<section class="so"><div class="so-h">${pieza(b.t[0])}</div><div class="so-t">${b.t.slice(1).map(pieza).join('')}</div></section>` : `<section class="so una"><div class="so-t">${T}</div></section>`; }
-      if (f[0] === 'd_grabado') x += compara(f[0], f[1]);
+      if (PAR[f[0]]) x += compara(f[0], f[1]);
       else if (f.length === 1) x += `<section class="gr" data-an="crece">${foto(f[0])}</section>`;
       else if (f.length === 2) x += `<section class="du">${f.map(k => foto(k, 'rev')).join('')}</section>`;
       else if (f.length) x += tira(f);
@@ -144,7 +145,7 @@ export function abrirLibro(r, salir){
     }
     return x + (fuera.length ? `<section class="ex ex-${fuera.map(e => e[0]).join('-')} n${fuera.length}">${fuera.map(pieza).join('')}</section>` : '');
   }
-  const nota = o => o.k === 'recreacion' ? ['El grabado original', 'Recreación con inteligencia artificial'] : o.k === 'misericordia_3' ? ['Primera salida, 13 de abril de 1990. Foto Mena', 'Primera salida, 13 de abril de 1990. Foto Mena'] : o.k.startsWith('c_') ? ['La fotografía original', 'Con el color añadido por SS Ciudad Real con IA'] : ['', ''];
+  const nota = o => o.k === 'recreacion' ? ['El grabado original', 'Recreación con inteligencia artificial'] : o.k === 'c_corona_2' ? ['La fotografía de prensa', 'Recreación con inteligencia artificial'] : o.k === 'misericordia_3' ? ['Primera salida, 13 de abril de 1990. Foto Mena', 'Primera salida, 13 de abril de 1990. Foto Mena'] : o.k.startsWith('c_') ? ['La fotografía original', 'Con el color añadido por SS Ciudad Real con IA'] : ['', ''];
   const pildora = o => { const [a, b] = nota(o); return a ? `<p class="es-n"><span>${a}</span><span>${b}</span></p>` : ''; };
   const sang = b => `<section class="sg ${b.op.w > b.op.h ? 'h' : 'v'}" data-an="sang"><div class="sg-p">${escena(b.op, b.pos, '')}<div class="sg-v"></div><div class="sg-t"><h2 class="pal">${palabras(esc(b.t))}</h2><p>${esc(b.s)}</p>${pildora(b.op)}${b.op.o ? `<button type="button" class="lv-ver" data-ver="${b.op.o}">${nota(b.op)[0] ? 'Ver la foto original' : 'Ver la foto entera'}</button>` : ''}</div></div></section>`;
   const equis = b => `<section class="xx" data-an="equis"><div class="xx-p">${escena(b.op, b.pos)}<div class="xx-v"></div><h2>${esc(b.t)}</h2><p>${esc(b.s)}</p></div></section>`;
