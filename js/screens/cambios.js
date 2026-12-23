@@ -44,6 +44,8 @@ const mosaico = t => { const list = delTiempo(t); return IMGS().map(v => ({ v, c
 const progreso = t => { const m = mosaico(t); return { done: m.filter(x => x.c).length, total: m.length }; };
 const SECCION = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
 const portada = t => t.portada || (delTiempo(t)[0] && delTiempo(t)[0].photos[0].url) || '';
+/* «este Adviento», «esta Navidad»: el artículo va en cada tiempo (art) */
+const este = t => t.art || 'este', Este = t => este(t).replace('e', 'E'), todo = t => este(t) === 'esta' ? 'Toda la' : 'Todo';
 const isNow = t => tiempoActual() && tiempoActual().id === t.id;
 /* Galería de cada imagen: /fototeca/cambios/<tiempo>/<imagen> */
 const galSlug = c => c.id.startsWith(c.tiempo + '-') ? c.id.slice(c.tiempo.length + 1) : c.id;
@@ -76,7 +78,7 @@ export function cambiosWidget(){
   const { done, total } = progreso(t), pic = SECCION ? (SECCION.widget || SECCION.url) : portada(t), wpos = SECCION ? (SECCION.widgetPos || SECCION.pos) : '50% 16%';
   return `<button type="button" class="cb-widget" data-go="/fototeca/cambios">
     <span class="cb-widget-ph ph">${pic ? img(pic, 240, { pos:wpos }) : ''}</span>
-    <span class="cb-widget-t"><small>Cambios · ${esc(t.periodo)} ${t.anio}</small><b>Así visten este ${esc(t.periodo)}</b><em>${done} de ${total} imágenes</em></span>
+    <span class="cb-widget-t"><small>Cambios · ${esc(t.periodo)} ${t.anio}</small><b>Así visten ${este(t)} ${esc(t.periodo)}</b><em>${done} de ${total} imágenes</em></span>
     ${icon('chevR', 18, 'cell-chev')}</button>`;
 }
 
@@ -90,7 +92,7 @@ export function cambiosFeature(){
     <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.cara ? c.photos[0].url : (c.mosaico || c.photos[0].url), 420, { pos: c.cara || (c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
     <span class="cbf-tx">
       <small>${esc(t.periodo)} ${t.anio} · ${done} de ${total} imágenes</small>
-      <b>Así visten este ${esc(t.periodo)}</b>
+      <b>Así visten ${este(t)} ${esc(t.periodo)}</b>
       <em>Las imágenes marianas de Ciudad Real con su cambio de ${esc(t.periodo)}, una a una.</em>
       <span class="cbf-cta">Ver los cambios${icon('chevR', 15)}</span>
     </span></button>`;
@@ -117,7 +119,7 @@ const bar = (done, total) => `<span class="cb-prog-bar"><i style="width:${total 
 const stage = (t, big) => { const { done, total } = progreso(t), pic = portada(t);
   return `<button type="button" class="cb-stage${big ? ' is-big' : ''}" data-go="/fototeca/cambios/${t.id}">
     <span class="cb-stage-ph ph">${pic ? img(pic, big ? 1200 : 700, { pos:t.portadaPos || '50% 18%', alt:esc(t.portadaVirgen || '') }) : ''}</span>
-    <span class="cb-stage-t"><small>${isNow(t) ? 'Tiempo actual' : 'Tiempo anterior'} · ${t.anio}</small><b>${isNow(t) ? 'Este ' : ''}${esc(t.periodo)}</b>
+    <span class="cb-stage-t"><small>${isNow(t) ? 'Tiempo actual' : 'Tiempo anterior'} · ${t.anio}</small><b>${isNow(t) ? Este(t) + ' ' : ''}${esc(t.periodo)}</b>
       ${big && t.portadaVirgen ? `<span class="cb-stage-v">${esc(t.portadaVirgen)}</span>` : ''}
       <span class="cb-stage-meta">${bar(done, total)}<em class="tnum">${done} de ${total}</em></span></span>
     <span class="cb-stage-go" aria-hidden="true">${icon('chevR', 20)}</span>
@@ -162,11 +164,12 @@ register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
       <div class="hf-text">
         <p class="hf-over">Cambios${t.portadaVirgen ? ` · En portada, ${esc(t.portadaVirgen)}` : ''}</p>
         <h1 class="hf-name">${esc(t.periodo)} <span class="cb-year-n">${t.anio}</span></h1>
+        ${t.lema ? `<p class="hf-full">${esc(t.lema)}</p>` : ''}
         <div class="cb-prog">${bar(done, total)}<span class="tnum">${done} de ${total} imágenes</span></div>
       </div>
     </header>
 
-    <section class="hf-sec cb-rail-sec"><h2 class="ev-h2">${isNow(t) ? 'Así visten este ' : 'Así vistieron en '}${esc(t.periodo)}</h2>
+    <section class="hf-sec cb-rail-sec"><h2 class="ev-h2">${isNow(t) ? `Así visten ${este(t)} ` : 'Así vistieron en '}${esc(t.periodo)}</h2>
       ${list.length ? `<div class="cb-rail hscroll" role="group" aria-label="Imágenes vestidas para ${esc(t.periodo)}">${list.map(card).join('')}</div>`
         : `<p class="hf-foot">Muy pronto, los primeros cambios de ${esc(t.periodo)}.</p>`}
     </section>
@@ -234,7 +237,7 @@ register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
         <span class="cb-g-herm-t"><small>Su hermandad</small><b>${esc(c.hermandad)}</b>${sede ? `<em>${esc(sede)}</em>` : ''}</span>
         ${icon('chevR', 18)}</button>` : ''}
       ${prev || next ? `<h2 class="cb-g-h"><span>Más de ${esc(t.periodo)}</span></h2><div class="cb-nx-row${prev && next ? '' : ' is-one'}">${nav(prev, 'prev')}${nav(next, 'next')}</div>` : ''}
-      <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} Todo ${esc(t.periodo)} ${t.anio}</button></div>
+      <div class="hf-pad"><button type="button" class="btn btn-gray btn-wide" data-go="/fototeca/cambios/${t.id}">${icon('fototeca', 20)} ${todo(t)} ${esc(t.periodo)} ${t.anio}</button></div>
     </section>`;
   return screen({ title:n, navTitle:n, large:false, grouped:true, clearNav:true, content, setup: s => {
     heroScreen(s, t); s.el.classList.add('cb-g-screen');
