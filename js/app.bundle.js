@@ -2777,7 +2777,7 @@ function naviHero(){
           <span class="na-noche" aria-hidden="true"></span><span class="na-luz" aria-hidden="true"></span>
           </div>
           <h1 class="na-title"><img src="${I}feliz-navidad.webp" alt="Feliz Navidad" width="1400" height="220" decoding="async" fetchpriority="high"></h1>
-          <span class="na-angs" style="left:1.632%;top:0.000%;width:95.558%"><img class="na-ang" src="${I}angeles.webp" alt="" width="1054" height="712" decoding="async"></span>
+          <span class="na-angs" style="left:1.632%;top:0.000%;width:95.558%"><img class="na-ang" src="${I}angeles-2.webp" alt="" width="1054" height="712" decoding="async"></span>
         </div></div>
       <div class="na-bot">
         <p class="na-over">${dia} <span>${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}</span></p>
