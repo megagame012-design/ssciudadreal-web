@@ -98,13 +98,13 @@ register('/hoy', 'hoy', () => {
   const prevPascua = easter(P.y - 1);
   const facts = [xmas && toXmas > 0 ? { over:'Navidad', pre:'para la', n:toXmas, when:`${WEEKDAYS[xmasD.getDay()].slice(0, 3)} · 25 dic`, p:prog(advStart, xmasD) } : null,
     P.live ? null : { over:'Domingo de Pasión', pre:'para el', n:P.d, when:`${WEEKDAYS[P.meta.getDay()].slice(0, 3)} · ${P.meta.getDate()} ${MONTHS[P.meta.getMonth()].slice(0, 3)} ${P.y}`, p:prog(prevPascua, P.meta) }].filter(Boolean);
-  const ora = ORACIONES[md];
+  const ora = NA_DAY ? null : ORACIONES[md];
   const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'cuaresma' : 'ordinario';
   const news = NOTICIAS.slice(0, 3);
   let agMode = 'cofrade';
 
   const content = `
-    ${inma ? inmaHero(toXmas) : `<header class="home-hero hx-hero">
+    ${NA_DAY ? naviHero() : inma ? inmaHero(toXmas) : `<header class="home-hero hx-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
       <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
       ${profileBtn().replace('class="avatar"', 'class="avatar hx-set"')}
@@ -120,7 +120,7 @@ register('/hoy', 'hoy', () => {
         </div>
       </div>
     </header>`}
-    ${inma ? inmaPrayer() : ''}
+    ${NA_DAY ? naviGloria() : inma ? inmaPrayer() : ''}
     <div class="hx">
       ${ora ? `<section class="hx-sec hx-prayer"><div class="prayer selectable"><p class="overline">Oración · ${ora[0]}</p>${ora[1].map(p => `<p>${p}</p>`).join('')}<p class="amen">Amén.</p></div></section>` : ''}
       <section class="hx-sec hx-rep">
@@ -153,13 +153,13 @@ register('/hoy', 'hoy', () => {
     s.el.classList.add('has-stretch', 'home'); s.navbar.classList.remove('show-title');
     // Fondo vivo: luces grandes y difuminadas que se mueven muy despacio, con el color del tiempo litúrgico
     s.el.insertAdjacentHTML('afterbegin', `<div class="hx-amb amb-${amb}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`);
-    const hero = $('.home-hero', s.el), nav = s.navbar, pic = hero.querySelector('.in-stage, .hh-photo img');
+    const hero = $('.home-hero', s.el), nav = s.navbar, pic = hero.querySelector('.in-stage, .na-stage, .hh-photo img');
     s.scroller.addEventListener('scroll', () => {
       const yy = s.scroller.scrollTop;
       if (pic) pic.style.transform = yy < 0 ? `scale(${1 + -yy / 600})` : `translateY(${yy * 0.3}px)`;
       nav.style.transform = yy > 0 ? `translateY(${-yy}px)` : '';   // el logo se va con la página
     }, { passive:true });
-    const inPr = $('.in-prayer', s.el);
+    const inPr = $('.in-prayer, .na-pr', s.el);
     if (inPr) {
       if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { inPr.classList.add('is-in'); io.disconnect(); } }, { root:s.scroller, threshold:.12 }); io.observe(inPr); }
       else inPr.classList.add('is-in');
@@ -176,6 +176,44 @@ register('/hoy', 'hoy', () => {
   } });
 });
 
+
+/* ---------- 24, 25 y 26 de diciembre · Navidad ----------
+   Esos tres días toda la web toma un fondo vivo de granates, oros y verde (html.dia-navidad), entre la nieve caen
+   copos dorados y la portada de Hoy es la Soledad con el Niño: sube hasta su sitio, se enciende la luz de la ráfaga
+   y se escribe «Feliz Navidad». Debajo, el Gloria sobre el brocado de su saya, con la oración.
+   Cada día lleva su nombre y su palabra del Evangelio. El 27 todo vuelve solo a lo normal. */
+const NA_MD = TODAY.slice(5), NA_DAY = ['12-24', '12-25', '12-26'].includes(NA_MD);
+if (NA_DAY) document.documentElement.classList.add('dia-navidad');
+const NA_DIAS = {
+  '12-24': ['Nochebuena', 'Hoy, en la ciudad de David, os ha nacido un Salvador, el Mesías, el Señor.', 'Lucas 2, 11'],
+  '12-25': ['Natividad del Señor', 'Y el Verbo se hizo carne y habitó entre nosotros.', 'Juan 1, 14'],
+  '12-26': ['Octava de Navidad', 'María conservaba todas estas cosas, meditándolas en su corazón.', 'Lucas 2, 19']
+};
+function naviHero(){
+  const [dia, frase, cita] = NA_DIAS[NA_MD], d = now();
+  return `<header class="home-hero is-navi">
+      <div class="na-art" aria-hidden="true"><div class="na-stage"><img class="na-img" src="img/navidad-especial/soledad.webp" srcset="img/navidad-especial/soledad-1000.webp 1000w, img/navidad-especial/soledad.webp 1601w" sizes="(min-width:1024px) 92vh, 150vw" alt="" width="1601" height="2000" decoding="async" fetchpriority="high"><span class="na-luz"></span></div></div>
+      ${profileBtn().replace('class="avatar"', 'class="avatar hx-set"')}
+      <div class="na-bot">
+        <p class="na-over">${dia} <span>${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}</span></p>
+        <h1 class="na-title"><img src="img/navidad-especial/feliz-navidad.webp" alt="Feliz Navidad" width="1400" height="220" decoding="async" fetchpriority="high"></h1>
+        <p class="na-frase">${frase}</p><p class="na-cita">${cita}</p>
+      </div>
+    </header>`;
+}
+function naviGloria(){
+  const [, v] = ORACIONES['12-25']; let n = 1;
+  return `<section class="na-gl" aria-label="Gloria a Dios en el cielo y en la tierra, paz">
+      <div class="na-gl-bg" aria-hidden="true"></div>
+      <div class="na-pr selectable">
+        <img class="na-rot rv" style="--i:0" src="img/navidad-especial/gloria.webp" alt="Gloria a Dios en el cielo." width="1400" height="207" loading="lazy" decoding="async">
+        ${v.map(p => `<p class="na-v rv" style="--i:${(n += 3)}">${p}</p>`).join('')}
+        <img class="na-rot is-paz rv" style="--i:${(n += 4)}" src="img/navidad-especial/paz.webp" alt="Y en la tierra, paz" width="1400" height="231" loading="lazy" decoding="async">
+        <p class="na-firma rv" style="--i:${(n += 3)}">SS Ciudad Real os desea una feliz y santa Navidad.</p>
+        <p class="na-ia rv" style="--i:${(n += 1)}">Imagen de Nuestra Señora de la Soledad generada por inteligencia artificial por SS Ciudad Real.</p>
+      </div>
+    </section>`;
+}
 
 /* ---------- 8 y 9 de diciembre · Inmaculada Concepción ----------
    Esos dos días toda la web toma un fondo vivo de azules claros, rosas y blancos (html.dia-inma), no nieva y la

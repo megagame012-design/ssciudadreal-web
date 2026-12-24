@@ -24,6 +24,7 @@ export function startSnow(){
   const md = TODAY.slice(5);
   if (!(md >= '12-01' || md <= '01-06')) return;
   if (md === '12-08' || md === '12-09') return; // Inmaculada: sin nieve (vuelve el 10)
+  const oro = ['12-24', '12-25', '12-26'].includes(md);   // Navidad: uno de cada tres copos es dorado
 
   const cv = document.createElement('canvas');
   cv.className = 'snow'; cv.setAttribute('aria-hidden', 'true');
@@ -35,6 +36,8 @@ export function startSnow(){
   { const g = dot.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.85)'); r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+  const dotO = document.createElement('canvas'); dotO.width = dotO.height = 32;
+  { const g = dotO.getContext('2d'); g.drawImage(dot, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#F2C75C'; g.fillRect(0, 0, 32, 32); }
 
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, on = false;
   let wind = 0, windTo = 10, windAt = 0;
@@ -46,7 +49,7 @@ export function startSnow(){
 
   const flake = anywhere => {
     const z = Math.random() ** 0.8;                 // 0 lejos · 1 cerca
-    return { z, x: rnd(-20, W + 20), y: anywhere ? rnd(-10, H) : rnd(-40, -6),
+    return { z, o: Math.random() < .34, x: rnd(-20, W + 20), y: anywhere ? rnd(-10, H) : rnd(-40, -6),
              r: 0.5 + z * z * 2.6, v: 16 + z * 58 + rnd(0, 12), a: 0.28 + z * 0.62,
              vx: 0, p: rnd(0, 6.28), s: rnd(0.6, 1.6), amp: rnd(8, 22),
              stick: z > 0.72 && Math.random() < 0.45 };   // la mayoría no se posa
@@ -185,7 +188,7 @@ export function startSnow(){
         if (f.x < -24) f.x = W + 20; else if (f.x > W + 24) f.x = -20;
         const s = f.r * 2.8;
         ctx.globalAlpha = f.a;
-        ctx.drawImage(dot, f.x - s / 2, f.y - s / 2, s, s);
+        ctx.drawImage(oro && f.o ? dotO : dot, f.x - s / 2, f.y - s / 2, s, s);
       }
       ctx.globalAlpha = 1;
     };
