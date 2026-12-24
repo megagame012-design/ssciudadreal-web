@@ -2734,46 +2734,56 @@ html.dia-navidad .hx-amb{--a1:#8A3A1E;--a2:#B97A2A;--a3:#5B4526}
 html.dia-navidad .hx-amb i{opacity:.4}
 html.dia-navidad .wd-row{background:transparent;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 
-/* Portada: el cuadro por capas; los ángeles van en su sitio exacto */
-@keyframes naBaja{from{transform:translate3d(0,-62%,0)}to{transform:none}}
+/* Portada: el cuadro por capas; cada grupo va en su sitio exacto (las posiciones salen del propio cuadro) */
 @keyframes naVe{from{opacity:0}to{opacity:1}}
-@keyframes naAlba{0%{opacity:1;transform:scale(1)}60%{opacity:1}100%{opacity:0;transform:scale(9)}}
+@keyframes naBaja{from{transform:translate3d(0,-70%,0)}to{transform:none}}
+@keyframes naLlega{from{transform:translate3d(var(--x,0),var(--y,0),0)}to{transform:none}}
+@keyframes naFlota{to{transform:translate3d(0,1.6%,0)}}
+@keyframes naAlba{0%{opacity:1;transform:scale(1)}55%{opacity:1}100%{opacity:0;transform:scale(8)}}
 @keyframes naLuz{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
-@keyframes naLate{50%{opacity:.55}}
+@keyframes naLate{50%{opacity:.5}}
 @keyframes naEntra{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.screen.home .home-hero.is-navi{z-index:1;height:100svh;min-height:600px;padding:0;justify-content:flex-end;align-items:center;text-align:center;overflow:visible;background:transparent}
+.screen.home .home-hero.is-navi{--w:max(103vw,min(47svh,640px));--sube:calc(var(--safe-t,0px) + 92px);z-index:1;height:100svh;min-height:600px;padding:0;justify-content:flex-end;align-items:center;text-align:center;overflow:visible;background:transparent}
 .screen.home .home-hero.is-navi::after{display:none}
-.na-art{position:absolute;z-index:0;inset:0 0 -160px;overflow:hidden;background:#0d0906;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 300px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 300px),transparent)}
-.na-fill{position:absolute;inset:-60px;background:url(../img/navidad-especial/fondo.webp) center top/cover;filter:blur(24px) brightness(.62) saturate(1.05);animation:naVe 2.4s .3s ease-out both}
-.na-stage{--w:max(103vw,min(47svh,640px));position:absolute;left:50%;top:calc(var(--safe-t,0px) + 92px);width:var(--w);margin-left:calc(var(--w) * -.512);aspect-ratio:981/1780;will-change:transform}
-.na-base,.na-ang{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
-.na-base{-webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 84%,transparent)}
-.na-ang{z-index:3;-webkit-mask-image:linear-gradient(180deg,transparent .5%,#000 5%);mask-image:linear-gradient(180deg,transparent .5%,#000 5%);filter:drop-shadow(0 10px 22px rgba(0,0,0,.14));animation:naBaja 2.2s .9s cubic-bezier(.12,.9,.18,1) both,naVe .9s .9s ease-out both}
+.na-art{position:absolute;z-index:0;left:0;right:0;top:0;height:calc(var(--sube) + var(--w) * 4.0580);overflow:hidden;background:#0d0906;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 260px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 260px),transparent)}
+.na-fill{position:absolute;left:-60px;right:-60px;top:-60px;height:calc(100svh + 160px);background:url(../img/navidad-especial/fondo.webp) center top/cover;filter:blur(24px) brightness(.62) saturate(1.05);-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent);animation:naVe 2.4s .3s ease-out both}
+.na-stage{position:absolute;left:50%;top:var(--sube);width:var(--w);margin-left:calc(var(--w) * -.512);aspect-ratio:1103/4476;will-change:transform}
+.na-base{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:linear-gradient(180deg,transparent,#000 4.2%);mask-image:linear-gradient(180deg,transparent,#000 4.2%)}
+.na-f{position:absolute;z-index:3;height:auto;display:block;animation:naLlega 1.9s var(--d,.9s) cubic-bezier(.14,.84,.2,1) both,naVe .8s var(--d,.9s) ease-out both}
+.na-virgen{--y:5%;--d:.1s}
+.na-animales{--x:34%;--d:1.05s}
+.na-pastor{--x:-38%;--d:.95s}
+.na-poste{animation:none}
+.na-flauta{--x:-34%;--y:12%;--d:1.3s}
+.na-cordero{--x:20%;--y:12%;--d:1.45s}
+.na-perro{--y:46%;--d:1.75s}
+.na-capa{position:absolute;inset:0}
+.na-angs{position:absolute;z-index:6}
+.na-ang{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(180deg,transparent .5%,#000 6%);mask-image:linear-gradient(180deg,transparent .5%,#000 6%);animation:naBaja 2.3s 1.5s cubic-bezier(.12,.9,.18,1) both,naVe .9s 1.5s ease-out both,naFlota 6.5s 4s ease-in-out infinite alternate}
 /* La noche se abre desde el Niño */
-.na-noche{position:absolute;z-index:1;left:82%;top:56%;width:300%;aspect-ratio:1;margin:-150% 0 0 -150%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,transparent 3%,rgba(9,5,3,.94) 15%);box-shadow:0 0 0 200vmax rgba(9,5,3,.94);transform-origin:50% 50%;animation:naAlba 2.6s .15s cubic-bezier(.5,0,.3,1) both}
-.na-luz{position:absolute;z-index:1;left:82%;top:56%;width:86%;aspect-ratio:1;margin:-43% 0 0 -43%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;background:radial-gradient(closest-side,rgba(255,206,120,.42),rgba(214,140,54,.16) 45%,transparent 86%);animation:naLuz 1.8s .2s var(--ease-out) both,naLate 7s 3s ease-in-out infinite}
-.na-title{position:absolute;z-index:2;left:51%;top:-46px;width:min(88vw,560px);margin:0;translate:-50% 0;filter:drop-shadow(0 0 26px rgba(255,190,96,.5)) drop-shadow(0 3px 14px rgba(20,8,0,.5));animation:naEntra 1.3s 1.5s var(--ease-out) both}
+.na-noche{position:absolute;z-index:5;left:84%;top:24.35%;width:300%;aspect-ratio:1;margin:-150% 0 0 -150%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,transparent 4%,rgba(9,5,3,.95) 16%);box-shadow:0 0 0 300vmax rgba(9,5,3,.95);animation:naAlba 3.1s .2s cubic-bezier(.5,0,.3,1) both}
+.na-luz{position:absolute;z-index:5;left:84%;top:24.35%;width:84%;aspect-ratio:1;margin:-42% 0 0 -42%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;background:radial-gradient(closest-side,rgba(255,206,120,.36),rgba(214,140,54,.14) 45%,transparent 86%);animation:naLuz 1.8s .2s var(--ease-out) both,naLate 7s 3s ease-in-out infinite}
+.na-title{position:absolute;z-index:4;left:51%;top:-46px;width:min(88vw,560px);margin:0;translate:-50% 0;filter:drop-shadow(0 0 26px rgba(255,190,96,.5)) drop-shadow(0 3px 14px rgba(20,8,0,.5));animation:naEntra 1.3s 2.2s var(--ease-out) both}
 .na-title img{display:block;width:100%;height:auto}
 .na-bot{position:relative;z-index:2;isolation:isolate;width:100%;padding:0 26px calc(98px + env(safe-area-inset-bottom,0px))}
-.na-bot::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-96px;bottom:-170px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(10,6,3,.5) 24%,rgba(10,6,3,.82) 44%,rgba(10,6,3,.7) 74%,transparent)}
-.na-over{font-size:var(--t-subhead);font-weight:700;color:#F3CF86;animation:naEntra .9s 2.1s var(--ease-out) both}
+.na-bot::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-96px;bottom:-60px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(10,6,3,.5) 24%,rgba(10,6,3,.8) 46%,rgba(10,6,3,.62) 76%,transparent)}
+.na-over{font-size:var(--t-subhead);font-weight:700;color:#F3CF86;animation:naEntra .9s 2.8s var(--ease-out) both}
 .na-over span{margin-left:8px;font-weight:600;color:rgba(255,253,246,.8)}
-.na-frase{max-width:440px;margin:12px auto 0;font-size:var(--t-title3);font-weight:600;line-height:1.36;color:#FFFDF6;text-wrap:balance;animation:naEntra 1s 2.3s var(--ease-out) both}
-.na-cita{margin-top:8px;font-size:var(--t-footnote);font-weight:600;color:rgba(255,253,246,.7);animation:naEntra 1s 2.5s var(--ease-out) both}
+.na-frase{max-width:440px;margin:12px auto 0;font-size:var(--t-title3);font-weight:600;line-height:1.36;color:#FFFDF6;text-wrap:balance;animation:naEntra 1s 3s var(--ease-out) both}
+.na-cita{margin-top:8px;font-size:var(--t-footnote);font-weight:600;color:rgba(255,253,246,.7);animation:naEntra 1s 3.2s var(--ease-out) both}
 
-/* Sigue el cuadro hacia abajo, con la oración */
-.na-gl{position:relative;z-index:0;isolation:isolate;margin-top:-160px;padding:250px 24px 190px}
-.na-gl-bg{position:absolute;z-index:-1;inset:0;background:url(../img/navidad-especial/abajo.webp) center top/cover;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 340px),rgba(0,0,0,.5) calc(100% - 160px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 340px),rgba(0,0,0,.5) calc(100% - 160px),transparent)}
-.na-gl::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(90% 46% at 50% 54%,rgba(10,6,3,.66),rgba(10,6,3,.36) 60%,transparent)}
+/* El cuadro sigue hacia abajo y ahí va la oración */
+.na-gl{position:relative;z-index:2;isolation:isolate;padding:210px 24px 150px}
+.na-gl::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(84% 44% at 50% 52%,rgba(10,6,3,.72),rgba(10,6,3,.4) 58%,transparent)}
 .na-pr{max-width:620px;margin:0 auto;text-align:center;color:#FFFDF6}
-.na-rot{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 14px rgba(20,8,0,.5))}
+.na-rot{display:block;width:100%;height:auto;filter:drop-shadow(0 2px 14px rgba(20,8,0,.6))}
 .na-rot.is-paz{width:86%;margin:38px auto 0}
-.na-v{max-width:460px;margin:20px auto 0;font-size:var(--t-title3);font-weight:500;line-height:1.46;text-shadow:0 1px 14px rgba(20,8,0,.6);text-wrap:balance}
+.na-v{max-width:460px;margin:20px auto 0;font-size:var(--t-title3);font-weight:500;line-height:1.46;text-shadow:0 1px 14px rgba(20,8,0,.8);text-wrap:balance}
 .na-rot + .na-v{margin-top:34px}
 .na-firma{margin-top:30px;font-size:var(--t-subhead);font-weight:700;color:#F3CF86;text-wrap:balance}
 .na-ia{max-width:360px;margin:12px auto 0;font-size:12px;line-height:1.45;color:rgba(255,253,246,.68);text-wrap:balance}
 .na-pr .rv{opacity:0;translate:0 16px;transition:opacity 1s ease,translate 1.2s var(--ease-out);transition-delay:calc(var(--i,0) * 75ms)}
 .na-pr.is-in .rv{opacity:1;translate:none}
-@media(min-width:760px){.na-stage{--w:min(64vw,66svh);margin-left:calc(var(--w) * -.5)}.na-base{-webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 84%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,transparent,#000 9%,#000 84%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}.na-title{left:50%;top:-66px}}
-@media(min-width:1024px){.na-stage{top:92px}.na-bot{padding-bottom:44px}.na-frase{max-width:640px}}
-@media (prefers-reduced-motion:reduce){.na-fill,.na-ang,.na-luz,.na-title,.na-over,.na-frase,.na-cita,html.dia-navidad .screen::before,html.dia-navidad .screen::after{animation:none!important}.na-noche{display:none}.na-pr .rv{opacity:1;translate:none;transition:none}}
+@media(min-width:760px){.screen.home .home-hero.is-navi{--w:min(64vw,66svh)}.na-stage{margin-left:calc(var(--w) * -.5)}.na-capa,.na-angs{-webkit-mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)}.na-angs{padding-top:70%;margin-top:-70%}.na-title{left:50%;top:-66px}}
+@media(min-width:1024px){.na-bot{padding-bottom:44px}.na-frase{max-width:640px}}
+@media (prefers-reduced-motion:reduce){.na-fill,.na-f,.na-ang,.na-luz,.na-title,.na-over,.na-frase,.na-cita,html.dia-navidad .screen::before,html.dia-navidad .screen::after{animation:none!important}.na-noche{display:none}.na-pr .rv{opacity:1;translate:none;transition:none}}

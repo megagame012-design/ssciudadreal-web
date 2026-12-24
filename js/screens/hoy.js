@@ -153,7 +153,7 @@ register('/hoy', 'hoy', () => {
     s.el.classList.add('has-stretch', 'home'); s.navbar.classList.remove('show-title');
     // Fondo vivo: luces grandes y difuminadas que se mueven muy despacio, con el color del tiempo litúrgico
     s.el.insertAdjacentHTML('afterbegin', `<div class="hx-amb amb-${amb}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`);
-    const hero = $('.home-hero', s.el), nav = s.navbar, pic = hero.querySelector('.in-stage, .na-stage, .hh-photo img');
+    const hero = $('.home-hero', s.el), nav = s.navbar, pic = hero.querySelector('.in-stage, .hh-photo img');
     s.scroller.addEventListener('scroll', () => {
       const yy = s.scroller.scrollTop;
       if (pic) pic.style.transform = yy < 0 ? `scale(${1 + -yy / 600})` : `translateY(${yy * 0.3}px)`;
@@ -179,9 +179,10 @@ register('/hoy', 'hoy', () => {
 
 /* ---------- 24, 25 y 26 de diciembre · Navidad ----------
    Esos tres días toda la web toma los colores del cuadro (html.dia-navidad), entre la nieve caen copos dorados y la
-   portada de Hoy es la «Adoración de los pastores» de Maíno, por capas: la escena se enciende desde el Niño, los
-   ángeles (recortados) bajan hasta su sitio exacto en el cuadro y «Feliz Navidad» queda entre el cielo y ellos.
-   Debajo, la continuación del cuadro (abajo.webp) con la oración. El 27 todo vuelve solo a lo normal. */
+   portada de Hoy es la «Adoración de los pastores» de Maíno por capas (img/navidad-especial): la noche se abre desde el
+   Niño, cada grupo de figuras entra hasta su sitio exacto en el cuadro, los ángeles bajan y «Feliz Navidad» queda entre
+   el cielo y ellos. escena.webp es el fondo sin figuras y, debajo, la continuación del suelo, donde va la oración.
+   El 27 todo vuelve solo a lo normal. */
 const NA_MD = TODAY.slice(5), NA_DAY = ['12-24', '12-25', '12-26'].includes(NA_MD);
 if (NA_DAY) document.documentElement.classList.add('dia-navidad');
 const NA_DIAS = {
@@ -194,10 +195,19 @@ function naviHero(){
   return `<header class="home-hero is-navi">
       <div class="na-art"><span class="na-fill" aria-hidden="true"></span>
         <div class="na-stage">
-          <img class="na-base" src="${I}pesebre.webp" alt="La Adoración de los pastores, de Juan Bautista Maíno: la Virgen, san José y los pastores ante el Niño, con los ángeles en el cielo" width="981" height="1780" decoding="async" fetchpriority="high">
+          <div class="na-capa">
+          <img class="na-base" src="${I}escena.webp" alt="La Adoración de los pastores, de Juan Bautista Maíno: la Virgen, san José y los pastores ante el Niño, con los ángeles en el cielo" width="1103" height="4476" decoding="async" fetchpriority="high">
+          <img class="na-f na-animales" src="${I}animales.webp" alt="" style="left:66.002%;top:12.489%;width:33.998%" width="375" height="346" decoding="async">
+          <img class="na-f na-virgen" src="${I}virgen.webp" alt="" style="left:40.798%;top:15.215%;width:59.202%" width="653" height="801" decoding="async">
+          <img class="na-f na-pastor" src="${I}pastor.webp" alt="" style="left:2.357%;top:15.215%;width:48.595%" width="536" height="700" decoding="async">
+          <img class="na-f na-poste" src="${I}poste.webp" alt="" style="left:16.772%;top:12.958%;width:9.519%" width="105" height="745" decoding="async">
+          <img class="na-f na-flauta" src="${I}flautista.webp" alt="" style="left:0.000%;top:26.095%;width:45.603%" width="503" height="658" decoding="async">
+          <img class="na-f na-cordero" src="${I}cordero.webp" alt="" style="left:23.391%;top:29.468%;width:76.065%" width="839" height="651" decoding="async">
+          <img class="na-f na-perro" src="${I}perro.webp" alt="" style="left:41.795%;top:39.343%;width:20.762%" width="229" height="208" decoding="async">
           <span class="na-noche" aria-hidden="true"></span><span class="na-luz" aria-hidden="true"></span>
+          </div>
           <h1 class="na-title"><img src="${I}feliz-navidad.webp" alt="Feliz Navidad" width="1400" height="220" decoding="async" fetchpriority="high"></h1>
-          <img class="na-ang" src="${I}angeles.webp" alt="" width="981" height="640" decoding="async" fetchpriority="high">
+          <span class="na-angs" style="left:1.632%;top:0.000%;width:95.558%"><img class="na-ang" src="${I}angeles.webp" alt="" width="1054" height="712" decoding="async"></span>
         </div></div>
       <div class="na-bot">
         <p class="na-over">${dia} <span>${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}</span></p>
@@ -208,13 +218,12 @@ function naviHero(){
 function naviGloria(){
   const [, v] = ORACIONES['12-25']; let n = 1;
   return `<section class="na-gl" aria-label="Oración de Navidad">
-      <div class="na-gl-bg" aria-hidden="true"></div>
       <div class="na-pr selectable">
         <img class="na-rot rv" style="--i:0" src="img/navidad-especial/gloria.webp" alt="Gloria a Dios en el cielo." width="1400" height="207" loading="lazy" decoding="async">
         ${v.map(p => `<p class="na-v rv" style="--i:${(n += 3)}">${p}</p>`).join('')}
         <img class="na-rot is-paz rv" style="--i:${(n += 4)}" src="img/navidad-especial/paz.webp" alt="Y en la tierra, paz" width="1400" height="231" loading="lazy" decoding="async">
         <p class="na-firma rv" style="--i:${(n += 3)}">SS Ciudad Real os desea una feliz y santa Navidad.</p>
-        <p class="na-ia rv" style="--i:${(n += 1)}">«Adoración de los pastores», Juan Bautista Maíno. Museo Nacional del Prado.</p>
+        <p class="na-ia rv" style="--i:${(n += 1)}">«Adoración de los pastores», Juan Bautista Maíno. Museo Nacional del Prado. El fondo sin figuras y la parte inferior son una recreación con inteligencia artificial.</p>
       </div>
     </section>`;
 }
