@@ -2756,7 +2756,7 @@ register('/hoy', 'hoy', () => {
    Esos tres días toda la web toma los colores del cuadro (html.dia-navidad), entre la nieve caen copos dorados y la
    portada de Hoy es la «Adoración de los pastores» de Maíno por capas (img/navidad-especial): la noche se abre desde el
    Niño, cada grupo de figuras entra hasta su sitio exacto en el cuadro, los ángeles aparecen con la luz, sin moverse, y «Feliz Navidad» queda entre
-   el cielo y ellos. cielo.webp completa el cuadro por arriba; escena.webp es el fondo sin figuras y, debajo, la continuación del suelo, donde va la oración.
+   el cielo y ellos. cielo-2.webp completa el cuadro por arriba; escena.webp es el fondo sin figuras y, debajo, la continuación del suelo, donde va la oración.
    El 27 todo vuelve solo a lo normal. */
 const NA_MD = TODAY.slice(5), NA_DAY = ['12-24', '12-25', '12-26'].includes(NA_MD);
 if (NA_DAY) document.documentElement.classList.add('dia-navidad');
@@ -2771,7 +2771,7 @@ function naviHero(){
       <div class="na-art"><span class="na-suelo" aria-hidden="true"></span><span class="na-fill" aria-hidden="true"></span>
         <div class="na-stage">
           <div class="na-capa">
-          <img class="na-cielo" src="${I}cielo.webp" alt="" width="1103" height="580" decoding="async" fetchpriority="high">
+          <img class="na-cielo" src="${I}cielo-2.webp" alt="" width="1103" height="851" decoding="async" fetchpriority="high">
           <img class="na-base" src="${I}escena.webp" alt="La Adoración de los pastores, de Juan Bautista Maíno: la Virgen, san José y los pastores ante el Niño, con los ángeles en el cielo" width="1103" height="4476" decoding="async" fetchpriority="high">
           <img class="na-f na-animales" src="${I}animales.webp" alt="" style="left:66.002%;top:12.489%;width:33.998%" width="375" height="346" decoding="async">
           <img class="na-f na-virgen" src="${I}virgen.webp" alt="" style="left:40.798%;top:15.215%;width:59.202%" width="653" height="801" decoding="async">
@@ -2783,7 +2783,7 @@ function naviHero(){
           <span class="na-noche" aria-hidden="true"></span><span class="na-luz" aria-hidden="true"></span>
           </div>
           <h1 class="na-title"><img src="${I}feliz-navidad.webp" alt="Feliz Navidad" width="1400" height="220" decoding="async" fetchpriority="high"></h1>
-          <span class="na-angs" style="left:1.632%;top:0.000%;width:95.558%"><img class="na-ang" src="${I}angeles-2.webp" alt="" width="1054" height="712" decoding="async"></span>
+          <span class="na-angs" style="left:0;top:-0.894%;width:100%"><img class="na-ang" src="${I}angeles-3.webp" alt="" width="1103" height="752" decoding="async"></span>
         </div></div>
       <div class="na-bot">
         <p class="na-over">${dia} <span>${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}</span></p>
