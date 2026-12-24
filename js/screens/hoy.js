@@ -239,7 +239,7 @@ function naviGloria(){
         <p class="na-amen rv" style="--i:${(n += 2)}">Amén.</p>
         <img class="na-rot is-paz rv" style="--i:${(n += 4)}" src="img/navidad-especial/paz.webp" alt="Y en la tierra, paz" width="1400" height="231" loading="lazy" decoding="async">
         <p class="na-firma rv" style="--i:${(n += 3)}">SS Ciudad Real os desea una feliz y santa Navidad.</p>
-        <p class="na-ia rv" style="--i:${(n += 1)}">«Adoración de los pastores», Juan Bautista Maíno. Museo Nacional del Prado. El fondo sin figuras y la parte inferior son una recreación con inteligencia artificial.</p>
+        <p class="na-ia rv" style="--i:${(n += 1)}">«Adoración de los pastores», Juan Bautista Maíno. Museo Nacional del Prado. El fondo sin figuras y las ampliaciones de arriba y de abajo son una recreación con inteligencia artificial.</p>
       </div>
     </section>`;
 }
