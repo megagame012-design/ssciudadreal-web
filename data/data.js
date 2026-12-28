@@ -531,6 +531,15 @@ const ENSAYOS = [
       { t:'muda', f:'2027-03-13', h:'', hTxt:'Hora por determinar', l:'Catedral' },
       { t:'retranqueo', f:'2027-03-15', h:'21:00', l:'Catedral' },
       { t:'desarma', f:'2027-03-30', h:'21:00', l:'Catedral' } ] },
+  { id:'dulce-nombre', paso:'María Santísima del Dulce Nombre', herm:'Santa Cena', foto:'img/ensayos-dulce-nombre.jpg', foco:'61% 49%', zoom:1.8, calzado:'blanco',   // foto de Laura Arroyo (la eligió el usuario); la convocatoria no indica el lugar
+    notas:['Calzado blanco'],
+    citas:[
+      { t:'iguala', f:'2027-01-09', h:'17:00' },
+      { t:'ensayo', n:1, f:'2027-01-29', h:'21:00' },
+      { t:'ensayo', n:2, f:'2027-02-12', h:'21:00' },
+      { t:'ensayo', n:3, f:'2027-02-26', h:'21:00' },
+      { t:'ensayo', f:'2027-03-12', h:'21:00', titulo:'Ensayo de reserva' },
+      { t:'retranqueo', f:'2027-03-16', h:'', hTxt:'Hora por determinar' } ] },
   { id:'caridad', paso:'Santísimo Cristo de la Caridad', herm:'Caridad', foto:'img/ensayos-caridad.jpg', foco:'60% 52%', zoom:2,   // foto de Laura Arroyo (la eligió el usuario)
     notas:[],
     citas:[
