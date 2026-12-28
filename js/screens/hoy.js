@@ -39,7 +39,7 @@ function cofradePanel(){
   const rest = list.filter(x => x !== big).slice(0, 3), e = big.e, t = timeOf(e);
   const days = evDates(e).filter(d => d >= big.d), multi = days.length > 1;
   const when = multi ? `${days.map(x => parseISO(x).getDate()).join(', ').replace(/, (\d+)$/, ' y $1')} de ${MONTHS[parseISO(days[0]).getMonth()]}` : `${cap(WEEKDAYS[parseISO(big.d).getDay()])}, ${parseISO(big.d).getDate()} de ${MONTHS[parseISO(big.d).getMonth()]}`;
-  return `<button type="button" class="hx-feat" data-ev="${e.id}|${big.d}">
+  return `<button type="button" class="hx-feat${e.cartel ? ' de-cartel' : ''}" data-ev="${e.id}|${big.d}">
       <span class="hx-feat-ph ph">${evPhoto(e) ? img(evPhoto(e), 900, { ws:[480, 900], sizes:'(min-width:1000px) 560px, 92vw', pos:e.imagePos || '50% 25%' }) : ''}</span>
       <span class="hx-feat-when">${inDays(big.d)}</span>
       <span class="hx-feat-tx"><small>${esc(typeName(e.type, e))}${e.hermandad ? ` · ${esc(hermShort(e.hermandad))}` : ''}</small><b>${esc(e.title)}</b>
