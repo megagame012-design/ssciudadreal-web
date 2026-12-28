@@ -36,7 +36,7 @@ function cambios(){
   return cache;
 }
 const byId = id => cambios().find(c => c.id === id);
-/* Foto de cada imagen fuera de su galería (carrusel, tarjetas, anterior/siguiente): «fuera» o, si no hay, la portada de dentro (fotos[0]) */
+/* Foto de cada imagen fuera de su galería (carrusel, tarjetas, anterior/siguiente): «fuera» o, si no hay, la primera (fotos[0]). «portada»: la de arriba dentro de la galería */
 const fuera = c => c.fuera || c.photos[0].url;
 const sameV = (a, b) => slug(a.virgen) === slug(b.virgen) && slug(a.hermandad) === slug(b.hermandad);
 const delTiempo = t => cambios().filter(c => c.tiempo === t.id);
@@ -212,7 +212,7 @@ register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
     </section>` : '';
   const content = `
     <header class="hf-hero cb-hero cb-g-hero">
-      <div class="hf-media ph">${img(c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:c.portadaPos || '50% 20%', alt:esc(c.virgen) })}</div>
+      <div class="hf-media ph">${img(c.portada || c.photos[0].url, 1400, { eager:true, ws:[640, 1000, 1400], sizes:'100vw', pos:c.portadaPos || '50% 20%', alt:esc(c.virgen) })}</div>
       <span class="hf-shade"></span>
     </header>
 
