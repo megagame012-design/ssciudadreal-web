@@ -64,7 +64,7 @@ export function eventView(id, iso, { hero = true } = {}){
         const a = ev.target.closest('[data-ev-act]');
         if (a && a.dataset.evAct === 'ics') { downloadICS(e, day); toast('Añadido al calendario', 'calPlus'); }
         if (a && a.dataset.evAct === 'share') share(e.title, url, toast);
-        const p = ev.target.closest('[data-evph]'); if (p) openViewer(gallery.map(u => ({ url:u, credit:e.hermandad || '' })), +p.dataset.evph, p);
+        const p = ev.target.closest('[data-evph]'); if (p) openViewer(gallery.map(u => ({ url:u, credit:e.autoria ?? e.hermandad ?? '' })), +p.dataset.evph, p);
       });
       markLoaded(root);
   };
