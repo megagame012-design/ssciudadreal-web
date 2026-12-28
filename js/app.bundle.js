@@ -1986,6 +1986,8 @@ function cambios(){
   return cache;
 }
 const byId = id => cambios().find(c => c.id === id);
+/* Foto de cada imagen fuera de su galería (carrusel, tarjetas, anterior/siguiente): «fuera» o, si no hay, la portada de dentro (fotos[0]) */
+const fuera = c => c.fuera || c.photos[0].url;
 const sameV = (a, b) => slug(a.virgen) === slug(b.virgen) && slug(a.hermandad) === slug(b.hermandad);
 const delTiempo = t => cambios().filter(c => c.tiempo === t.id);
 /* Mosaico: siempre las mismas casillas (CAMBIOS_IMAGENES), con su foto si ya está.
@@ -1993,7 +1995,7 @@ const delTiempo = t => cambios().filter(c => c.tiempo === t.id);
 const mosaico = t => { const list = delTiempo(t); return IMGS().map(v => ({ v, c: list.find(c => sameV(c, v)) || null })); };
 const progreso = t => { const m = mosaico(t); return { done: m.filter(x => x.c).length, total: m.length }; };
 const SECCION = typeof CAMBIOS_PORTADA !== 'undefined' ? CAMBIOS_PORTADA : null;
-const portada = t => t.portada || (delTiempo(t)[0] && delTiempo(t)[0].photos[0].url) || '';
+const portada = t => t.portada || (delTiempo(t)[0] && fuera(delTiempo(t)[0])) || '';
 /* «este Adviento», «esta Navidad»: el artículo va en cada tiempo (art) */
 const este = t => t.art || 'este', Este = t => este(t).replace('e', 'E'), todo = t => este(t) === 'esta' ? 'Toda la' : 'Todo';
 /* Tiempos ya abiertos, el más reciente primero */
@@ -2040,7 +2042,7 @@ function cambiosFeature(){
   const { done, total } = progreso(t), list = ordenados(t).slice(0, 5);
   if (!list.length) return cambiosWidget();
   return `<button type="button" class="cbf" data-go="/fototeca/cambios" aria-label="Cambios de ${esc(t.periodo)} ${t.anio}: ${done} de ${total} imágenes">
-    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.cara ? c.photos[0].url : (c.mosaico || c.photos[0].url), 420, { pos: c.cara || (c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
+    <span class="cbf-faces" style="--n:${list.length}">${list.map(c => `<span class="ph">${img(c.cara ? fuera(c) : (c.mosaico || fuera(c)), 420, { pos: c.cara || (c.mosaico && c.mosaicoPos) || c.encuadre || '50% 25%' })}</span>`).join('')}</span>
     <span class="cbf-tx">
       <small>${esc(t.periodo)} ${t.anio} · ${done} de ${total} imágenes</small>
       <b>Así visten ${este(t)} ${esc(t.periodo)}</b>
@@ -2096,11 +2098,11 @@ register('/fototeca/cambios', 'fototeca', () => {
 
 /* ---------- /fototeca/cambios/<tiempo>: cabecera, fotos de cada Virgen y mosaico ---------- */
 const card = c => `<button type="button" class="cb-card" data-go="${galUrl(c)}">
-  <span class="cb-card-ph ph">${img(c.photos[0].url, 800, { pos:'50% 16%' })}</span>
+  <span class="cb-card-ph ph">${img(fuera(c), 800, { pos:'50% 16%' })}</span>
   <b>${esc(c.virgen)}</b>
 </button>`;
 const cell = x => x.c
-  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.mosaico || x.c.photos[0].url, 300, { pos:(x.c.mosaico && x.c.mosaicoPos) || x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
+  ? `<button type="button" class="cb-cell is-on" data-go="${galUrl(x.c)}"><span class="ph">${img(x.c.mosaico || fuera(x.c), 300, { pos:(x.c.mosaico && x.c.mosaicoPos) || x.c.encuadre || '50% 45%' })}</span><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></button>`
   : `<div class="cb-cell is-off"><span class="cb-cell-n">${esc(x.v.nombre || x.v.virgen)}</span></div>`;
 
 register('/fototeca/cambios/([^/]+)', 'fototeca', id => {
@@ -2149,7 +2151,7 @@ register('/fototeca/cambios/([^/]+)/([^/]+)', 'fototeca', (tid, gid) => {
   const { pre, n } = nombres(c), prev = list[i - 1], next = list[i + 1], txt = parrafos(c.texto);
   const sede = c.herm && c.herm.h.sede, N = c.photos.length;
   const nav = (x, dir) => x ? `<button type="button" class="cb-nx is-${dir}" data-go="${galUrl(x)}">
-      <span class="cb-nx-ph ph">${img(x.photos[0].url, 500, { pos:x.encuadre || '50% 30%' })}</span>
+      <span class="cb-nx-ph ph">${img(fuera(x), 500, { pos:x.encuadre || '50% 30%' })}</span>
       <span class="cb-nx-t"><small>${dir === 'prev' ? `${icon('chevL', 14)} Anterior` : `Siguiente ${icon('chevR', 14)}`}</small><b>${esc(nombres(x).n)}</b><em>${esc(x.hermandad)}</em></span></button>` : '';
   const story = c.cita || txt.length ? `
     <section class="cb-g-story${txt.length > 1 ? ' is-long' : ''}">
