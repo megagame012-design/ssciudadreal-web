@@ -2824,3 +2824,4 @@ html.dia-navidad .screen.home .hx{position:relative;z-index:2;display:flex;flex-
 .sp3-m{position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .sp3-x{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:#F6F2EA;background:rgba(246,242,234,.16)}.sp3.is-ok .sp3-x{display:none}
 .screen.home .is-sp.home-hero{background:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 110px),transparent);mask-image:linear-gradient(#000 calc(100% - 110px),transparent)}
+html.sp3-open .hx-amb{display:none}html.sp3-open #app{opacity:0;transition:opacity 0s .35s}

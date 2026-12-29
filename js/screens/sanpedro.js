@@ -45,11 +45,11 @@ function abrir(salir){
     if (e.data.sp3 === 'salir') salir(); if (e.data.sp3 === 'lista') { L.classList.add('is-ok'); margen(); f.contentWindow.focus(); } };
   addEventListener('message', oye); addEventListener('resize', margen); f.addEventListener('load', margen);
   $('.sp3-x', L).onclick = salir;
-  document.body.appendChild(L); document.documentElement.classList.add('lb-open');
+  document.body.appendChild(L); document.documentElement.classList.add('lb-open', 'sp3-open');
   f.src = document.baseURI.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'san-pedro-3d/';
   requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('is-on')));
   return { cerrar(){ try { f.contentWindow.__v.quieto = true; } catch (e) {}  // deja de dibujar ya
-    removeEventListener('message', oye); removeEventListener('resize', margen); document.documentElement.classList.remove('lb-open'); L.classList.remove('is-on');
+    removeEventListener('message', oye); removeEventListener('resize', margen); document.documentElement.classList.remove('lb-open', 'sp3-open'); L.classList.remove('is-on');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     setTimeout(() => { L.remove(); }, 320); } };   // al quitar el marco se libera toda la memoria del 3D
 }
