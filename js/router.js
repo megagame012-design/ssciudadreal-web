@@ -130,10 +130,10 @@ function push(m, { from = null, instant = false } = {}){
     const sp = new Spring({ value:0, response:0.44, damping:0.88, onUpdate: p => {
       s.el.style.transform = `translate3d(${ox * (1 - p)}px,${oy * (1 - p)}px,0) scale(${sx + (1 - sx) * p},${sy + (1 - sy) * p})`;
       s.el.style.opacity = String(Math.min(1, p * 1.6)); s.el.style.borderRadius = `${16 * (1 - p)}px`; under.el.style.opacity = String(1 - p);
-    }, onRest: () => { s.el.style.transform = ''; s.el.style.borderRadius = ''; under.el.style.visibility = 'hidden'; under.el.style.opacity = ''; } });
+    }, onRest: () => { s.el.style.transform = ''; s.el.style.borderRadius = ''; if (stack.includes(s)) under.el.style.visibility = 'hidden'; under.el.style.opacity = ''; } });
     sp.to(1); s.onShow && s.onShow(s); return;
   }
-  const sp = new Spring({ value:0, response:0.42, damping:0.9, onUpdate: p => setPair(s, under, p), onRest: () => { under.el.style.visibility = 'hidden'; s.el.style.boxShadow = ''; } });
+  const sp = new Spring({ value:0, response:0.42, damping:0.9, onUpdate: p => { if (stack.includes(s)) setPair(s, under, p); }, onRest: () => { if (stack.includes(s)) under.el.style.visibility = 'hidden'; s.el.style.boxShadow = ''; } });   // si ya se ha vuelto atrás, no se toca la de debajo
   setPair(s, under, 0); sp.to(1);
   s.onShow && s.onShow(s);
 }

@@ -747,10 +747,10 @@ function push(m, { from = null, instant = false } = {}){
     const sp = new Spring({ value:0, response:0.44, damping:0.88, onUpdate: p => {
       s.el.style.transform = `translate3d(${ox * (1 - p)}px,${oy * (1 - p)}px,0) scale(${sx + (1 - sx) * p},${sy + (1 - sy) * p})`;
       s.el.style.opacity = String(Math.min(1, p * 1.6)); s.el.style.borderRadius = `${16 * (1 - p)}px`; under.el.style.opacity = String(1 - p);
-    }, onRest: () => { s.el.style.transform = ''; s.el.style.borderRadius = ''; under.el.style.visibility = 'hidden'; under.el.style.opacity = ''; } });
+    }, onRest: () => { s.el.style.transform = ''; s.el.style.borderRadius = ''; if (stack.includes(s)) under.el.style.visibility = 'hidden'; under.el.style.opacity = ''; } });
     sp.to(1); s.onShow && s.onShow(s); return;
   }
-  const sp = new Spring({ value:0, response:0.42, damping:0.9, onUpdate: p => setPair(s, under, p), onRest: () => { under.el.style.visibility = 'hidden'; s.el.style.boxShadow = ''; } });
+  const sp = new Spring({ value:0, response:0.42, damping:0.9, onUpdate: p => { if (stack.includes(s)) setPair(s, under, p); }, onRest: () => { if (stack.includes(s)) under.el.style.visibility = 'hidden'; s.el.style.boxShadow = ''; } });   // si ya se ha vuelto atrás, no se toca la de debajo
   setPair(s, under, 0); sp.to(1);
   s.onShow && s.onShow(s);
 }
@@ -911,7 +911,6 @@ function rebuildAll(tabs = ['hoy', 'ajustes']){
     if (t.stack.length > 1) t.stack[1].navbar && $('.back-btn span', t.stack[1].navbar) && ($('.back-btn span', t.stack[1].navbar).textContent = n.title);
   });
 }
-
 Object.assign(__exports, { TABS, register, currentPath, activeTab, topScreen, screen, navigate, back, switchTab, startRouter, rebuildAll });
 });
 __def("js/pwa.js", function(__exports){
@@ -2221,6 +2220,7 @@ __def("js/screens/reportajes.js", function(__exports){
 const { esc, $, icon } = __req("js/util.js");
 const { screen, register, back, navigate } = __req("js/router.js");
 const { abrirLibro } = __req("js/screens/libro.js");
+const { sanPedroCard } = __req("js/screens/sanpedro.js");
 
 const LISTA = typeof REPORTAJES !== 'undefined' ? REPORTAJES : [];
 const porId = id => LISTA.find(r => r.id === id);
@@ -2250,6 +2250,7 @@ register('/reportajes', 'hoy', () => {
         <button type="button" class="btn btn-filled rp-open" data-libro="${r.id}" data-abrir>Abrir el libro</button>
       </div>
     </section>
+    <section class="rp-sp">${sanPedroCard()}</section>
     ${resto.length ? `<section class="rp-row">${resto.map(x => `<button type="button" class="rp-it" data-libro="${x.id}">${libro(x)}<span class="rp-balda" aria-hidden="true"></span><b>${esc(x.titulo)}</b><small>${esc(x.subtitulo)}</small></button>`).join('')}</section>` : ''}
     <p class="rp-foot">Los próximos reportajes también estarán aquí.</p>`;
   return screen({ title:'Reportajes', grouped:true, content, onShow: s => { const b = $('[data-abrir]', s.el); if (b) b.textContent = seguir(r.id); }, setup: s => {
@@ -2569,6 +2570,67 @@ function abrirLibro(r, salir){
 }
 Object.assign(__exports, { abrirLibro });
 });
+__def("js/screens/sanpedro.js", function(__exports){
+/* =====================================================================
+   San Pedro 1955: la iglesia en 3D
+   · Hoy: portada de lanzamiento (sanPedroHero) entre las fechas de LANZAMIENTO; el resto del año, tarjeta (sanPedroCard).
+   · Reportajes: la misma tarjeta, junto al libro.
+   · /san-pedro: la simulación (carpeta san-pedro-3d), a pantalla completa y por encima de todo.
+   ===================================================================== */
+const { h, $, icon, TODAY } = __req("js/util.js");
+const { screen, register, back } = __req("js/router.js");
+
+const LANZAMIENTO = { desde:'2026-12-29', hasta:'2027-01-31' };
+const SP_PORTADA = TODAY >= LANZAMIENTO.desde && TODAY <= LANZAMIENTO.hasta;
+const I = 'img/san-pedro/';
+
+const sanPedroHero = (perfil, fecha, cuentas) => `<header class="home-hero hx-hero is-sp">
+      <picture class="hh-photo"><source media="(min-width:760px) and (min-aspect-ratio:1/1)" srcset="${I}nave-h-1200.webp 1200w, ${I}nave-h.webp 2400w" sizes="100vw"><img src="${I}nave-v.webp" srcset="${I}nave-v-720.webp 720w, ${I}nave-v.webp 1290w" sizes="100vw" alt="La nave de San Pedro hacia 1955, reconstruida en 3D: los bancos, el púlpito y el altar mayor al fondo" width="1290" height="2300" fetchpriority="high" decoding="async"></picture>
+      ${perfil}
+      <div class="hh-text">
+        <div class="hh-top">
+          <p class="hh-over">${fecha}</p>
+          <h1 class="hh-title">San Pedro<span>1955</span></h1>
+        </div>
+        <div class="hh-bot">
+          <p class="hh-quote">Vuelve a entrar en la iglesia que desapareció con la reforma.</p>
+          <button type="button" class="sp-go" data-go="/san-pedro">Entrar en la iglesia${icon('chevR', 18)}</button>
+          ${cuentas}
+        </div>
+      </div>
+    </header>`;
+
+const sanPedroCard = () => `<button type="button" class="spc" data-go="/san-pedro">
+    <img src="${I}nave-h-1200.webp" srcset="${I}nave-h-1200.webp 1200w, ${I}nave-h.webp 2400w" sizes="(min-width:1200px) 1160px, 100vw" alt="La nave de San Pedro hacia 1955, reconstruida en 3D" width="1200" height="675" loading="lazy" decoding="async">
+    <span class="spc-tx"><b>San Pedro, 1955</b><em>Recorre la iglesia en 3D, por fuera y por dentro, como era antes de la reforma.</em><span class="sp-go">Entrar en la iglesia${icon('chevR', 18)}</span></span></button>`;
+
+/* ---------- La simulación ---------- */
+let abierta = null;
+const cierra = () => { if (abierta) { abierta.cerrar(); abierta = null; } };
+function abrir(salir){
+  const L = h(`<div class="sp3" role="dialog" aria-modal="true" aria-label="San Pedro 1955 en 3D">
+    <i class="sp3-m" aria-hidden="true"></i><iframe title="San Pedro 1955 en 3D" allow="fullscreen; autoplay" allowfullscreen></iframe>
+    <button type="button" class="sp3-x" aria-label="Volver a la web">${icon('chevL', 22)}</button></div>`);
+  const f = $('iframe', L), m = $('.sp3-m', L);
+  // Dentro de un marco, iPhone no da los márgenes seguros (muesca y barra inferior): se miden aquí y se le pasan
+  const margen = () => { try { const c = getComputedStyle(m), r = f.contentDocument.documentElement.style; r.setProperty('--st', c.paddingTop); r.setProperty('--sb', c.paddingBottom); } catch (e) {} };
+  const oye = e => { if (e.source !== f.contentWindow || e.origin !== location.origin || !e.data) return;
+    if (e.data.sp3 === 'salir') salir(); if (e.data.sp3 === 'lista') { L.classList.add('is-ok'); margen(); f.contentWindow.focus(); } };
+  addEventListener('message', oye); addEventListener('resize', margen); f.addEventListener('load', margen);
+  $('.sp3-x', L).onclick = salir;
+  document.body.appendChild(L); document.documentElement.classList.add('lb-open');
+  f.src = document.baseURI.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'san-pedro-3d/';
+  requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('is-on')));
+  return { cerrar(){ try { f.contentWindow.__v.quieto = true; } catch (e) {}  // deja de dibujar ya
+    removeEventListener('message', oye); removeEventListener('resize', margen); document.documentElement.classList.remove('lb-open'); L.classList.remove('is-on');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    setTimeout(() => { L.remove(); }, 320); } };   // al quitar el marco se libera toda la memoria del 3D
+}
+register('/san-pedro', 'hoy', () => screen({ title:'San Pedro 1955', noNav:true, large:false, content:'',
+  onShow: () => { if (!abierta) abierta = abrir(() => { cierra(); back(); }); }, onDestroy: cierra }));
+addEventListener('popstate', () => { if (!/\/san-pedro$/.test(location.pathname + location.hash)) cierra(); });
+Object.assign(__exports, { SP_PORTADA, sanPedroHero, sanPedroCard });
+});
 __def("js/screens/hoy.js", function(__exports){
 /* =====================================================================
    Hoy: la portada. Foto del día y, debajo, todo lo de la web en resumen:
@@ -2583,6 +2645,7 @@ const { profileBtn } = __req("js/screens/common.js");
 const { nextCitas, TIPOS } = __req("js/screens/ensayos.js");
 const { cambiosFeature } = __req("js/screens/cambios.js");
 const { reportajesFeature } = __req("js/screens/reportajes.js");
+const { SP_PORTADA, sanPedroHero, sanPedroCard } = __req("js/screens/sanpedro.js");
 
 const now = () => new Date();
 const dateOverline = () => { const d = now(); return `${WEEKDAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`.toUpperCase(); };
@@ -2674,9 +2737,10 @@ register('/hoy', 'hoy', () => {
   const amb = xmas ? (toXmas > 0 ? 'adviento' : 'navidad') : TODAY >= ceni && TODAY < toISO(pas) ? 'cuaresma' : 'ordinario';
   const news = NOTICIAS.slice(0, 3);
   let agMode = 'cofrade';
+  const cuentas = facts.length ? `<dl class="hx-cd3">${facts.map(f => `<div><dd class="tnum">${f.n}</dd><dt><small>${f.n === 1 ? 'día' : 'días'} ${f.pre}</small>${f.over}</dt></div>`).join('')}</dl>` : '';
 
   const content = `
-    ${NA_DAY ? naviHero() : inma ? inmaHero(toXmas) : `<header class="home-hero hx-hero">
+    ${NA_DAY ? naviHero() : inma ? inmaHero(toXmas) : SP_PORTADA ? sanPedroHero(profileBtn().replace('class="avatar"', 'class="avatar hx-set"'), dateOverline(), cuentas) : `<header class="home-hero hx-hero">
       <span class="hh-bg" aria-hidden="true" style="background-image:url(${por.f}-bg.jpg)${por.pos ? `;background-position:${por.pos}` : ''}"></span>
       <picture class="hh-photo"><img src="${por.f}.jpg" srcset="${por.f}-640.jpg 600w, ${por.f}.jpg 1200w" sizes="100vw" alt="${por.alt}"${por.pos ? ` style="object-position:${por.pos}"` : ''} width="768" height="1024" fetchpriority="high" decoding="async"></picture>
       ${profileBtn().replace('class="avatar"', 'class="avatar hx-set"')}
@@ -2688,13 +2752,14 @@ register('/hoy', 'hoy', () => {
         </div>
         <div class="hh-bot">
           <p class="hh-quote">La idea no es grabar, es sentir.</p>
-          ${facts.length ? `<dl class="hx-cd3">${facts.map(f => `<div><dd class="tnum">${f.n}</dd><dt><small>${f.n === 1 ? 'día' : 'días'} ${f.pre}</small>${f.over}</dt></div>`).join('')}</dl>` : ''}
+          ${cuentas}
         </div>
       </div>
     </header>`}
     ${NA_DAY ? naviGloria() : inma ? inmaPrayer() : ''}
     <div class="hx">
       ${ora ? `<section class="hx-sec hx-prayer"><div class="prayer selectable"><p class="overline">Oración · ${ora[0]}</p>${ora[1].map(p => `<p>${p}</p>`).join('')}<p class="amen">Amén.</p></div></section>` : ''}
+      ${SP_PORTADA && !NA_DAY && !inma ? '' : `<section class="hx-sec hx-sp">${sanPedroCard()}</section>`}
       <section class="hx-sec hx-rep">
         ${head('Reportajes', 'Para leer con calma')}
         ${reportajesFeature()}
@@ -4520,6 +4585,7 @@ __req("js/screens/hermandades.js");
 __req("js/screens/ajustes.js");
 __req("js/screens/noticias.js");
 __req("js/screens/ensayos.js");
+__req("js/screens/sanpedro.js");
 __req("js/screens/reportajes.js");
 
 applyPrefs();
@@ -4537,7 +4603,7 @@ document.addEventListener('error', e => { const t = e.target; if (t.tagName === 
 markLoaded();
 
 /* Bienvenida «Novedades» (solo la primera vez; si se entra directo a un libro, espera a otra visita para no taparlo) */
-if (!prefs.onboarded && !/\/reportajes\/./.test(location.pathname + location.hash)) setTimeout(() => {
+if (!prefs.onboarded && !/\/(reportajes\/.|san-pedro)/.test(location.pathname + location.hash)) setTimeout(() => {
   const row = (ic, color, t, d) => `<li class="wn-row"><span class="wn-ico" style="color:${color}">${icon(ic, 34)}</span><span><b>${t}</b><span>${d}</span></span></li>`;
   const sh = openSheet({ label:'Te damos la bienvenida', plain:true, right:'', content:`<div class="whatsnew">
     <h1 class="wn-title">Te damos la bienvenida a SS Ciudad Real</h1>

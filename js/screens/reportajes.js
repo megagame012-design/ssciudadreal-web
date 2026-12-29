@@ -8,6 +8,7 @@
 import { esc, $, icon } from '../util.js';
 import { screen, register, back, navigate } from '../router.js';
 import { abrirLibro } from './libro.js';
+import { sanPedroCard } from './sanpedro.js';
 
 const LISTA = typeof REPORTAJES !== 'undefined' ? REPORTAJES : [];
 const porId = id => LISTA.find(r => r.id === id);
@@ -37,6 +38,7 @@ register('/reportajes', 'hoy', () => {
         <button type="button" class="btn btn-filled rp-open" data-libro="${r.id}" data-abrir>Abrir el libro</button>
       </div>
     </section>
+    <section class="rp-sp">${sanPedroCard()}</section>
     ${resto.length ? `<section class="rp-row">${resto.map(x => `<button type="button" class="rp-it" data-libro="${x.id}">${libro(x)}<span class="rp-balda" aria-hidden="true"></span><b>${esc(x.titulo)}</b><small>${esc(x.subtitulo)}</small></button>`).join('')}</section>` : ''}
     <p class="rp-foot">Los próximos reportajes también estarán aquí.</p>`;
   return screen({ title:'Reportajes', grouped:true, content, onShow: s => { const b = $('[data-abrir]', s.el); if (b) b.textContent = seguir(r.id); }, setup: s => {

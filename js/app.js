@@ -17,6 +17,7 @@ import './screens/hermandades.js';
 import './screens/ajustes.js';
 import './screens/noticias.js';
 import './screens/ensayos.js';
+import './screens/sanpedro.js';
 import './screens/reportajes.js';
 
 applyPrefs();
@@ -34,7 +35,7 @@ document.addEventListener('error', e => { const t = e.target; if (t.tagName === 
 markLoaded();
 
 /* Bienvenida «Novedades» (solo la primera vez; si se entra directo a un libro, espera a otra visita para no taparlo) */
-if (!prefs.onboarded && !/\/reportajes\/./.test(location.pathname + location.hash)) setTimeout(() => {
+if (!prefs.onboarded && !/\/(reportajes\/.|san-pedro)/.test(location.pathname + location.hash)) setTimeout(() => {
   const row = (ic, color, t, d) => `<li class="wn-row"><span class="wn-ico" style="color:${color}">${icon(ic, 34)}</span><span><b>${t}</b><span>${d}</span></span></li>`;
   const sh = openSheet({ label:'Te damos la bienvenida', plain:true, right:'', content:`<div class="whatsnew">
     <h1 class="wn-title">Te damos la bienvenida a SS Ciudad Real</h1>
