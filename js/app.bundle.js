@@ -4574,7 +4574,6 @@ const { installSpringCurves } = __req("js/spring.js");
 const { startRouter } = __req("js/router.js");
 const { startPWA } = __req("js/pwa.js");
 const { startMotion, startTabMotion } = __req("js/motion.js");
-const { startSnow } = __req("js/nieve.js");
 const { contarVisita } = __req("js/visitas.js");
 const { icon, markLoaded } = __req("js/util.js");
 const { openSheet } = __req("js/ui.js");
@@ -4593,7 +4592,6 @@ installSpringCurves();
 startRouter();
 startMotion();
 startTabMotion();
-startSnow();
 startPWA();
 contarVisita();
 
