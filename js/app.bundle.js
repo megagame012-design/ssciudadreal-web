@@ -2584,15 +2584,16 @@ const LANZAMIENTO = { desde:'2026-12-29', hasta:'2027-01-31' };
 const SP_PORTADA = TODAY >= LANZAMIENTO.desde && TODAY <= LANZAMIENTO.hasta;
 const I = 'img/san-pedro/';
 
+// Móvil: la nave en vertical. Ordenador: la misma luz, en horizontal
+const foto = (alt, carga) => `<picture class="sp-pic"><source media="(min-width:1024px)" srcset="${I}altar-h-1280.webp 1280w, ${I}altar-h.webp 1920w" sizes="(min-width:1024px) 85vw, 100vw" width="1920" height="1080"><img src="${I}altar-v.webp" srcset="${I}altar-v-720.webp 720w, ${I}altar-v.webp 1080w" sizes="100vw" alt="${alt}" width="1080" height="1920" ${carga} decoding="async"></picture>`;
+
 const sanPedroHero = (perfil, fecha, cuentas) => `<header class="home-hero hx-hero is-sp">
-      <picture class="hh-photo"><source media="(min-width:760px) and (min-aspect-ratio:1/1)" srcset="${I}nave-h-1200.webp 1200w, ${I}nave-h.webp 2400w" sizes="100vw"><img src="${I}nave-v.webp" srcset="${I}nave-v-720.webp 720w, ${I}nave-v.webp 1290w" sizes="100vw" alt="La nave de San Pedro hacia 1955, reconstruida en 3D: los bancos, el púlpito y el altar mayor al fondo" width="1290" height="2300" fetchpriority="high" decoding="async"></picture>
+      <div class="hh-photo">${foto('La nave de San Pedro hacia 1955, reconstruida en 3D, con el altar mayor encendido al fondo', 'fetchpriority="high"')}</div>
       ${perfil}
       <div class="hh-text">
-        <div class="hh-top">
-          <p class="hh-over">${fecha}</p>
-          <h1 class="hh-title">San Pedro<span>1955</span></h1>
-        </div>
+        <p class="hh-over">${fecha}</p>
         <div class="hh-bot">
+          <h1 class="hh-title">San Pedro <span>1955</span></h1>
           <p class="hh-quote">Vuelve a entrar en la iglesia que desapareció con la reforma.</p>
           <button type="button" class="sp-go" data-go="/san-pedro">Entrar en la iglesia${icon('chevR', 18)}</button>
           ${cuentas}
@@ -2601,7 +2602,7 @@ const sanPedroHero = (perfil, fecha, cuentas) => `<header class="home-hero hx-he
     </header>`;
 
 const sanPedroCard = () => `<button type="button" class="spc" data-go="/san-pedro">
-    <img src="${I}nave-h-1200.webp" srcset="${I}nave-h-1200.webp 1200w, ${I}nave-h.webp 2400w" sizes="(min-width:1200px) 1160px, 100vw" alt="La nave de San Pedro hacia 1955, reconstruida en 3D" width="1200" height="675" loading="lazy" decoding="async">
+    ${foto('La nave de San Pedro hacia 1955, reconstruida en 3D', 'loading="lazy"')}
     <span class="spc-tx"><b>San Pedro, 1955</b><em>Recorre la iglesia en 3D, por fuera y por dentro, como era antes de la reforma.</em><span class="sp-go">Entrar en la iglesia${icon('chevR', 18)}</span></span></button>`;
 
 /* ---------- La simulación ---------- */
