@@ -559,7 +559,30 @@ const ENSAYOS = [
     citas:[
       { t:'iguala', f:'2027-01-15', h:'21:00', l:GUARDAPASOS, titulo:'Igualá y ensayo' },
       { t:'ensayo', n:2, f:'2027-02-26', h:'21:00', l:GUARDAPASOS },
-      { t:'ensayo', n:3, f:'2027-03-14', h:'10:30', l:GUARDAPASOS } ] }
+      { t:'ensayo', n:3, f:'2027-03-14', h:'10:30', l:GUARDAPASOS } ] },
+  { id:'angustias', paso:'Nuestra Señora de las Angustias', herm:'Angustias', foto:'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGoONwLkbzLDXveOYy22YXI5iEFGgg8xW7r1KFQx54dgOs9L8uoTie8rcXz4zWUStcsuNrg5B_lPv4uq0_Zh1iwtFvN-vsWQ1N0sCv5BccNmk4XoJuzyBW_OH9XL-1KO8naYGwT8DJsDl2hyphenhyphenBRPWemXz48BIxb5esINKh7uG_c33NySOwbltgdPpbTiaw/s1600/IMG_5747...jpg', foco:'63% 50%', zoom:2.2,   // galería de la hermandad (Laura Arroyo)
+    notas:[],
+    citas:[
+      { t:'iguala', f:'2027-02-05', h:'21:00', l:'Salones Parroquiales', nota:'A partir de las 21:00 h' },
+      { t:'ensayo', f:'2027-03-05', h:'21:00', l:GUARDAPASOS },
+      { t:'ensayo', f:'2027-03-12', h:'21:00', l:GUARDAPASOS, titulo:'Ensayo de reserva' },
+      { t:'muda', f:'2027-03-15', h:'', hTxt:'Por determinar' } ] },
+  { id:'cristo-silencio', paso:'Cristo del Silencio', cuadrilla:'Cuadrilla adulta', herm:'Silencio', foto:'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgSFchRNSkNtrSy5ioOQJCiLP4ERe4yuWtz1LWh67I5JLE0M80sTaFgBSWbIzcCxzoHIeA3y1kdsNXSIa75xsgSfcBGGJkpHkCBr9bAZhwehrYYwYucZWUlcWBROzpZTj61z6J2TRh6b4aq1mN1YRe6vSva2SStv_Edo4dwGU3X7iy0eqvqRXsODUyIkCo/s1600/F-6131...jpg', foco:'49% 42%', zoom:2,   // galería de la hermandad (Laura Arroyo); el cartel no indica el lugar
+    notas:['Contacto de la cuadrilla: 646 96 08 90 (WhatsApp)'],
+    citas:[
+      { t:'iguala', f:'2027-01-16', h:'16:30' },
+      { t:'ensayo', n:1, f:'2027-01-30', h:'16:30' },
+      { t:'ensayo', n:2, f:'2027-02-20', h:'16:30' },
+      { t:'ensayo', f:'2027-03-13', h:'16:30', titulo:'Ensayo de reserva' },
+      { t:'muda', f:'2027-03-20', h:'16:00' } ] },
+  { id:'mayor-dolor', paso:'Virgen del Mayor Dolor', cuadrilla:'Cuadrilla adulta', herm:'Silencio', foto:'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhNviGeM38h40xnZ5HhcFZevmKBClY0ytCjw0dC2p2K0qFnVOQA7gpW2V-Wd964h6bNS-ivsCGN6kWNBdDHyT8WGSmT0CoowiJblkgCkwzOptWk84t91fzJse010J0xY1kGuvatPsRPT-UU70-rnzRjpb7AeFWnAamQP5qtK2jRu0tzk9Wzu0dF8FKiW0I/s1600/F-6144...jpg', foco:'54% 38%', zoom:2.6,   // galería de la hermandad (Laura Arroyo); el cartel no indica el lugar
+    notas:['Contacto de la cuadrilla: 646 96 08 90 (WhatsApp)'],
+    citas:[
+      { t:'iguala', f:'2027-01-16', h:'16:30' },
+      { t:'ensayo', n:1, f:'2027-01-30', h:'16:30' },
+      { t:'ensayo', n:2, f:'2027-02-20', h:'16:30' },
+      { t:'ensayo', f:'2027-03-13', h:'16:30', titulo:'Ensayo de reserva' },
+      { t:'muda', f:'2027-03-20', h:'16:00' } ] }
 ];
 
 /* ---------- Reportajes (la biblioteca) ----------
