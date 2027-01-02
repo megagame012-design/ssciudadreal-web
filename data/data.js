@@ -567,7 +567,7 @@ const ENSAYOS = [
       { t:'ensayo', f:'2027-03-05', h:'21:00', l:GUARDAPASOS },
       { t:'ensayo', f:'2027-03-12', h:'21:00', l:GUARDAPASOS, titulo:'Ensayo de reserva' },
       { t:'muda', f:'2027-03-15', h:'', hTxt:'Por determinar' } ] },
-  { id:'cristo-silencio', paso:'Cristo del Silencio', cuadrilla:'Cuadrilla adulta', herm:'Silencio', foto:'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgSFchRNSkNtrSy5ioOQJCiLP4ERe4yuWtz1LWh67I5JLE0M80sTaFgBSWbIzcCxzoHIeA3y1kdsNXSIa75xsgSfcBGGJkpHkCBr9bAZhwehrYYwYucZWUlcWBROzpZTj61z6J2TRh6b4aq1mN1YRe6vSva2SStv_Edo4dwGU3X7iy0eqvqRXsODUyIkCo/s1600/F-6131...jpg', foco:'49% 42%', zoom:2,   // galería de la hermandad (Laura Arroyo); el cartel no indica el lugar
+  { id:'cristo-silencio', paso:'Santísimo Cristo de la Buena Muerte', cuadrilla:'Cuadrilla adulta', herm:'Silencio', foto:'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgSFchRNSkNtrSy5ioOQJCiLP4ERe4yuWtz1LWh67I5JLE0M80sTaFgBSWbIzcCxzoHIeA3y1kdsNXSIa75xsgSfcBGGJkpHkCBr9bAZhwehrYYwYucZWUlcWBROzpZTj61z6J2TRh6b4aq1mN1YRe6vSva2SStv_Edo4dwGU3X7iy0eqvqRXsODUyIkCo/s1600/F-6131...jpg', foco:'49% 42%', zoom:2,   // galería de la hermandad (Laura Arroyo); el cartel no indica el lugar
     notas:['Contacto de la cuadrilla: 646 96 08 90 (WhatsApp)'],
     citas:[
       { t:'iguala', f:'2027-01-16', h:'16:30' },
