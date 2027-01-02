@@ -51,3 +51,6 @@ svg.i{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;str
 @media (display-mode: standalone), (display-mode: fullscreen){
   body::before{content:"";position:fixed;z-index:9000;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:var(--bg);pointer-events:none}
 }
+
+/* Chrome en iPhone subraya con puntos lo que toma por direcciones o fechas */
+chrome_annotation{border:0!important;text-decoration:none!important;background:none!important;color:inherit!important}
