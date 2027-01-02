@@ -4570,6 +4570,7 @@ __def("js/app.js", function(__exports){
 /* =====================================================================
    SS Ciudad Real · Arranque de la app
    ===================================================================== */
+const { SP_PORTADA } = __req("js/screens/sanpedro.js");
 const { applyPrefs, prefs, setPref, onPrefs } = __req("js/settings.js");
 const { installSpringCurves } = __req("js/spring.js");
 const { startRouter } = __req("js/router.js");
@@ -4601,8 +4602,8 @@ document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.targe
 document.addEventListener('error', e => { const t = e.target; if (t.tagName === 'IMG') { t.classList.add('is-broken'); t.closest('.ph')?.classList.add('is-broken'); } }, true);
 markLoaded();
 
-/* Bienvenida «Novedades» (solo la primera vez; si se entra directo a un libro, espera a otra visita para no taparlo) */
-if (!prefs.onboarded && !/\/(reportajes\/.|san-pedro)/.test(location.pathname + location.hash)) setTimeout(() => {
+/* Bienvenida «Novedades» (solo la primera vez; si se entra directo a un libro o durante el lanzamiento de San Pedro, espera a otra visita para no tapar) */
+if (!prefs.onboarded && !SP_PORTADA && !/\/(reportajes\/.|san-pedro)/.test(location.pathname + location.hash)) setTimeout(() => {
   const row = (ic, color, t, d) => `<li class="wn-row"><span class="wn-ico" style="color:${color}">${icon(ic, 34)}</span><span><b>${t}</b><span>${d}</span></span></li>`;
   const sh = openSheet({ label:'Te damos la bienvenida', plain:true, right:'', content:`<div class="whatsnew">
     <h1 class="wn-title">Te damos la bienvenida a SS Ciudad Real</h1>
